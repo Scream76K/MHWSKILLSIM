@@ -21,6 +21,7 @@
  panel.id='customWeaponSettings';panel.className='comparison-setting-fold';panel.hidden=true;
  panel.innerHTML='<summary>武器の設定</summary><p class="small">「コンボを自分で組む」の開始条件です。標準コンボには使いません。チャージアックスの指定条件は保存ビルド比較にも引き継がれます。対応外の組み合わせは計算結果に理由を表示します。</p>';
  const groups=new Map(), overrides=new WeakSet();
+ const cbStockKeys=new Set(['normalPhials','enhancedPhials','enhancedPhial']);
  const controlId=field=>'customWeapon'+field.key[0].toUpperCase()+field.key.slice(1)+'_'+field.source;
  for(const [kind,[state,...fields]] of Object.entries(byKind)){
   const group=document.createElement('div');group.hidden=true;group.dataset.weaponKind=kind;
@@ -37,6 +38,9 @@
    control.dataset.weaponField=config.key;
    const label=document.createElement('label');label.htmlFor=control.id;label.textContent=config.label;
    const item=document.createElement('div');item.append(label,control);group.append(item);
+  }
+  if(kind==='charge-blade'){
+   const stock=document.createElement('p');stock.className='small';stock.dataset.cbSaedStock='';stock.hidden=true;group.append(stock);
   }
   groups.set(kind,group);
  }
@@ -80,8 +84,10 @@
   let weapon=selectedWeapon();
   try{weapon=realPipelineWeapon(weapon)||weapon;}catch{}
   const saed=kind==='charge-blade'&&ids.length===1&&['CB_SAED','CB_SAED_AED_DERIVED'].includes(id);
+  let cbSaedStock=null;
   if(kind==='charge-blade'){
    const stock=!saed||weapon?.phial!=='element'?0:validCombatSkillLevel(calcState.total||{},['砲弾装填'],2)>=2?5:3;
+   if(saed&&weapon?.phial==='element')cbSaedStock={normal:5-stock,enhanced:stock};
    const predecessor=window.MHCBDischargeResourceRules?.predecessors[id]?.find(x=>!['CHARGE','GUARD','SHIELD_THRUST'].includes(x));
    Object.assign(out,{mode:'AXE',previousAction:saed?(id==='CB_SAED'?'GUARD':'CB_AED'):predecessor||'AXE_NEUTRAL',
     swordBoosted:false,shieldBoosted:true,axeBoosted:true,normalPhials:5-stock,enhancedPhials:stock,enhancedPhial:stock>0});
@@ -111,7 +117,7 @@
     singleGlaiveOpening:kind==='insect-glaive'&&ids.length===1&&!!igSingleOpeningExtract('canonical:'+id)});
   const automatic=inferred[state]||{};
   for(const [key,value] of Object.entries(inferred[state]||{}))if(!missing(value))out[key]=value;
-  return {out,saed,weapon,automatic,hasMoves:ids.length>0,ballistic:ids.every(x=>/^(LBG|HBG)_NORMAL_(AMMO|RAPID)_/.test(x))};
+  return {out,saed,cbSaedStock,weapon,automatic,hasMoves:ids.length>0,ballistic:ids.every(x=>/^(LBG|HBG)_NORMAL_(AMMO|RAPID)_/.test(x))};
  }
  function show(control,value){
   if(control.tagName==='SELECT'&&value==null&&control.dataset.weaponField==='elementType')value='NORMAL';
@@ -123,9 +129,15 @@
   render(active,compareStep5Snapshot());
  }
  function render(kind,conditions){
-  const resolved=presentation(kind,conditions),{out}=resolved;
+  const resolved=presentation(kind,conditions),{out,saed,cbSaedStock}=resolved;
+  const group=groups.get(kind),stock=group.querySelector('[data-cb-saed-stock]');
+  if(stock){
+   stock.hidden=!cbSaedStock;
+   stock.textContent=cbSaedStock?'計算に使うビン：通常ビン'+cbSaedStock.normal+'本・強化ビン'+cbSaedStock.enhanced+'本（自動）':'';
+  }
   for(const f of byKind[kind].slice(1)){
    const input=groups.get(kind).querySelector('[data-weapon-field="'+f.key+'"]');
+   if(input&&kind==='charge-blade'&&cbStockKeys.has(f.key))input.parentElement.hidden=saed;
    if(input&&!overrides.has(input))show(input,out[f.key]);
   }
   return resolved;

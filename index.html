@@ -12358,6 +12358,11 @@ function consumerDamageMetric(row,channel){
   const value=row?.power?.[channel]?.comparisonPower;
   return Number.isFinite(value)&&value>=0?{value,reason:null}:{value:null,reason:(channel==='maximum'?row?.power?.maximumReason:null)||row?.power?.reason||'STANDARD_COMPARISON_UNAVAILABLE'};
 }
+const consumerSaedIds=new Set(['CB_SAED','CB_SAED_AED_DERIVED']);
+function consumerUsesSaed(row){
+ const ids=row?.oneHitPipeline?.evaluationPlan?.techniqueIds;
+ return ids?.length===1&&consumerSaedIds.has(ids[0]);
+}
 function consumerDamageParts(row,channel){
  const result=consumerDamageMetric(row,channel);if(result.value===null)return {physical:null,element:null};
  if(!row.oneHitPipeline)return {physical:Number.isFinite(row.power?.[channel]?.physical)?row.power[channel].physical:null,element:Number.isFinite(row.power?.[channel]?.element)?row.power[channel].element:null};
@@ -12375,6 +12380,14 @@ function consumerDamageParts(row,channel){
   const type=String(c.id).match(/:(physical|element|phial):/)?.[1];
   if(type){totals[type==='phial'?'special':type]+=c.value;continue;}
   const d=c.details||{},trace=d.trace;
+  if(consumerSaedIds.has(c.techniqueId)){
+   const {physicalBody,elementalBody,impactPhial,elementalPhial,axeBoostPhysical,axeBoostElement}=d.components??{};
+   const values=[physicalBody,elementalBody,impactPhial,elementalPhial];
+   // Count the explosion separately; never infer by subtracting or include it twice.
+   if(values.some(v=>!Number.isFinite(v)||v<0)||axeBoostPhysical!==0||axeBoostElement!==0||
+      Math.abs(values.reduce((sum,v)=>sum+v,0)-c.value)>1e-6)return unknown();
+   totals.physical+=physicalBody;totals.element+=elementalBody;totals.special+=impactPhial+elementalPhial;continue;
+  }
   const physical=Number.isFinite(d.physical)?d.physical:Array.isArray(trace)&&trace.length&&trace.every(t=>Number.isFinite(t.physical))?trace.reduce((n,t)=>n+t.physical,0):null;
   const element=Number.isFinite(d.element)?d.element:Array.isArray(trace)&&trace.length&&trace.every(t=>Number.isFinite(t.element))?trace.reduce((n,t)=>n+t.element,0):null;
   const fixed=Object.hasOwn(d,'fixed')?d.fixed:0;
@@ -12412,8 +12425,9 @@ function consumerChangeRows(rows,baseline,channel,{selfMaximum=false,allRows=row
    // Unknown components are not replaced with zero; show this optional row if
    // any displayed build has a known nonzero special component on either side.
    const special=allRows.some(row=>['normal','maximum'].some(ch=>{const n=consumerDamageParts(row,ch).special;return Number.isFinite(n)&&n!==0;}));
-   const dimensions=[['physical','物理'],['element','属性']];
-   if(special)dimensions.push(['special','武器固有成分（ビン・固定等）']);
+   const allSaed=allRows.length>0&&allRows.every(consumerUsesSaed);
+   const dimensions=[['physical',allSaed?'斬撃（物理）':'物理'],['element',allSaed?'斬撃（属性）':'属性']];
+   if(special||allSaed)dimensions.push(['special',allSaed?'ビン爆発':'武器固有成分（ビン・固定等）']);
    const table=dimensions.map(([key,name])=>'<tr data-comparison-metric="consumer-'+channel+'-'+key+'"><th>'+label+' '+name+'</th>'+parts.map(({current,normal})=>{
      const v=current[key];
      return '<td>'+(!Number.isFinite(v)?'未算出':comparisonDisplayNumber(v)+(maximum?selfMaximumChangeLine(v,normal[key]):''))+'</td>';
@@ -12605,15 +12619,17 @@ function renderCurrentCustomResult(result,selection={}){
   const combo=renderUsedComparisonCombo([row],notes.add);
   if(ids.some(gsLowerChargeId)&&metrics.some(m=>m.value!==null))
     notes.add('<p class="small" data-gs-charge-premise>溜め段階ごとの地上の本体ダメージ。抜刀術の発動条件や派生の成立は判定しません。資料暫定・実機未確認。</p>');
-  if(result.weaponSettings?.length&&metrics.some(m=>m.value!==null))
-    notes.add('<p class="small" data-used-weapon-settings>指定した開始条件：'+result.weaponSettings.map(esc).join('、')+'</p>');
+  const isSaed=consumerUsesSaed(row);
+  const verifiedSettings=isSaed?result.weaponSettings?.filter(s=>!/^(通常ビン残数|強化ビン残数|ビン強化)：/.test(s)):result.weaponSettings;
+  if(verifiedSettings?.length&&metrics.some(m=>m.value!==null))
+    notes.add('<p class="small" data-used-weapon-settings>指定した開始条件：'+verifiedSettings.map(esc).join('、')+'</p>');
   h+=notes.render()+combo;
   h+=comparisonTableStart(['項目','通常','最大','増減'],{fit:true});
   const field=(label,key,values)=>'<tr data-custom-damage="'+key+'"><th>'+label+'</th>'+values.map(value=>'<td>'+(!Number.isFinite(value)?'未算出':key==='total'?'<strong class="compare-damage-value">'+esc(comparisonDisplayNumber(value))+'</strong>':esc(comparisonDisplayNumber(value)))+'</td>').join('')+'<td>'+esc(comparisonDamageChange(values[1],values[0]))+'</td></tr>';
   h+=field('合計','total',metrics.map(m=>m.value));
-  for(const [key,label] of [['physical','物理'],['element','属性'],['special','武器固有成分（ビン・固定等）']]){
+  for(const [key,label] of [['physical',isSaed?'斬撃（物理）':'物理'],['element',isSaed?'斬撃（属性）':'属性'],['special',isSaed?'ビン爆発':'武器固有成分（ビン・固定等）']]){
     const values=parts.map(p=>p[key]);
-    if(key!=='special'||values.some(value=>Number.isFinite(value)&&value!==0))h+=field(label,key,values);
+    if(key!=='special'||isSaed||values.some(value=>Number.isFinite(value)&&value!==0))h+=field(label,key,values);
   }
   const fixed=comparisonFixedDamageCell(row);
   if(fixed!=='—')h+='<tr><th>固定ダメージ<br><small>発動1回あたり・合計に含めない</small></th><td colspan="3">'+fixed+'</td></tr>';
