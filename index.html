@@ -1023,6 +1023,7 @@ main.wrap > #betaWorkspaceGrid {
 #compareOut .compare-skill-panel .skill-rank-badge{display:inline-block;margin-inline-start:6px;border:1px solid currentColor;border-radius:4px;padding-inline:4px;font-size:11px;font-weight:700}
 </style>
 <style id="saved-build-skill-comparison-style">
+#compareOut tr[hidden]{display:none!important}
 #compareOut .compare-results > .small{overflow-wrap:anywhere}
 #compareOut .saved-skill-comparison{margin-block:14px;min-width:0;max-width:100%}
 #compareOut .saved-skill-comparison h3{margin-block:0 8px}
@@ -1106,7 +1107,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion">ベータ版 v0.1.0-beta.2</span> / 基準ゲーム Ver.1.042.00.02</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion">ベータ版 v0.1.0-beta.3</span> / 基準ゲーム Ver.1.042.00.02</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -12044,6 +12045,9 @@ function compareSnapshot(name,snapshot,cond,expectedSnapshot=null,comparisonTarg
       status:normal.value===null?'BLOCKED':'PROVISIONAL_REFERENCE',damage:normal.value,
       context:{scope:'SHARED_CONSUMER_CONDITIONS'},blocked:normal.value===null?[{reason:normal.reason}]:[],
       stages:ADOPTED_BOW_MIXED_IDS.map((id,i)=>{const hit=components.find(c=>c.status==='available'&&c.techniqueId===id);return {index:i+1,techniqueId:id,name:comboMove(savedMoves[i].techniqueId)?.name||id,damage:hit?.value??null,hits:[],verificationStatus:null,evidenceRefs:[],attackComponents:null,displayHits:null};})};
+  }else if(comparisonTarget!==undefined&&!savedMoves.length){
+    // A standard saved build has no separate reference combo. Do not pick up the live editor.
+    referenceCombo={status:'NOT_SELECTED',techniqueCount:0,damage:null,blocked:[],stages:[]};
   }else try{
     const routeRows=savedMoves.length?savedMoves:[...document.querySelectorAll('.comboRow .cmove')].map(x=>({techniqueId:x.value}));
     const route=evaluateP0DamageRoute(routeRows,{savedReplay:savedMoves.length>0,savedPipeline:opening||savedMoves.some(row=>measuredComboRow(canonicalWeaponKind(selectedWeapon()),row.techniqueId))?oneHitPipeline:null,evaluationConditions:savedMoves.length?hhPlainSlamSavedConditions(canonicalWeaponKind(selectedWeapon()),snapshot.combo,explicitSavedOpeningConditions(canonicalWeaponKind(selectedWeapon()),snapshot.combo,explicitConditions)):null});
@@ -12343,9 +12347,11 @@ function renderCompareTableChunk(rows,allRows,baseline=allRows[0]){
   if(rows.some(r=>r.referenceDpsStatus==='PROVISIONAL_REFERENCE'))h+='<tr data-comparison-metric="reference-dps"><th>コンボDPS（暫定・参考）</th>'+rows.map(r=>cell(!equipmentElementPendingReason(r)&&r.referenceDpsStatus==='PROVISIONAL_REFERENCE'&&r.comboVerification?.referenceDpsStatus==='PROVISIONAL_REFERENCE'&&Number.isFinite(r.referenceDps)&&r.referenceDps>=0?comparisonDisplayNumber(r.referenceDps):'未算出')).join('')+'</tr>';
   }
   if(rows.some(r=>r.referenceCombo?.techniqueCount>0&&!r.referenceCombo.primaryBowMixed)){
-    h+='<tr data-comparison-metric="reference-combo-damage"><th>指定コンボ合計（暫定・参考）</th>'+rows.map(r=>cell(r.referenceCombo?.primaryBowMixed?'—':Number.isFinite(r.referenceCombo?.damage)?comparisonDisplayNumber(r.referenceCombo.damage):'未算出')).join('')+'</tr>';
-    h+='<tr data-comparison-metric="reference-combo-relative"><th>指定コンボ相対（基準100）</th>'+rows.map(r=>{if(r.referenceCombo?.primaryBowMixed)return cell('—');const v=referenceComboChange(r,baseline);return cell(v?comparisonDisplayNumber(v.index)+'（'+signedDamageDisplayNumber(v.changePercent)+'%）':'未算出');}).join('')+'</tr>';
-    h+='<tr><th>指定コンボ保留理由</th>'+rows.map(r=>cell(r.referenceCombo?.primaryBowMixed?'—':(r.referenceCombo?.blocked||[]).map(x=>comboBlockedMessage(x.reason)).join(' / ')||'—')).join('')+'</tr>';
+    // Preserve the legacy diagnostic rows for tooling, not as another result on the public table.
+    const legacyRow='<tr'+(selfMaximum?' hidden aria-hidden="true"':'');
+    h+=legacyRow+' data-comparison-metric="reference-combo-damage"><th>指定コンボ合計（暫定・参考）</th>'+rows.map(r=>cell(r.referenceCombo?.primaryBowMixed?'—':Number.isFinite(r.referenceCombo?.damage)?comparisonDisplayNumber(r.referenceCombo.damage):'未算出')).join('')+'</tr>';
+    h+=legacyRow+' data-comparison-metric="reference-combo-relative"><th>指定コンボ相対（基準100）</th>'+rows.map(r=>{if(r.referenceCombo?.primaryBowMixed)return cell('—');const v=referenceComboChange(r,baseline);return cell(v?comparisonDisplayNumber(v.index)+'（'+signedDamageDisplayNumber(v.changePercent)+'%）':'未算出');}).join('')+'</tr>';
+    h+=legacyRow+'><th>指定コンボ保留理由</th>'+rows.map(r=>cell(r.referenceCombo?.primaryBowMixed?'—':(r.referenceCombo?.blocked||[]).map(x=>comboBlockedMessage(x.reason)).join(' / ')||'—')).join('')+'</tr>';
   }
   if(selfMaximum)h+='<tr data-comparison-metric="consumer-fixed"><th>固定ダメージ<br><small>発動1回あたり<br>合計に含めない</small></th>'+rows.map(r=>'<td>'+comparisonFixedDamageCell(r)+'</td>').join('')+'</tr>';
   return h+'</tbody></table></div>';
@@ -12737,7 +12743,7 @@ function createComparisonNotes(rows=[]){
         [...lanes.values()].map(({label,notes})=>'<div data-comparison-note>'+(label?'<strong>'+label+'</strong>':'')+notes.join('')+'</div>').join('')+'</div>';
     }).join('');
   };
-  const render=()=>entries.size?'<details class="compare-note small comparison-explanation" data-comparison-notes><summary>火力計算の注釈</summary>'+content()+'</details>':'';
+  const render=({pending=false}={})=>entries.size?'<details class="compare-note small comparison-explanation" data-comparison-notes><summary>火力計算の注釈'+(pending?'（未算出の理由）':'')+'</summary>'+content()+'</details>':'';
   return {add,content,render};
 }
 function addComparisonSkillOmissions(rows,add){
@@ -12815,7 +12821,7 @@ function renderCompareTable(rows,{baselineIndex=0,liveNotes=null}={}){
   }else{
     notes.add('<p>参考DPS：'+(ready?'':'基準DPSは未算出または0以下なので、指数と増減率は算出しません。')+'DPSの計算には、登録コンボと所要時間を使用します。</p>');
   }
-  h+=notes.render()+combo;
+  h+=notes.render({pending:coverage.pending.length>0})+combo;
   for(let i=0;i<rows.length;i+=perGroup)h+=renderCompareTableChunk(rows.slice(i,i+perGroup),rows,baseline);
   return h+renderSavedSkillComparison(rows)+'</div>';
 }
