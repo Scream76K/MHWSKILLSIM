@@ -1743,7 +1743,7 @@ function mhdbRecordElementValue(w){
   }
   return best;
 }
-function artiaFixedRecord(w){const numericKnown=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x));const state=MHWElementState.fromRecord(w,{artia:true});return {attack:mhdbTrueAttack(w),attackKnown:[w?.damage?.raw,w?.damage?.display,w?.attack].some(numericKnown),affinityKnown:numericKnown(w?.affinity),affinity:Number(w?.affinity??0),...state,sourceId:w?.id??null,nativeBallisticAmmo:Array.isArray(w?.ammo)?w.ammo.filter(a=>['normal','pierce','spread'].includes(a?.kind)).map(a=>({...a})):null,normalAmmo:Array.isArray(w?.ammo)?w.ammo.filter(a=>a?.kind==='normal').map(a=>({...a})):null};}
+function artiaFixedRecord(w){const numericKnown=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x));const state=MHWElementState.fromRecord(w,{artia:true});return {attack:mhdbTrueAttack(w),attackKnown:[w?.damage?.raw,w?.damage?.display,w?.attack].some(numericKnown),affinityKnown:numericKnown(w?.affinity),affinity:Number(w?.affinity??0),...state,sourceId:w?.id??null,...(w?.kind==='charge-blade'&&['impact','element'].includes(w.phial)?{phial:w.phial}:{}),nativeBallisticAmmo:Array.isArray(w?.ammo)?w.ammo.filter(a=>['normal','pierce','spread'].includes(a?.kind)).map(a=>({...a})):null,normalAmmo:Array.isArray(w?.ammo)?w.ammo.filter(a=>a?.kind==='normal').map(a=>({...a})):null};}
 function consolidateArtiaFixedVariantRows(rows){
   const src=Array.isArray(rows)?rows:[];
   const groups=new Map(), passthrough=[];
@@ -3069,6 +3069,19 @@ function lbgLegacyGogmaBallistics(variant){
     !Array.isArray(saved)||saved.length!==1||['kind','level','rapid','capacity'].some(k=>saved[0]?.[k]!==normal[k]))return null;
  return evidence.ammo;
 }
+// MHDB /ja/weapons provides separate Gogma CB records 1142/1144/1143
+// for attack/element/affinity. Older cached DBs omitted the per-row phial.
+function gogmaChargeBladePhial(w,production,type,sourceId){
+  if(w?.kind!=='charge-blade'||w.name!=='代償のネイディ・ギア'||!Object.hasOwn({attack:1142,element:1144,affinity:1143},production))return null;
+  const known={attack:[1142,'impact'],element:[1144,'element'],affinity:[1143,'element']}[production];
+  const variant=w.artiaFixedVariants?.[production];
+  if(w.artiaFixedValueStatus!=='MHDB_FIXED_COMPLETE'||String(sourceId)!==String(known[0])||String(variant?.sourceId)!==String(known[0]))return null;
+  if(variant.phial!=null&&variant.phial!==known[1])throw Error('CB_SAED:WEAPON_PHIAL_VARIANT_CONFLICT');
+  // Status and non-element crafts retain impact, even if the generic variant
+  // record describes an elemental craft. Source: kuroyonhon.com/mhwilds/memo/38.php.
+  if(['poison','paralysis','sleep','blast','none'].includes(type))return 'impact';
+  return ['fire','water','thunder','ice','dragon'].includes(type)?variant.phial??known[1]:null;
+}
 function realPipelineWeapon(pipelineWeapon,lbgParts=comboLBGStoredState()){
     if(isArtiaWeapon(pipelineWeapon)){
       const fixed=calculatedArtiaStats(pipelineWeapon),restore=restoreStats(pipelineWeapon);
@@ -3116,7 +3129,8 @@ function realPipelineWeapon(pipelineWeapon,lbgParts=comboLBGStoredState()){
         shellOverride={shell:adoption.shellType,shellLevel:levels.length?Number(levels[0][0]):null,artiaShellEvidence:{...adoption,originalShell:pipelineWeapon.shell,originalShellLevel:pipelineWeapon.shellLevel,variantSourceId:fixed.sourceId}};
       }
       const craftedPhial=ordinaryArtiaSwitchAxePhial(pipelineWeapon,build.artia);
-      const phialOverride=craftedPhial?{phial:{kind:craftedPhial.kind},artiaPhialEvidence:craftedPhial}:{};
+      const cbPhial=gogmaChargeBladePhial(pipelineWeapon,build.artia.production||'element',type,fixed.sourceId);
+      const phialOverride=craftedPhial?{phial:{kind:craftedPhial.kind},artiaPhialEvidence:craftedPhial}:cbPhial?{phial:cbPhial}:{};
       pipelineWeapon={...pipelineWeapon,...shellOverride,...phialOverride,ammo,damage:{...pipelineWeapon.damage,raw:fixed.attack+restore.attack},affinity:fixed.affinity+restore.affinity,
         specials:element>0?[{kind:['fire','water','ice','thunder','dragon'].includes(type)?'element':'status',element:type,status:type,damage:{display:element,raw:element/10}}]:[],
         artiaCalculationEvidence:{...fixed.stageEvidence,sharpnessPremise,capacityEvidence,normalAmmoVariantSourceId,restorationContract:isNormalArtiaRare8(pipelineWeapon)?NORMAL_ARTIA_R8_RESTORE:null,sourceId:fixed.sourceId,elementEvidence:fixed.elementEvidence||null,production:build.artia.production,parts:[...build.artia.parts],sameElementPartCount:3,restores:[...build.artia.restores],stage:'BASE_PLUS_FIXED_PRODUCTION_PLUS_RESTORE_BEFORE_SKILLS'}};
@@ -11725,11 +11739,11 @@ function bladescaleHoningPremiseDisplay(pipeline){
  return notes.length?'<div class="small" data-bladescale-honing-premise="163">刃鱗研装：通常側は未発動。最大側は特殊斬れ味が全コンボで維持される計算前提です。通常の斬れ味が作用する本体物理を1.4、属性を1.25に置換します。砲撃・固定成分・ビンには乗算しません。'+(notes.some(x=>x.unappliedComponents.length)?'SA覚醒追撃の特殊斬れ味との相互作用は未反映です。':'')+'出典ゲームデータ1.041。ゲージ消費・持続DPS・1.042以降や現行実機の適合は未確認です。</div>':'';
 }
 function hbgBladescalePremiseDisplay(pipeline){
- const present=Object.values(pipeline?.channels||{}).some(c=>(c.components||[]).some(x=>x.details?.trace?.some(t=>t.bladescale?.scope==='HBG_FIXED_TEN_NORMAL_ONLY')));
+ const present=Object.values(pipeline?.channels||{}).some(c=>(c.components||[]).some(x=>Array.isArray(x.details?.trace)&&x.details.trace.some(t=>t.bladescale?.scope==='HBG_FIXED_TEN_NORMAL_ONLY')));
  return present?'<div class="small" data-hbg-bladescale-premise="160">刃鱗増装：通常側は未発動の通常弾10発。最大側は適時回避後の刃鱗3発＋通常弾7発を計算前提とし、刃鱗の物理のみ1.4倍、属性0は不変。別装填のため、所持時のファーストは全体1・4発目、フォースの攻撃は全体7・9発目、会心は全体7〜10発目。刃鱗3発にはフォース非適用。1発3接触、強化残数2／1／0。通常側は従来の射順です。実装填数・発動率・持続DPS・現行ゲーム実測は未確認です。</div>':'';
 }
 function lbgBladescalePremiseDisplay(pipeline){
- const present=Object.values(pipeline?.channels||{}).some(c=>(c.components||[]).some(x=>x.details?.trace?.some(t=>t.bladescale?.scope==='LBG_FIXED_FIVE_NORMAL_RAPID_ONLY')));
+ const present=Object.values(pipeline?.channels||{}).some(c=>(c.components||[]).some(x=>Array.isArray(x.details?.trace)&&x.details.trace.some(t=>t.bladescale?.scope==='LBG_FIXED_FIVE_NORMAL_RAPID_ONLY')));
  return present?'<div class="small" data-lbg-bladescale-premise="160">刃鱗増装：通常側は未発動の通常弾5発。最大側は適時回避後の刃鱗3発＋通常弾2発を計算前提とし、刃鱗の物理のみ1.4倍。別装填のため、所持時のファーストは全体1・4発目、フォースは最大側のこの5発には非適用。1発5Hit、強化残数2／1／0。通常側は従来の射順です。発動率・持続DPS・現行ゲーム実測は未確認です。</div>':'';
 }
 function bowBladescalePremiseDisplay(pipeline){
@@ -11844,7 +11858,16 @@ function explicitSavedOpeningConditions(kind,combo,conditions){
  if(customCB&&Object.keys(customCB.entries).length){
   // Reuse the same explicit state merge as the live custom route, without
   // touching the legacy fields that feed the standard R/H comparison.
-  conditions={...conditions,chargeBladeState:{...combo.chargeBladeState,...customCB.entries}};
+  const state={...combo.chargeBladeState,...customCB.entries};
+  // Older UI snapshots persisted the auto-resolved (then wrong) impact type
+  // on Gogma SAED. Re-resolve only that derived field; leave explicit legacy
+  // inputs and all stored snapshot bytes intact.
+  const saed=combo.moves.some(row=>['CB_SAED','CB_SAED_AED_DERIVED'].includes(String(row.techniqueId||row.canonicalTechniqueId||'').replace(/^canonical:/,'')));
+  if(saed&&customCB.entries.phialType==='IMPACT'&&!combo.chargeBladeState?.phialType){
+    const w=selectedWeapon(),production=build.artia.production||'element';
+    try{if(gogmaChargeBladePhial(w,production,build.artia.element,w?.artiaFixedVariants?.[production]?.sourceId)==='element')state.phialType='POWER_ELEMENT';}catch{}
+  }
+  conditions={...conditions,chargeBladeState:state};
  }
  const round=kind==='charge-blade'&&(combo?.moves||[]).some(row=>CB_PLAIN_ROUND_SLASH_IDS.includes(row?.techniqueId||row?.canonicalTechniqueId));
  if(round)return {...conditions,chargeBladeState:customCB&&Object.keys(customCB.entries).length?conditions.chargeBladeState:combo.chargeBladeState??null,
@@ -12103,6 +12126,8 @@ function comparisonReasonText(reason){
   if(text.includes('GL_TARGET:CORNPOPPER_COMPONENT_SCOPE_PENDING'))return '焼き砲モロコシ発動時の竜杭フルバーストは、成分別の適用範囲が未確認です。';
   if(text.includes('GL_TARGET:SOURCE_POWER_PENDING'))return 'この砲撃タイプ・砲撃力の基準コンボは資料照合が未完了です。';
   if(text.includes('GL_TARGET:EXACT_OWNER_SEQUENCE_REQUIRED'))return '竜杭フルバーストは指定の基準4技に限定した暫定対応です。別の技列は未対応です。';
+  if(text==='CB_SAED:PHIAL_TYPE_NOT_ADOPTED')return '榴弾ビンの超高出力属性解放斬りは未対応です。強属性ビンのチャージアックスでは計算できます。';
+  if(text==='CB_SAED:WEAPON_PHIAL_VARIANT_CONFLICT')return '選んだ激化タイプと武器データのビン種が一致しないため、超高出力は未算出です。';
   if(text.includes('BOW_STATE_PENDING'))return '弓の比較条件が未選択、または貫通・適正距離外の接撃は未対応です。';
   if(text.includes('COATING_STANDARD_AND_CURRENT_VERSION_AUDIT_PENDING'))return '弓のビン補正・STANDARDの現行版確認が未完了です。';
   if(text.includes('DARK_ARTS:FULL_HEALTH_BRANCH_COMPARISON_PENDING'))return 'ダークアーツの赤ゲージ状態とフルチャージの満タン状態を分けた比較が未対応です。';
