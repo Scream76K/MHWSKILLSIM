@@ -74,7 +74,7 @@ $('saveNamedCombo').onclick=()=>run(()=>{
 $('loadSavedCombo').onclick=()=>run(()=>{
  const kind=comboKind(),name=$('savedComboSelect').value,entry=recover().entries.find(e=>e.kind===kind&&e.name===name);
  if(!entry)return;
- App.combo.syncFromDOM();App.state.combo.moves=entry.moves;restoreComboRows();
+ setComboModePreference('custom');App.combo.syncFromDOM();App.state.combo.moves=entry.moves;restoreComboRows();
  $('savedComboName').value=name;syncCombatCalculationScope();updateComparisonSelectedSummary();notice('コンボ「'+name+'」を読み込みました。');
 });
 $('deleteSavedCombo').onclick=()=>run(()=>{
@@ -94,7 +94,7 @@ function preserveLegacyBuild(builds,name){
  catch{return false;}
 }
 $('clearEditorCombo').onclick=()=>{
- App.combo.syncFromDOM();App.state.combo.moves=[];restoreComboRows();
+ setComboModePreference('auto');App.combo.syncFromDOM();App.state.combo.moves=[];restoreComboRows();
  $('savedComboSelect').value='';$('savedComboName').value='';sync();syncCombatCalculationScope();updateComparisonSelectedSummary();notice('標準コンボに戻しました。');
 };
 window.MHNamedCombos={render,preserveLegacyBuild};

@@ -33,6 +33,7 @@ function validate(s,legacy){
   validateBuild(s.currentBuild,{current:true});
   const map=savedBuildMap();for(const n of s.selectedNames){check(Object.hasOwn(map,n),'SAVED_BUILD_MISSING');validateBuild(map[n]);}
   if(s.comparisonRequested)check(s.selectedNames.length>0&&s.selectedNames.length<=3&&s.selectedNames.every(n=>map[n].weaponKind)&&new Set(s.selectedNames.map(n=>map[n].weaponKind)).size===1,'COMPARISON_KINDS');
+  check(s.comboMode===undefined||['auto','standard','custom'].includes(s.comboMode),'COMBO_MODE');
   const c=s.conditions;for(const k of ['attack','aff','elem','mv','hz','ehz','sharp','esharp','cb','eCrit','dragonHz','uptime'])check(c[k]===''||c[k]==null&&legacy||['string','number'].includes(typeof c[k])&&Number.isFinite(Number(c[k])),'NUMBER:'+k);
   const source=c.dragonHitzoneSource;check(source&&['UNSET','MANUAL','MHDB_PART','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),'DRAGON_SOURCE');
   const receipt=['MHDB_PART','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),keys=receipt?['kind','monsterId','partId','state','dragonHz']:['kind'];
@@ -54,11 +55,12 @@ function restore(s,legacy){
   // An ordinary reopen restores the editing session, not its temporary Heroics choice.
   // Named build loads are separate and leave the current calculation conditions alone.
   s={...s,currentBuild:{...s.currentBuild,selectedHp:'FULL_HP'},conditions:{...s.conditions,selectedHp:'FULL_HP'}};
-  const before={model:copy(build),calc:copy(calcState),combo:copy(App.state.combo),controls:captureDataControls(),kind:$('weaponKind').value,rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,output:$('compareOut').innerHTML,resultMode:$('compareOut').dataset.resultMode};
+  const before={comboMode:comboModePreference(),model:copy(build),calc:copy(calcState),combo:copy(App.state.combo),controls:captureDataControls(),kind:$('weaponKind').value,rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,output:$('compareOut').innerHTML,resultMode:$('compareOut').dataset.resultMode};
   const defaults=compareStep5Snapshot();restoring=true;
   try{
     if(legacy){s.conditions=fillAbsent(s.conditions,defaults);s.conditions.cb=s.conditions.cb==null?'':String(s.conditions.cb);if(!s.currentBuild.target)s.currentBuild.target={monsterId:s.target.monster,partId:s.target.part};}
     applyBuildSnapshot(s.currentBuild,{restoreExact:!legacy});
+    setComboModePreference(s.comboMode??'auto');
     $('monster').value=s.target.monster;renderMonsterParts();$('monsterPart').value=s.target.part;if($('monsterState'))$('monsterState').value=s.target.state;renderMonsterInfo();
     restoreConditions(s.conditions);
     check(equal(compareStep5Snapshot(),s.conditions),'CONDITION_ROUNDTRIP');
@@ -75,6 +77,7 @@ function restore(s,legacy){
     build=copy(before.model);calcState=copy(before.calc);App.state.build=build;App.state.calc=calcState;App.state.combo=copy(before.combo);
     $('weaponKind').value=before.kind;refreshWeaponListForCurrentKind();renderAll();restoreDataControls(before.controls,{restoreOptions:true});App.state.combo=copy(before.combo);restoreComboRows();
     build=before.model;App.state.build=build;App.state.combo=before.combo;calcState=before.calc;App.state.calc=calcState;lastBuildComparisonRows=before.rows;lastBuildComparisonContext=before.context;lastBuildComparisonBaselineIndex=before.baseline;$('compareOut').innerHTML=before.output;
+    setComboModePreference(before.comboMode);
     if(before.resultMode===undefined)delete $('compareOut').dataset.resultMode;else $('compareOut').dataset.resultMode=before.resultMode;
     throw error;
   }finally{restoring=false;}
@@ -94,7 +97,7 @@ function save(){
   try{
     const names=compareSelectedNames(),rows=lastBuildComparisonRows;
     const requested=!!rows&&equal(rows.map(r=>r.name),names);
-    const session={schemaVersion:2,currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:0,comparisonRequested:requested};
+    const session={schemaVersion:2,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:0,comparisonRequested:requested};
     const raw=JSON.stringify(session);check(raw.length<=2000000,'SIZE');localStorage.setItem(KEY,raw);
   }catch(error){notice('編集条件を端末へ保存できません：'+String(error?.message||error));}
 }

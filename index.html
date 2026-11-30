@@ -248,7 +248,8 @@ header h1{font-family:var(--mhw-ui-font);letter-spacing:.035em;text-shadow:0 2px
 .support-card .section-title{color:#e3edf4}
 .support-card .primary{background:linear-gradient(180deg,#3d79a7,#2c587d)!important;border-color:#6f9fc3!important}
 .support-card .good{background:linear-gradient(180deg,#536d55,#3b513e)!important}
-.support-card .danger{background:linear-gradient(180deg,#8d4a42,#66332f)!important}
+.support-card .danger,#deleteSavedCombo.danger{background:linear-gradient(180deg,#8d4a42,#66332f)!important}
+#deleteSavedCombo.danger{color:#fff!important;border-color:#63251e!important}
 .support-card .ai-quick-row .aiQuick{background:linear-gradient(180deg,#2c4053,#1c2c3a)!important}
 .support-card .compare-table th{background:#111b27!important;color:#fff!important;border-bottom-color:#7895ad!important}
 .support-card .compare-table td{background:#e8dfcf!important;color:#2f271f!important}
@@ -944,6 +945,9 @@ body > section.wrap:has(> details#darkArtsReferencePanel) {
 .charm-section-heading::before{background-image:url("assets/equipment-icons/charm.png")!important;}
 #compareOut tr[data-comparison-metric="pipeline-normal"],#compareOut tr[data-comparison-metric="pipeline-maximum"],#compareOut tr[data-comparison-metric="single-hit-reference"]{display:none!important}
 #consumerCustomCombo .comboMeta{display:none!important}
+#comboModeEditor[hidden],#legacyComboPresets[hidden]{display:none!important}
+#savedComboActions{display:flex;gap:8px;flex-wrap:nowrap;margin-top:8px}
+#savedComboActions button{flex:1 1 0;width:auto;min-width:0;white-space:nowrap;padding-inline:8px}
 #consumerBowConditions[hidden],#consumerCBConditions[hidden],#consumerHbgConditions[hidden]{display:none!important}
 
 #armorSelectors .equip-inline > .equip-title:first-child::before,.charm-section-heading::before{width:40px!important;height:40px!important;flex:0 0 40px!important;aspect-ratio:1;background-size:contain!important;background-position:center!important}
@@ -1107,7 +1111,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion">ベータ版 v0.1.0-beta.6</span> / 基準ゲーム Ver.1.042.00.02</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion">ベータ版 v0.1.0-beta.7</span> / 基準ゲーム Ver.1.042.00.02</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -1174,7 +1178,7 @@ select :is(option,optgroup){
 </fieldset>
 <div class="notice small" id="comparisonSkillInputs" hidden style="display:none"><label for="powerDragonHz">大剣ダークアーツの龍肉質（%・比較共通条件）<input id="powerDragonHz" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="大剣の衝撃波込み通常指数に必要"></label><button id="useTargetDragonHz" type="button">選択部位の龍肉質を取得</button><div id="powerDragonHzSource" class="muted small" role="status">未入力：部位から取得、または手入力してください。</div></div>
 <select id="powerGutsState" hidden aria-hidden="true"><option value="BEFORE">根性の消費前（攻撃補正あり）</option><option value="AFTER">根性の消費後（攻撃補正なし）</option></select><details class="notice small" id="hbgComparisonSettings"><summary>ヘビィの通常弾・追加参考比較</summary><p>通常弾1発分の3連射、全3Hit命中を比較します。同じ弾Lv・距離・通常モード補正を比較用の共通条件として指定してください。武器ごとの装填可否・カスタマイズからは自動取得しません。通常弾強化Lv1に対応。ファーストショット・フォースショット装備時は、下の装填条件も指定してください。1発分の3Hitは同じ射撃位置として扱います。属性弾STANDARD・竜熱特殊弾・DPSとは別の参考計算です。</p><label for="powerHbgElementType">属性弾先頭1Hit参考の属性（通常弾は未選択）</label><select id="powerHbgElementType"><option value="">未選択</option><option value="fire">火</option><option value="water">水</option><option value="thunder">雷</option><option value="ice">氷</option><option value="dragon">龍（滅龍Lv1・1接触・適正距離限定、暫定）</option></select><label for="powerHbgAmmoLevel">選択した通常弾／属性弾のLv</label><select id="powerHbgAmmoLevel"><option value="">未選択（属性弾STANDARDは保留中）</option><option value="1">通常弾Lv1</option><option value="2">通常弾Lv2</option><option value="3">通常弾Lv3</option></select><label hidden for="powerHbgRange">距離</label><select hidden id="powerHbgRange"><option value="">未選択</option><option value="CRITICAL">適正距離</option><option value="NEAR">近距離</option><option value="FAR">遠距離</option></select><label for="powerHbgNormalMode">比較上の通常モード補正</label><select id="powerHbgNormalMode"><option value="">未選択</option><option value="0">補正なし</option><option value="1">通常モード特化Ⅰ</option><option value="2">通常モード特化Ⅱ</option></select><label for="powerHbgCapacity">比較に使う装填数（1〜99）</label><input id="powerHbgCapacity" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="射撃順スキル装備時に入力"><label for="powerHbgShotOrdinal">装填後の何発目か（1〜装填数）</label><input id="powerHbgShotOrdinal" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="例：4"><label for="powerHbgFullMagazine">この装填は満装填で開始したか</label><select id="powerHbgFullMagazine"><option value="">未選択</option><option value="YES">満装填で開始</option><option value="NO">部分装填で開始</option></select><p>装填後、再装填を挟まない射撃順を指定します。武器ごとの装填数は自動取得しません。満装填開始の1発目だけファーストショット、4・6発目だけフォースショットの攻撃加算、4発目以降に会心率加算を反映します。通常・最大で同じ射撃位置を使い、平均発動率やDPSへは変換しません。</p></details><details class="notice small" id="bowComparisonSettings"><summary>弓の計算条件（自動）</summary><p>使用可能な接撃・強撃・貫通ビンを武器データから自動選択します。標準・自由コンボとも適正距離、1射目から計算し、射順は内部で進みます。ビン・距離・開始射数の入力は不要です。刃鱗増装は通常・最大とも火力効果を含めません。</p><div hidden aria-hidden="true"><select id="powerBowCoating"><option value="">選択してください</option><option value="NONE">ビンなし</option><option value="POWER">強撃ビン</option><option value="CLOSE_RANGE">接撃ビン</option><option value="PIERCE">貫通ビン</option></select><select id="powerBowRange"><option value="">選択してください</option><option value="CRITICAL">適正距離</option><option value="NEAR">近距離</option><option value="FAR">遠距離</option></select><select id="powerBowStartShot"><option value="">未選択（装備時・ビンありは保留）</option><option value="1">1発目から（1→2→3）</option><option value="2">2発目から（2→3→4）</option><option value="3">3発目から（3→4→5）</option><option value="4">4発目から（4→5→6）</option><option value="5">5発目から（5→6→7）</option><option value="6">6発目から（6→7→8）</option><option value="7">7発目から（7→8→9）</option><option value="8">8発目から（8→9→10）</option></select></div></details></details>
-<details class="comparison-setting-fold" id="consumerCustomCombo"><summary>コンボを自分で組む</summary><p class="small">現在の装備セットや、選んだ同じ武器種のビルドに共通の技を指定します。空欄なら標準コンボを使います。</p><label for="comboMovePicker">追加する技</label></details>
+<details class="comparison-setting-fold" id="consumerCustomCombo"><summary>コンボを自分で組む</summary><p class="small">現在の装備セットや、選んだ同じ武器種のビルドに使うコンボを指定します。</p><label for="comboMode">技構成</label><select id="comboMode" aria-controls="comboModeEditor"><option value="standard">デフォルトのコンボ</option><option value="custom">自分でコンボを組む</option></select><div id="comboModeEditor" hidden><label for="comboMovePicker">追加する技</label></div></details>
 
 <p id="combatCalculationScope" class="muted small" aria-live="polite">計算対象：現在のビルド（標準コンボ）</p>
 <button class="primary" type="button" id="runCompare" style="margin-top:7px" aria-describedby="combatCalculationScope">火力を計算</button>
@@ -3427,7 +3431,8 @@ function calcBuild(){clearCurrentCustomResult();normalizeArtiaProduction();rende
   // 最大会心率の土台は、現在会心率と同じ「無条件で乗る会心率」。
   // アーティア基礎会心5%や生産・復元会心を w.affinity から再計算すると、
   // APIの基礎値と二重計上/取りこぼしが起きるため、ここでは計算済み stats.affinity をそのまま渡す。
-  stats.maxAffinity=calcMaxAffinity(total, stats.affinity, w, p,{blackEclipseState:'BEFORE',fixedActivationConditions:true,standardSoloPolicy:!(App.state.combo.moves||[]).length});
+  const currentMoves=comboModePreference()==='standard'?[]:App.state.combo?.moves||[];
+  stats.maxAffinity=calcMaxAffinity(total, stats.affinity, w, p,{blackEclipseState:'BEFORE',fixedActivationConditions:true,standardSoloPolicy:!currentMoves.length});
   stats.rapidMorphLevel=Math.max(0,Math.min(3,skillLevel(total,['高速変形','Rapid Morph'])));
   const elem=calcElementSkill(total,stats.elementType);
   stats.elementComponents={weaponBase:stats.element,normalMultiplier:elem.mult,normalFlat:elem.add};
@@ -3442,14 +3447,13 @@ function calcBuild(){clearCurrentCustomResult();normalizeArtiaProduction();rende
     stats.conditionalConditionPlan={status:'PARTIAL',maximum:stats,pending:['CONDITION_PLAN_ERROR:'+String(error?.message||error)]};
   }
   calcState={total,rawTotal,stats,combatBaseStats,bonusDisplay:calcState.bonusDisplay||{series:[],group:[]}};
-  const currentMoves=App.state.combo?.moves||[];
   calcState.realOneHit=evaluateConsumerCombat({
     kind:canonicalWeaponKind(w),moves:currentMoves,
     conditions:currentExplicitBodyConditions(canonicalWeaponKind(w),currentMoves),
     target:combatMonsterTarget(currentMonsterTarget())
   });
   renderSummary();renderDetail();syncDamage();renderMonsterInfo();refreshDecorationSelects();updateWeaponCoeffDisplay();
-  calcState.currentCalculationInputKey=consumerCurrentInputKey(App.state.combo?.moves||[]);
+  calcState.currentCalculationInputKey=consumerCurrentInputKey(currentMoves);
 }
 function sortedSkills(o){const kindRank=name=>{const k=skillByIdByName(name)?.kind;return k==='weapon'?0:k==='armor'?1:2;};return Object.entries(o).sort((a,b)=>kindRank(a[0])-kindRank(b[0])||Number(b[1])-Number(a[1])||jpSort(a[0],b[0]));}
 function skillOptionSort(arr){return [...arr].sort((a,b)=>{const la=skillMax(a),lb=skillMax(b);return lb-la||jpSort(a?.name,b?.name);});}
@@ -6776,27 +6780,45 @@ function calcP0Damage(mode,{remember=true}={}){
 }
 function calcSelectedTechniqueDamage(){return calcP0Damage('single');}
 function calcTemplateComboDamage(){return calcP0Damage('template');}
+function comboModePreference(){return $('comboMode')?.dataset.preference||'auto';}
+function currentComboMode(){
+ const mode=comboModePreference();
+ return mode==='auto'?($('combo')?.querySelector('.comboRow')?'custom':'standard'):mode;
+}
+function setComboModePreference(mode){
+ const picker=$('comboMode');
+ if(picker)picker.dataset.preference=mode;
+ syncCombatCalculationScope();
+}
 function wantsSharedEditorCombo(){
- return !!$('combo')?.querySelector('.comboRow');
+ return currentComboMode()==='custom'&&!!$('combo')?.querySelector('.comboRow');
 }
 function syncCombatCalculationScope(){
  const out=$('combatCalculationScope');if(!out)return;
  const count=compareSelectedNames().length;
- const hasMoves=!!$('combo')?.querySelector('.comboRow');
+ const mode=currentComboMode(),picker=$('comboMode'),editor=$('comboModeEditor');
+ if(picker&&picker.value!==mode)picker.value=mode;
+ if(editor&&editor.hidden!==(mode!=='custom'))editor.hidden=mode!=='custom';
  const switchToCurrent=$('clearAllCompare');if(switchToCurrent)switchToCurrent.hidden=count===0;
- const description=count?'保存ビルド '+count+'件'+(wantsSharedEditorCombo()?'（共通の指定コンボ）':''):hasMoves?'現在のビルド（指定コンボ）':'現在のビルド（標準コンボ）';
+ const description=count?'保存ビルド '+count+'件'+(mode==='custom'?'（共通の指定コンボ）':''):'現在のビルド（'+(mode==='custom'?'指定コンボ':'デフォルトのコンボ')+'）';
  const text='計算対象：'+description;
  if(out.textContent!==text)out.textContent=text;
 }
 function runCombatCalculation(){
  syncCombatCalculationScope();
+ if(currentComboMode()==='custom'&&!wantsSharedEditorCombo()){
+   invalidateComboResults('コンボに技を追加してください。');
+   $('compareOut').textContent='コンボに技を追加するか、「デフォルトのコンボ」を選んでください。';
+   $('damageComparisonHeading')?.focus();
+   return;
+ }
  if(compareSelectedNames().length){
    updateComparisonSelectedSummary();
    runBuildCompare({independentCombo:true,useEditorCombo:wantsSharedEditorCombo()});
  }else{
    invalidateAIComparisonData();
    lastBuildComparisonRows=null;lastBuildComparisonBaselineIndex=0;lastBuildComparisonContext=null;
-   const out=$('compareOut'),kind=comboKind(),moves=comboEditorMoves();
+   const out=$('compareOut'),kind=comboKind(),moves=wantsSharedEditorCombo()?comboEditorMoves():[];
    let result;
    if(moves.length){result=calcP0Damage('user');}
    else if(!selectedWeapon()){result={blocked:[{reason:'武器を選択してください。'}]};}
@@ -13173,7 +13195,7 @@ function buildCalculationFingerprint(){
 // Preparing consultation data must not recalculate equipment or invalidate a
 // saved comparison. Changed live inputs withhold old results until Calculate.
 function consumerCurrentInputKey(evaluatedMoves=null){
-  const moves=evaluatedMoves||comboEditorMoves();
+  const moves=evaluatedMoves||(comboModePreference()==='standard'?[]:comboEditorMoves());
   const snapshot=buildSnapshotComparable({combatBuffs:combatBuffState(),weaponId:$('weapon')?.value||'',weaponKind:canonicalWeaponKind(selectedWeapon()),
     armor:Object.fromEntries(Object.entries(build.armor||{}).map(([slot,item])=>[slot,item?.id||''])),charmCustom:build.charmCustom,artia:build.artia,decos:build.decos,
     combo:{moves:moves.map(x=>arcPickerRow(x.techniqueId)||measuredPickerRow(x.techniqueId)?{...x}:({...comboStoredMove(x.techniqueId,x.greatSwordDrawIntent,x.greatSwordDrawOpening,x.count,x.repeat),...igTornadoStoredRepetition(x),...(x.techniqueId==='gl_wyvern'?{wyvernProfile:x.wyvernProfile}:{}),...(isPierceRow(x.techniqueId)?{pierceProfile:x.pierceProfile}:{}),...(isIgnitionRow(x.techniqueId)?{ignitionProfile:x.ignitionProfile}:{})})),
@@ -14002,15 +14024,22 @@ window.MHWeaponEffectDB=Object.freeze({switchAxe:Object.freeze({powerPhialSword:
  const routes=document.createElement('details');routes.id='consumerWeaponConditions';routes.className='notice small';routes.innerHTML='<summary>武器の開始条件</summary><p>武器固有の開始状態を調整できます。</p>';
  for(const id of ['comboHHStatePanel','comboGLStatePanel','comboIGStatePanel','comboLSStatePanel','comboDBStatePanel','comboSAStatePanel','comboLANStatePanel','comboLBGStatePanel']){const panel=document.getElementById(id);if(panel)routes.append(panel);}detail.append(routes);
  const custom=document.getElementById('consumerCustomCombo');
- const presetLabel=document.createElement('label'),moveLabel=custom.querySelector('label[for="comboMovePicker"]');
- presetLabel.htmlFor='comboPreset';presetLabel.textContent='技構成（任意）';
- moveLabel.before(presetLabel,document.getElementById('comboPreset'));
- custom.append(document.getElementById('comboMovePicker'),document.getElementById('addCombo'),document.getElementById('combo'));
+ const mode=document.getElementById('comboMode'),editor=document.getElementById('comboModeEditor');
+ const legacy=document.createElement('div'),presetLabel=document.createElement('label');
+ legacy.id='legacyComboPresets';legacy.hidden=true;presetLabel.htmlFor='comboPreset';presetLabel.textContent='検証用コンボ';
+ legacy.append(presetLabel,document.getElementById('comboPreset'));custom.append(legacy);
+ editor.append(document.getElementById('comboMovePicker'),document.getElementById('addCombo'),document.getElementById('combo'));
+ mode.addEventListener('change',()=>{
+   setComboModePreference(mode.value);
+   invalidateComboResults('技構成が変わりました。');
+   updateComparisonSelectedSummary();
+ });
  function sync(){const kind=document.getElementById('weaponKind')?.value;const names=compareSelectedNames(),map=savedBuildMap();const comparingBow=names.some(n=>map[n]?.weaponKind==='bow');bow.hidden=kind!=='bow'&&!comparingBow;cb.hidden=kind!=='charge-blade';hbg.hidden=kind!=='heavy-bowgun'&&!names.some(n=>map[n]?.weaponKind==='heavy-bowgun');}
  function syncForm(){sync();syncCombatCalculationScope();}
  const comboStorage=document.createElement('div');comboStorage.className='notice';
- comboStorage.innerHTML='<label for="savedComboSelect">保存コンボ</label><div class="two"><select id="savedComboSelect"><option value="">保存コンボなし</option></select><div><button type="button" id="loadSavedCombo">読み込む</button> <button type="button" id="deleteSavedCombo">削除</button></div></div><label for="savedComboName">コンボ名</label><div class="two"><input id="savedComboName" maxlength="40" placeholder="例：溜め斬りコンボ"><button type="button" id="saveNamedCombo">コンボを保存</button></div><button type="button" id="clearEditorCombo">指定を解除（標準コンボ）</button><div class="muted small" id="savedComboStatus" role="status"></div>';
- custom.append(comboStorage);
+ comboStorage.innerHTML='<label for="savedComboSelect">保存コンボ</label><select id="savedComboSelect"><option value="">保存コンボなし</option></select><div id="savedComboActions"><button type="button" id="loadSavedCombo">読み込む</button><button class="danger" type="button" id="deleteSavedCombo">削除</button></div><div class="muted small" id="savedComboStatus" role="status"></div>';
+ const comboSave=document.createElement('div');comboSave.className='notice';comboSave.innerHTML='<label for="savedComboName">コンボ名</label><div class="two"><input id="savedComboName" maxlength="40" placeholder="例：溜め斬りコンボ"><button class="primary" type="button" id="saveNamedCombo">コンボを保存</button></div><button class="primary" type="button" id="clearEditorCombo">指定を解除（標準コンボ）</button>';
+ mode.after(comboStorage);editor.append(comboSave);
  document.addEventListener('change',syncForm);document.addEventListener('click',()=>queueMicrotask(syncForm));syncForm();
 })();
 </script>
