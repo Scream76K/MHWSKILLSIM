@@ -52,7 +52,7 @@ function restore(s,legacy){
   check(buildHp&&conditionHp,'SELECTED_HP_INVALID');
   if(!legacy)check(buildHp===conditionHp,'SELECTED_HP_MISMATCH');
   // An ordinary reopen restores the editing session, not its temporary Heroics choice.
-  // Named builds bypass this routine and still restore their explicitly saved HP.
+  // Named build loads are separate and leave the current calculation conditions alone.
   s={...s,currentBuild:{...s.currentBuild,selectedHp:'FULL_HP'},conditions:{...s.conditions,selectedHp:'FULL_HP'}};
   const before={model:copy(build),calc:copy(calcState),combo:copy(App.state.combo),controls:captureDataControls(),kind:$('weaponKind').value,rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,output:$('compareOut').innerHTML,resultMode:$('compareOut').dataset.resultMode};
   const defaults=compareStep5Snapshot();restoring=true;

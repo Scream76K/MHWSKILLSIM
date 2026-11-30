@@ -1,5 +1,5 @@
 /* Optional inputs for the current custom route only. Existing fields supply
- * allowed choices. Only CB overrides round-trip with a saved custom combo; the old editor and presets remain
+ * allowed choices. Legacy CB overrides remain readable; the old editor and presets remain
  * independent. The evaluator still owns every validity/weapon-ability check. */
 (function(){
  const $=id=>document.getElementById(id);
@@ -19,7 +19,7 @@
  };
  const panel=document.createElement('details');
  panel.id='customWeaponSettings';panel.className='comparison-setting-fold';panel.hidden=true;
- panel.innerHTML='<summary>武器の設定</summary><p class="small">「コンボを自分で組む」の開始条件です。標準コンボには使いません。チャージアックスの指定条件は保存ビルド比較にも引き継がれます。対応外の組み合わせは計算結果に理由を表示します。</p>';
+ panel.innerHTML='<summary>武器の設定</summary><p class="small">「コンボを自分で組む」の開始条件です。標準コンボには使いません。保存ビルド比較では、現在の武器設定を使います。対応外の組み合わせは計算結果に理由を表示します。</p>';
  const groups=new Map(), overrides=new WeakSet();
  const cbStockKeys=new Set(['normalPhials','enhancedPhials','enhancedPhial']);
  const controlId=field=>'customWeapon'+field.key[0].toUpperCase()+field.key.slice(1)+'_'+field.source;
@@ -76,9 +76,9 @@
   'bow':{coating:'NONE'},
   'switch-axe':{mode:'SWORD',awakened:true,axeBoosted:true}
  };
- function presentation(kind,conditions){
+ function presentation(kind,conditions,moves){
   const [state]=byKind[kind],out={...(fallback[kind]||{})};
-  const rows=typeof comboEditorMoves==='function'?comboEditorMoves():[];
+  const rows=moves??(typeof comboEditorMoves==='function'?comboEditorMoves():[]);
   const ids=rows.map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
   const id=ids[0];
   let weapon=selectedWeapon();
@@ -128,8 +128,8 @@
   if(!active||!groups.has(active))return;
   render(active,compareStep5Snapshot());
  }
- function render(kind,conditions){
-  const resolved=presentation(kind,conditions),{out,saed,cbSaedStock}=resolved;
+ function render(kind,conditions,moves){
+  const resolved=presentation(kind,conditions,moves),{out,saed,cbSaedStock}=resolved;
   const group=groups.get(kind),stock=group.querySelector('[data-cb-saed-stock]');
   if(stock){
    stock.hidden=!cbSaedStock;
@@ -142,7 +142,7 @@
   }
   return resolved;
  }
- function prepare(kind,conditions,{snapshot=false}={}){
+ function prepare(kind,conditions,{snapshot=false,moves}={}){
   const group=groups.get(kind);
   if(!group)return {conditions,fields:[]};
   const [state,...config]=byKind[kind],entries={},fields=[];
@@ -150,7 +150,7 @@
   const savedError=kind==='charge-blade'&&!snapshot&&chargeBladeError();
   if(savedError)return {conditions,fields,error:savedError};
   if(existing!=null&&(typeof existing!=='object'||Array.isArray(existing)))return {conditions,fields:[]};
-  const {saed,weapon,automatic,hasMoves,ballistic}=render(kind,conditions);
+  const {saed,weapon,automatic,hasMoves,ballistic}=render(kind,conditions,moves);
   const applyDefaults=hasMoves&&(!snapshot||saed)&&(saed||['long-sword','dual-blades'].includes(kind)||ballistic&&['light-bowgun','heavy-bowgun'].includes(kind));
   for(const f of config){
    const input=group.querySelector('[data-weapon-field="'+f.key+'"]');
