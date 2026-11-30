@@ -40,14 +40,20 @@
   }
   groups.set(kind,group);
  }
- $('comparisonOptionalConditions').append(panel);
+ const detail=$('comparisonOptionalConditions'),summary=panel.querySelector('summary');
+ // Keep legacy form state for older saves / calculation adapters, not as a second user form.
+ const legacy=$('consumerCBConditions'),legacyCard=$('legacyComboCard');
+ if(legacy&&legacyCard)legacyCard.append(legacy);
+ detail.append(panel);
+ detail.addEventListener('toggle',()=>{if(detail.open&&active==='charge-blade')panel.open=true;});
  let active;
  function sync(kind){
   if(kind===active){refresh();return;}
   active=kind;panel.hidden=!groups.has(kind);
   for(const group of groups.values())group.remove();
   const group=groups.get(kind);if(group){group.hidden=false;panel.append(group);}
-  panel.open=false;refresh();
+  summary.textContent=kind==='charge-blade'?'チャージアックスの設定':'武器の設定';
+  panel.open=detail.open&&kind==='charge-blade';refresh();
  }
  let invalidLoadedChargeBlade={};
  function chargeBladeError(invalid=invalidLoadedChargeBlade){
