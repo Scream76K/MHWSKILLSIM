@@ -16,6 +16,7 @@ function validateBuild(b,{current=false}={}){
   check(b&&typeof b==='object'&&!Array.isArray(b),'BUILD');
   const weapon=DB.weapons.find(w=>String(w.id)===String(b.weaponId));check(weapon,'WEAPON_MISSING');
   if(b.weaponKind)check(canonicalWeaponKind(weapon)===b.weaponKind,'WEAPON_KIND');
+  if(b.bowgunParts!=null)check(window.MHBowgunLoadout?.validParts(b.bowgunParts,weapon),'BOWGUN_PARTS');
   check(!current||b.armor&&b.combo,'BUILD_SHAPE');
   check(!Object.keys(b.armor||{}).some(k=>!['head','chest','arms','waist','legs'].includes(k)),'ARMOR_SHAPE');
   for(const id of Object.values(b.armor||{}))check(!id||DB.armor.some(a=>String(a.id)===String(id)),'ARMOR_MISSING');
