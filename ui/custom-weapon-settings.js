@@ -43,20 +43,29 @@
 
  const cbStockKeys=new Set(['normalPhials','enhancedPhials','enhancedPhial']);
  const bowgunCustomKeys=new Set(['normalModeLevel','rapidMagazine','elementPowder','normalPowder','specialMagazine']);
- // These extra magazines are exposed only for weapons with source data.
- const magazineCatalog={763:['normal','pierce','spread','element'],1094:['spread']};
- const partSpec={
-  'light-bowgun':{magazineAmmo:['normal','pierce','spread','element'],powderAmmo:['normal','element'],modePart:['rapid','special']},
-  'heavy-bowgun':{magazineAmmo:['normal','pierce','spread','element'],powderAmmo:['spread'],modePart:['normal1','normal2','ignition2'],specialShot:['counter','grenade']}
- };
+ // Game data: dtlnor/MHWs-in-json @ 25e07c3ae9e6eaee8adb2a38296af7c1012b3891; CP and CI definitions, joined by kind + gameId.
+ const partPatterns={"0":["mag:normal","mag:pierce","mag:spread","mag:element"],"1":["mag:normal","mag:pierce","mag:spread","mag:element"],"2":["powder:normal","powder:pierce","powder:spread","powder:element"],"3":["powder:normal","powder:pierce","powder:spread","powder:element"],"4":["mag:normal","mag:pierce","mag:spread","rapid","special"],"5":["mag:normal","mag:pierce","mag:spread","rapid","special"],"6":["mag:normal","mag:pierce","mag:spread","rapid","special"],"7":["mag:element","rapidRecovery","specialRecovery"],"8":["mag:element","rapidRecovery","specialRecovery"],"9":["mag:element","rapidRecovery","specialRecovery"],"11":["mag:normal","mag:pierce","mag:spread","mag:element"],"12":["mag:normal","mag:pierce","mag:spread","mag:element"],"14":["powder:normal","powder:pierce","powder:spread","powder:element"],"15":["powder:normal","powder:pierce","powder:spread","powder:element"],"17":["mag:normal","mag:pierce","mag:spread","normal","recovery"],"18":["mag:normal","mag:pierce","mag:spread","normal","recovery"],"19":["mag:normal","mag:pierce","mag:spread","normal","recovery"],"20":["mag:normal","mag:pierce","mag:spread","ignition","recovery"],"21":["mag:normal","mag:pierce","mag:spread","ignition","recovery"],"22":["mag:normal","mag:pierce","mag:spread","ignition","recovery"],"23":["mag:element","normal","recovery"],"24":["mag:element","normal","recovery"],"25":["mag:element","normal","recovery"],"26":["mag:element","ignition","recovery"],"27":["mag:element","ignition","recovery"],"28":["mag:element","ignition","recovery"],"31":["mag:normal","mag:pierce","mag:spread","mag:element"],"32":["mag:normal","mag:pierce","mag:spread","mag:element"],"33":["powder:normal","powder:pierce","powder:spread","powder:element"],"34":["powder:normal","powder:pierce","powder:spread","powder:element"],"35":["mag:normal","mag:pierce","mag:spread","rapid","special"],"36":["mag:normal","mag:pierce","mag:spread","rapid","special"],"37":["mag:normal","mag:pierce","mag:spread","mag:element"],"38":["mag:normal","mag:pierce","mag:spread","mag:element"],"39":["powder:normal","powder:pierce","powder:spread","powder:element"],"40":["powder:normal","powder:pierce","powder:spread","powder:element"],"41":["mag:normal","mag:pierce","mag:spread","normal","recovery"],"42":["mag:normal","mag:pierce","mag:spread","normal","recovery"],"43":["mag:normal","mag:pierce","mag:spread","ignition","recovery"],"44":["mag:normal","mag:pierce","mag:spread","ignition","recovery"]};
+ const weaponPartPatterns={'heavy-bowgun':{"1":[11,17],"2":[11,17],"3":[11,17],"4":[11,17],"5":[11,17],"6":[14,24,1],"7":[14,24,1],"8":[14,24,1],"9":[14,24,1],"10":[39,21,2],"11":[39,21,2],"12":[39,21,2],"13":[12,26],"14":[12,26],"15":[12,26],"16":[12,26],"17":[37,41],"18":[37,41],"19":[37,41],"20":[37,41],"21":[37,19],"22":[37,19],"23":[37,19],"24":[37,19],"25":[38,42,1],"26":[38,42,1],"27":[38,42,1],"28":[15,26],"29":[15,26],"30":[39,18,1],"31":[39,18,1],"32":[39,18,1],"33":[39,18,1],"34":[38,22],"35":[38,22],"36":[38,22],"37":[38,22],"38":[38,22],"39":[12,17],"40":[12,17],"41":[12,17],"42":[40,21,2],"43":[40,21,2],"44":[40,21,2],"45":[14,24,1],"46":[14,24,1],"47":[14,24,1],"48":[15,26],"49":[15,26],"50":[38,24,1],"51":[38,24,1],"52":[40,21,2],"53":[40,21,2],"54":[37,18,1],"55":[37,18,1],"56":[11,20],"57":[11,20],"58":[11,20],"59":[38,22],"60":[15,22,2],"61":[15,22,2],"62":[15,22,2],"63":[12,21,2],"64":[12,21,2],"67":[11,17],"68":[14,24,1],"69":[38,22],"70":[37,26,2],"71":[37,26,2],"75":[12,28],"76":[12,28],"80":[15,22,2],"81":[15,22,2],"82":[15,22,2],"93":[11,18]},'light-bowgun':{"1":[0,4],"2":[0,4],"3":[0,4],"4":[0,4],"5":[0,4],"6":[1,7],"7":[1,7],"8":[1,7],"9":[1,8],"10":[1,8],"11":[1,8],"12":[1,8],"13":[1,8],"14":[1,8],"15":[32,7],"16":[32,7],"17":[0,6],"18":[0,6],"19":[0,6],"20":[1,6],"21":[1,6],"22":[1,6],"23":[31,35],"24":[31,35],"25":[31,35],"26":[31,35],"27":[0,6],"28":[0,6],"29":[3,8],"30":[3,8],"31":[3,8],"32":[33,5],"33":[33,5],"34":[33,9],"35":[33,9],"36":[33,9],"37":[1,6],"38":[1,6],"39":[33,35],"40":[33,35],"41":[33,35],"42":[32,5],"43":[32,5],"44":[32,5],"45":[32,5],"46":[32,5],"47":[3,5],"48":[3,5],"49":[1,5],"50":[1,5],"51":[1,5],"52":[34,8],"53":[34,8],"54":[34,8],"55":[32,36],"56":[32,36],"57":[32,36],"58":[3,5],"59":[3,5],"60":[3,5],"61":[3,5],"62":[32,8],"63":[32,8],"64":[32,8],"65":[1,8],"66":[3,5],"67":[3,5],"68":[3,5],"69":[32,8],"70":[32,8],"73":[0,4],"74":[0,6],"75":[1,8],"76":[35,7],"77":[35,7],"81":[5,7],"82":[5,7],"86":[3,5],"87":[3,5],"88":[3,5],"95":[2,7]}};
+ const basicParts=['normal','pierce','spread','element'];
+ const upperValue=p=>p.magazineAmmo?'mag:'+p.magazineAmmo:p.powderAmmo?'powder:'+p.powderAmmo:'';
+ const legacyMode=['rapid','special','normal1','normal2','ignition2'];
+ function partChoices(w){
+  const spec=weaponPartPatterns[canonicalWeaponKind(w)]?.[w?.gameId];
+  if(!spec)return [[],[]];
+  return [partPatterns[spec[0]],partPatterns[spec[1]].map(x=>x==='normal'?(spec[2]===1?'normal2':'normal1'):x==='ignition'?(spec[2]===2?'ignition2':'ignition1'):x)];
+ }
  function validParts(parts,w){
   if(parts==null)return true;
-  const spec=partSpec[canonicalWeaponKind(w)];
-  return !!spec&&parts&&typeof parts==='object'&&!Array.isArray(parts)&&String(parts.weaponId)===String(w.id)&&
-   Object.keys(parts).every(k=>k==='weaponId'||spec[k]?.includes(parts[k]))&&
-   (!parts.magazineAmmo||magazineCatalog[w.id]?.includes(parts.magazineAmmo))&&
-   !(parts.magazineAmmo&&parts.powderAmmo)&&
-   (canonicalWeaponKind(w)!=='heavy-bowgun'||(!parts.powderAmmo&&!parts.specialShot)||[1094,1157].includes(Number(w.id)));
+  const k=canonicalWeaponKind(w);
+  if(!bowgunKind(k)||!parts||typeof parts!=='object'||Array.isArray(parts)||String(parts.weaponId)!==String(w.id))return false;
+  const [upper,lower]=partChoices(w);
+  const valid={magazineAmmo:basicParts,powderAmmo:basicParts,modePart:[...lower,...legacyMode],...(k==='heavy-bowgun'?
+   {specialShot:['counter','grenade'],specialPrimary:['machine','piercing']}:{lightSpecial:['blast','adhesive']})};
+  if(!Object.keys(parts).every(key=>key==='weaponId'||Object.hasOwn(valid,key)&&valid[key].includes(parts[key])))return false;
+  // Older saved builds kept the previous permissive choices. Read them, but do not offer them on new builds.
+  const legacyUpper=k==='light-bowgun'?['powder:normal','powder:element',...(Number(w.id)===763?basicParts.map(x=>'mag:'+x):[])]:
+   Number(w.id)===1157?['powder:spread']:Number(w.id)===1094?['mag:spread']:[];
+  return !(parts.magazineAmmo&&parts.powderAmmo)&&(!upperValue(parts)||upper.includes(upperValue(parts))||legacyUpper.includes(upperValue(parts)));
  }
  function equipped(w){
   const p=build.bowgunParts;
@@ -64,29 +73,38 @@
  }
  function powderMatches(parts,ammo){return parts?.powderAmmo===ammo||parts?.powderAmmo==='element'&&Object.hasOwn(hbgElements,ammo)&&ammo!=='dragon';}
  function project(w,parts,mode){
-  if(!parts||!Array.isArray(w?.ammo)||!parts.magazineAmmo&&parts.modePart!=='rapid')return w;
+  if(!parts||!Array.isArray(w?.ammo))return w;
   return {...w,ammo:w.ammo.map(a=>{
    if(!Number.isInteger(a.capacity)||a.capacity<=0)return a;
-   const base=parts.magazineAmmo===a.kind||parts.magazineAmmo==='element'&&Object.hasOwn(hbgElements,a.kind)?1:0;
+   const fits=key=>key===a.kind||key==='element'&&Object.hasOwn(hbgElements,a.kind);
+   const base=Number(fits(parts.magazineAmmo))+Number(!!parts.modePart&&parts.modePart.startsWith('mag:')&&fits(parts.modePart.slice(4)));
    const rapid=parts.modePart==='rapid'&&mode==='RAPID'&&a.rapid===true?1:0;
    return base+rapid?{...a,capacity:a.capacity+base+rapid}:a;
   })};
  }
- const specialLabels={counter:'竜熱相殺弾',grenade:'竜熱擲弾'};
+ const specialOptions={
+  lightSpecial:[['blast','起爆竜弾'],['adhesive','圧着竜弾']],
+  specialPrimary:[['machine','竜熱機関竜弾'],['piercing','竜熱穿甲弾']],
+  specialShot:[['counter','竜熱相殺弾'],['grenade','竜熱擲弾']]
+ };
+ const specialLabels=Object.fromEntries(Object.values(specialOptions).flat());
+ const specialMoves={HBG_IGNITION_COUNTER:['specialShot','counter'],HBG_IGNITION_GRENADE:['specialShot','grenade'],
+  HBG_IGNITION_MACHINE:['specialPrimary','machine'],LBG_WYVERN_BLAST:['lightSpecial','blast']};
+ const specialMove=id=>specialMoves[String(id||'').replace(/^canonical:/,'')];
  function specialShotError(kind,moves){
-  const p=kind==='heavy-bowgun'?equipped(selectedWeapon()):null;
-  if(!p?.specialShot)return null;
+  const p=bowgunKind(kind)?equipped(selectedWeapon()):null;
+  if(!p)return null;
   for(const m of moves||[]){
-   const id=String(m.techniqueId||m.canonicalTechniqueId||'').replace(/^canonical:/,'');
-   const shot=id==='HBG_IGNITION_COUNTER'?'counter':id==='HBG_IGNITION_GRENADE'?'grenade':null;
-   if(shot&&shot!==p.specialShot)return '③ 武器登録で設定した特殊弾は'+specialLabels[p.specialShot]+'です。コンボの技を揃えてください。';
+   const route=specialMove(m.techniqueId||m.canonicalTechniqueId);
+   if(route&&p[route[0]]&&p[route[0]]!==route[1])return '③ 武器登録で設定した特殊弾は'+specialLabels[p[route[0]]]+'です。コンボの技を揃えてください。';
   }
   return null;
  }
  function syncSpecialRows(w=selectedWeapon()){
-  const shot=equipped(w)?.specialShot;
+  const p=equipped(w);
   for(const control of document.querySelectorAll('#combo [data-ignition-profile]')){
-   const label=control.closest('label');if(label)label.style.display=shot?'none':'';
+   const label=control.closest('label'),route=specialMove(label?.dataset.move);
+   if(label)label.style.display=route?.[0]==='specialShot'&&p?.specialShot?'none':'';
   }
  }
  function applyPartsConditions(kind,conditions){
@@ -101,10 +119,10 @@
   return {...conditions,[key]:state};
  }
  const loadout=document.createElement('details');loadout.id='bowgunLoadout';loadout.className='comparison-setting-fold';loadout.hidden=true;
- loadout.innerHTML='<summary>ボウガンカスタム</summary><div id="bowgunPartFields"></div><p class="small">パーツは装備と一緒に保存されます。一部の組み合わせやデフォルトコンボへの効果は未対応です。</p>';
+ loadout.innerHTML='<summary>ボウガンカスタム</summary><div id="bowgunPartFields"></div><p class="small">パーツは装備と一緒に保存されます。特殊弾・回復強化など、一部の効果は火力計算に反映されません。</p>';
  $('weaponSlotPreview').after(loadout);
  function renderLoadout(w=selectedWeapon()){
-  const k=canonicalWeaponKind(w),spec=partSpec[k],fields=loadout.querySelector('#bowgunPartFields');
+  const k=canonicalWeaponKind(w),spec=bowgunKind(k),fields=loadout.querySelector('#bowgunPartFields');
   loadout.hidden=!spec;if(!spec){fields.replaceChildren();return;}
   const p=equipped(w)||{},id=String(w.id);
   if(fields.dataset.id!==id){fields.replaceChildren();fields.dataset.id=id;loadout.open=false;}
@@ -115,15 +133,23 @@
     const wrap=document.createElement('div'),label=document.createElement('label');control=document.createElement('select');
     label.htmlFor=elId;label.textContent=title;control.id=elId;control.dataset.partKey=key;wrap.append(label,control);fields.append(wrap);
    }
-   control.replaceChildren(new Option('なし',''),...items.map(([v,label])=>new Option(label,v)));control.value=p[key]||'';
+   control.replaceChildren(new Option(Object.hasOwn(specialOptions,key)?'武器の初期設定':'登録なし',''),...items.map(([v,label])=>new Option(label,v)));control.value=p[key]||'';
   };
-  const magazines=(magazineCatalog[w.id]||[]).filter(key=>(w.ammo||[]).some(a=>a.kind===key||key==='element'&&Object.hasOwn(hbgElements,a.kind)));
-  add('magazineAmmo','bowgunAddedMagazine','追加弾倉',magazines.map(key=>[key,(ammoNames[key]||'属性弾')+'追加弾倉']));
-  const powders=k==='light-bowgun'?spec.powderAmmo:Number(w.id)===1157?['spread']:[];
-  add('powderAmmo','bowgunAmmoPowder','強化火薬',powders.map(key=>[key,(ammoNames[key]||'属性弾')+'強化火薬']));
-  add('modePart','bowgunModePart','増強パーツ',k==='light-bowgun'?[['rapid','速射専用追加弾倉'],['special','特殊弾専用追加弾倉']]:
-   [['normal1','通常モード特化型Ⅰ'],['normal2','通常モード特化型Ⅱ'],['ignition2','竜熱モード特化型Ⅱ']]);
-  add('specialShot','bowgunSpecialShot','特殊弾',k!=='heavy-bowgun'?[]:Number(w.id)===1094?[['counter','竜熱相殺弾']]:Number(w.id)===1157?[['grenade','竜熱擲弾']]:[]);
+  const [upper,lower]=partChoices(w);
+  const labels={normal1:'通常モード特化型Ⅰ',normal2:'通常モード特化型Ⅱ',ignition1:'竜熱モード特化型Ⅰ',ignition2:'竜熱モード特化型Ⅱ',
+   recovery:'竜熱回復強化パーツ',rapidRecovery:'速射効率強化パーツ',specialRecovery:'特殊弾回復強化パーツ',
+   rapid:'速射専用追加弾倉',special:'特殊弾専用追加弾倉'};
+  const ammoLabel=(key,suffix)=>(ammoNames[key]||'属性弾')+suffix;
+  const format=(v)=>v.startsWith('mag:')?ammoLabel(v.slice(4),'追加弾倉'):labels[v];
+  const options=(keys,prefix,suffix)=>keys.filter(x=>x.startsWith(prefix)).map(x=>x.slice(prefix.length))
+   .map(x=>[x,ammoLabel(x,suffix)]);
+  const legacy=(rows,value,label)=>value&&!rows.some(x=>x[0]===value)?[...rows,[value,'旧設定：'+label]]:rows;
+  add('magazineAmmo','bowgunAddedMagazine','強化パーツ①',legacy(options(upper,'mag:','追加弾倉'),p.magazineAmmo,ammoLabel(p.magazineAmmo,'追加弾倉')));
+  add('powderAmmo','bowgunAmmoPowder','強化パーツ①',legacy(options(upper,'powder:','強化火薬'),p.powderAmmo,ammoLabel(p.powderAmmo,'強化火薬')));
+  add('modePart','bowgunModePart','強化パーツ②',legacy(lower.map(x=>[x,format(x)]),p.modePart,p.modePart&&format(p.modePart)));
+  add('specialPrimary','bowgunSpecialPrimary','特殊弾①',k==='heavy-bowgun'?specialOptions.specialPrimary:[]);
+  add('specialShot','bowgunSpecialShot','特殊弾②',k==='heavy-bowgun'?specialOptions.specialShot:[]);
+  add('lightSpecial','bowgunLightSpecial','特殊弾',k==='light-bowgun'?specialOptions.lightSpecial:[]);
  }
  loadout.addEventListener('change',event=>{
   const key=event.target.dataset.partKey,w=selectedWeapon();if(!key||!w)return;
@@ -133,6 +159,7 @@
   if(key==='powderAmmo'&&parts.powderAmmo)delete parts.magazineAmmo;
   if(!validParts(parts,w))return;
   if(Object.keys(parts).length>1)build.bowgunParts=parts;else delete build.bowgunParts;
+  syncSpecialRows(w);
   if(bowgunKind(active)){
    overrides.delete(ammoField(active,'ammoLevel'));
    overrides.delete(ammoField(active,active==='light-bowgun'?'loadedRounds':'magazineCapacity'));
@@ -337,7 +364,7 @@
   if(kind==='heavy-bowgun'){
    const rows=moves??comboEditorMoves(),error=specialShotError(kind,rows);
    if(error)return {conditions,fields,error};
-   if(equipped(selectedWeapon())?.specialShot&&rows.some(row=>/^HBG_IGNITION_/.test(String(row.techniqueId||'').replace(/^canonical:/,''))))return {conditions,fields:[]};
+   if(equipped(selectedWeapon())?.specialShot&&rows.some(row=>specialMove(row.techniqueId)?.[0]==='specialShot'))return {conditions,fields:[]};
   }
   const existing=conditions[state];
   const savedError=kind==='charge-blade'&&!snapshot&&chargeBladeError();
@@ -358,6 +385,8 @@
   const chosenLbg=kind==='light-bowgun'&&overrides.has(ammoField(kind,'ammoType'))?lbgNative(ammoField(kind,'ammoType').value):null;
   if(chosenLbg&&hasMoves){
    const name=ammoNames[chosenLbg],level=Number(ammoField(kind,'ammoLevel').value),powder=lbgPowderKey(chosenLbg);
+   if(chosenLbg==='pierce'&&powderMatches(equipped(selectedWeapon()),chosenLbg)&&!bowgunRows(weapon).some(a=>a.kind===chosenLbg&&a.level===level))
+    return {conditions,fields,error:'貫通弾強化火薬を付けた貫通弾の火力計算は未対応です。'};
    const added=powder&&existing?.[powder]==='LEVEL_PLUS_ONE'?1:0;
    if(!bowgunRows(weapon).some(a=>a.kind===chosenLbg&&Math.min(a.level+added,3)===level))
     return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
