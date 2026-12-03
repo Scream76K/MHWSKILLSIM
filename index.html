@@ -404,7 +404,13 @@ header h1{font-family:var(--mhw-ui-font);letter-spacing:.035em;text-shadow:0 2px
 .armor-selected-name{display:none}
 footer.card.development-support{border:1px solid #a98236}
 .development-support-actions{display:flex;align-items:center;gap:12px;}
-#ofuseQr{display:block;flex:none;}
+.development-support-actions > a{
+  display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border:1px solid #a98236;border-radius:7px;
+  background:#fbf2dc;color:#472b18;font-weight:700;text-decoration:none;position:relative;z-index:1;
+}
+.development-support-actions > a:hover{background:#f3e1b6;text-decoration:underline;}
+.development-support-actions > a:focus-visible{outline:2px solid #704018;outline-offset:2px;}
+#ofuseQr{display:block;flex:none;margin-inline-start:auto;}
 .armor-candidate-meta{display:block;padding-inline-start:.65em}
 @media(max-width:760px){
   #buildSummary .gs-row:not(.gs-one-hit-result){flex-wrap:wrap}
