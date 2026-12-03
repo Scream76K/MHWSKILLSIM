@@ -403,6 +403,8 @@ header h1{font-family:var(--mhw-ui-font);letter-spacing:.035em;text-shadow:0 2px
 #buildSummary .gs-percentage{white-space:nowrap;overflow-wrap:normal}
 .armor-selected-name{display:none}
 footer.card.development-support{border:1px solid #a98236}
+.development-support-actions{display:flex;align-items:center;gap:12px;}
+#ofuseQr{display:block;flex:none;}
 .armor-candidate-meta{display:block;padding-inline-start:.65em}
 @media(max-width:760px){
   #buildSummary .gs-row:not(.gs-one-hit-result){flex-wrap:wrap}
@@ -1253,7 +1255,10 @@ select :is(option,optgroup){
 <details class="card" id="comboReportPanel"><summary><b>コンボの検証データを出力</b></summary><p class="small">現在の装備・コンボ・条件から毎回再計算し、Hit内訳、実測時間、資料の確認状態、保留理由をJSONに出力します。外部へ自動送信しません。装備情報と測定メモを含むため、共有前に内容を確認してください。</p><label for="comboReportObservedVersion">ゲーム画面で確認したバージョン（未確認なら空欄）</label><input id="comboReportObservedVersion" type="text" placeholder="例：1.042.00.02"><div class="two"><button type="button" id="comboReportCreate" onclick="prepareComboVerificationReport()">検証データを作成</button><button type="button" id="comboReportDownload" onclick="downloadComboVerificationReport()">検証JSONを保存</button></div><button type="button" id="comboReportCopy" onclick="copyComboVerificationReport()">検証データをコピー</button><div class="notice small" id="comboReportStatus" role="status">食事・アイテム・エキスなど、ゲーム側の追加状態も記録してください。</div><pre id="comboReportOut" class="notice small" style="max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
 <footer class="card development-support" aria-label="開発支援">
   <p class="small">シミュレーターは無料で使えます。開発やデータ更新、検証を「コーヒー1杯分」でも応援していただけるとがんばれます。</p>
-  <a href="https://ofuse.me/d725cd78" target="_blank" rel="noopener noreferrer">開発を応援する</a>
+  <div class="development-support-actions">
+    <a href="https://ofuse.me/d725cd78" target="_blank" rel="noopener noreferrer">開発を応援する</a>
+    <img id="ofuseQr" src="./assets/ofuse-qrcode.png" width="90" height="90" alt="ScreamのOFUSEページを開くQRコード">
+  </div>
 </footer>
 </div>
 <script src="./build-relative-comparison.js"></script>
