@@ -132,7 +132,7 @@ select,input,button,textarea{
   box-shadow:inset 0 1px rgba(255,255,255,.55);
 }
 select:focus,input:focus,textarea:focus,button:focus{outline-color:var(--accent2)!important}
-button.primary{background:linear-gradient(180deg,#9a5c24,#704018)!important;color:#fff!important;border-color:#6a3c17!important}
+button.primary,#armorDesiredSkill{background:linear-gradient(180deg,#9a5c24,#704018)!important;color:#fff!important;border-color:#6a3c17!important}
 button.good{background:linear-gradient(180deg,#657047,#485334)!important;color:#fff!important;border-color:#3f4a2f!important}
 button.danger{background:linear-gradient(180deg,#9b4638,#6f2d25)!important;color:#fff!important;border-color:#63251e!important}
 .notice,.metric,.equip,.equip-inline,.slot,.slot-line,.skill-game,.skillrow,.compare-item,.game-status,.charm-slot-row,.charm-deco-row{
@@ -402,6 +402,8 @@ header h1{font-family:var(--mhw-ui-font);letter-spacing:.035em;text-shadow:0 2px
 #load,#clearDataCache,#weaponKindIcons>.weapon-kind-icon{height:fit-content}
 #buildSummary .gs-percentage{white-space:nowrap;overflow-wrap:normal}
 .armor-selected-name{display:none}
+footer.card.development-support{border:1px solid #a98236}
+.armor-candidate-meta{display:block;padding-inline-start:.65em}
 @media(max-width:760px){
   #buildSummary .gs-row:not(.gs-one-hit-result){flex-wrap:wrap}
   #buildSummary .gs-value{margin-left:auto}
@@ -962,12 +964,16 @@ body,button,input,optgroup,select,textarea,output,pre,code,kbd,samp,th,td{font-f
 
 <style id="flamme-ipad-build-skills-layout">
 /* Owner correction: only Armor/Charm and Skills share a 6:4 row. */
+main.wrap:has(> #betaWorkspaceGrid){padding-bottom:0;}
 main.wrap > #betaWorkspaceGrid {
   display:grid;
   grid-template-columns:minmax(0,1fr)!important;
   gap:12px;
   align-items:start;
 }
+#betaBuildPanel,#betaSupportPanel,.workspace-utility-stack{display:grid;gap:12px;}
+#betaBuildPanel > section,#betaSupportPanel > :is(.support-divider,.card),.workspace-utility-stack > .card{margin-block:0;}
+
 #betaWorkspaceGrid > * {min-width:0;max-width:100%;}
 #betaSupportPanel {grid-column:1/-1;}
 #betaBuildPanel > #armorBuildWorkspace {
@@ -1087,6 +1093,8 @@ select :is(option,optgroup){
   -webkit-text-fill-color:#202b39;
   background-color:#fff!important;
 }
+/* Only tint the desired-skill control; its native menu keeps the light palette. */
+#armorDesiredSkill{-webkit-text-fill-color:currentColor;}
 /* Only Hunter's Support uses white text on navy. */
 #betaSupportPanel select{
   color-scheme:dark;
@@ -1111,7 +1119,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.8.2">ベータ版 8.02</span> / 基準ゲーム Ver.1.042.00.02</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9">ベータ版 9.0</span> / 基準ゲーム Ver.1.042.00.02</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -1144,7 +1152,23 @@ select :is(option,optgroup){
 </div><button id="daCalculate" type="button">衝撃波の参考値を計算</button><div id="daOut" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></div>
 <p class="small">資料値の未丸め計算です。実機の丸め・最低ダメージは未照合です。龍肉質0は計算保留です。</p><p class="small"><a href="https://kuroyonhon.com/mhwilds/program/skill.php" target="_blank" rel="noopener noreferrer">スキル数値の資料</a></p></details></section>
 <main class="wrap"><div class="grid" id="betaWorkspaceGrid"><aside id="betaBuildPanel">
-<section class="card"><details id="hbgElementReferenceDetails"><summary>ヘビィ属性弾・最初の1Hit参考計算</summary><p>属性弾Lv1・Lv2の最初の1Hitだけを資料の式で確認します。多段Hitを含む1発全体の火力指数・DPSには使用しません。属性倍率と加算は手入力で、装備スキルから自動取得しません。会心撃【属性】や特殊射撃状態は未適用です。</p><form id="hbgElementReferenceForm"><label for="hbgRefLevel">弾レベル（火炎・水冷・電撃・氷結）</label><select id="hbgRefLevel"><option value="1">Lv1</option><option value="2" selected>Lv2</option></select><label for="hbgRefRange">距離</label><select id="hbgRefRange"><option value="CRITICAL">適正距離</option><option value="NEAR">近距離</option><option value="FAR">遠距離</option></select><label for="hbgRefAttack">攻撃力（真）</label><input id="hbgRefAttack" type="number" value="205" min="0" max="10000" step="any" required/><label for="hbgRefAffinity">会心率（%）</label><input id="hbgRefAffinity" type="number" value="0" min="-100" max="100" step="any" required/><label for="hbgRefCrit">物理会心倍率</label><input id="hbgRefCrit" type="number" value="1.25" min="1" max="2" step="any" required/><label for="hbgRefHz">弾肉質（%）</label><input id="hbgRefHz" type="number" value="80" min="0" max="100" step="any" required/><label for="hbgRefEhz">使用する属性の肉質（%）</label><input id="hbgRefEhz" type="number" value="30" min="0" max="100" step="any" required/><label for="hbgRefMultiplier">属性スキルの乗算補正</label><input id="hbgRefMultiplier" type="number" value="1.2" min="1" max="10" step="any" required/><label for="hbgRefFlat">表示属性値への加算補正</label><input id="hbgRefFlat" type="number" value="60" min="0" max="10000" step="any" required/><button type="submit">1Hitの参考値を計算</button></form><div id="hbgElementReferenceOut" role="status">全項目を確認して計算してください。</div><p class="small">資料例を初期値にしています。ゲーム内の表示丸め・対象版・多段の属性補正は実機未照合です。</p></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">① データ取得</summary><div class="card-details-body"><div class="muted">ゲームデータの取得・検証・保存は装備セット計算とは独立して管理します。取得済みデータがあれば、APIへ再接続できない場合でも利用できます。</div><div style="margin-top:8px"><button class="primary" id="load" onclick="window.__startDataLoad &amp;&amp; window.__startDataLoad()" type="button">最新データを取得 / 更新</button></div><div id="localDataVersion" class="muted small" role="status"></div><progress id="prog" max="100" style="display:none;margin-top:8px" value="0"></progress><div class="muted" id="status" style="margin-top:7px">未取得</div><div class="game-status hidden-ui-below-status" id="dataStatus" style="margin-top:8px"></div><div class="notice small hidden-ui-below-status" id="architectureStatus" style="margin-top:8px">V6構造チェック待機中</div><div class="notice small hidden-ui-below-status" id="diag"></div></div></details></section><section class="card hidden-ui-section"><details><summary class="small"><b>スキル最大Lv監査</b></summary><div class="notice small" id="skillMaxAudit">データ取得後に監査します。</div></details></section><section class="card" id="buildLoadCard"><details class="card-details" open="True"><summary class="card-summary">② ビルド読込</summary><div class="card-details-body"><div class="muted">保存済みのビルドを呼び出します。初めて使う場合は、③「武器登録」から新しいビルドを作成できます。</div><div class="saved-build-list" id="savedBuilds"></div><section class="card card-details" id="buildTemplateCard"><details><summary class="card-summary">📚 ビルドテンプレート</summary><div class="card-details-body"><div class="muted">登録済みのビルドテンプレートを選択し、現在の装備セットへ読み込みます。テンプレートはMHDBの実データへ照合してBuild Stateへ反映します。</div><div class="two" style="margin-top:8px"><div><label>武器種</label><select id="buildTemplateWeaponKind"><option value="">武器種を選択</option></select></div><div><label>テンプレート</label><select disabled="" id="buildTemplateSelect"><option value="">武器種を選択してください</option></select></div></div><div class="notice small" id="buildTemplateInfo" style="margin-top:8px">テンプレートを選択してください。</div><div class="two" style="margin-top:8px"><button class="primary" disabled="" id="loadBuildTemplate" type="button">このビルドを読込•反映</button><button id="clearBuildTemplate" type="button">選択解除</button></div><div class="notice small hidden" id="buildTemplateStatus" style="margin-top:8px"></div></div></details></section><section class="card card-details" id="ocrImportCard"><details><summary class="card-summary">📷 スクショからビルドを取り込む</summary><div class="card-details-body"><div class="muted" style="margin-bottom:8px">ゲーム内スクショから武器・防具・装飾品を読み取り、現在の装備セットへ直接反映できます。β版と同じDBを使用します。</div><div id="ocrEmbeddedHost"></div></div></details></section></div></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">③ 武器登録</summary><div class="card-details-body"><div class="muted">武器を選び、装飾品を設定できます。</div><div id="weaponKindSelectionBlock"><div aria-label="武器種を選択" class="weapon-kind-icons" id="weaponKindIcons"></div><label for="weaponKind">武器種</label><select id="weaponKind"></select><div class="muted small" style="margin-top:5px">アイコンをタップして武器種を選択できます。</div></div><label>武器</label><select id="weapon"></select><div class="muted small" id="weaponDataState"></div><div class="muted small" id="weaponKindDiag"></div><div class="equip-skill-preview hidden" id="weaponSkillPreview"></div><div class="equip-skill-preview hidden" id="weaponSlotPreview"></div><div class="notice hidden" id="artiaBox"></div></div></details></section><section class="armor-build-workspace" id="armorBuildWorkspace"><div class="armor-workspace-left" id="armorWorkspaceLeft"><section class="card armor-editor-card"><details class="card-details" open=""><summary class="card-summary">④ 防具・護石登録</summary><div class="card-details-body armor-editor-body"><div class="muted small armor-workspace-note">装備の変更は⑤「スキル構成」に反映されます。防具は限界突破後として扱います。</div><div class="section-title">防具</div><div class="armor-equip-grid" id="armorSelectors"></div><div class="section-title charm-section-heading">護石</div><div id="charmEditor"></div><div id="charmLegality" hidden aria-hidden="true"></div><div class="muted small" id="decorEditor" style="display:none"></div></div></details></section></div><div class="skill-workspace-right" id="skillWorkspaceRight"><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑤ スキル構成</summary><div class="card-details-body"><div class="checkline" style="margin:9px 0"><input checked="" id="useWeaponCoeff" type="checkbox"/><label for="useWeaponCoeff" style="margin:0">武器係数を適用して攻撃力を表示</label></div><div class="muted small" id="weaponCoeffState" hidden style="display:none!important">ON：ゲーム内表示攻撃力（武器係数あり）</div><div class="muted small" hidden style="display:none!important">この切替は<strong>表示上の攻撃力</strong>だけを変更します。ダメージ計算は真攻撃力を基準にします。属性値には武器係数を掛けません。</div><label hidden style="display:none!important">計算時のHP<select id="powerSelectedHp" autocomplete="off"><option value="FULL_HP" selected>HP最大</option><option value="AT_OR_BELOW_30_PERCENT">HP30%以下</option></select></label><div class="checkline" style="margin:9px 0"><input id="powerHeroicsToggle" type="checkbox" autocomplete="off"/><label for="powerHeroicsToggle" style="margin:0">火事場（HP30%以下）</label></div><button class="primary sticky" id="calcBuild">🔄 装備セットを計算</button><div class="summarygrid" id="buildSummary" style="margin-top:9px"></div><div class="notice" id="skillOutput">データ取得後、装備を選んでください。</div><div hidden><div class="section-title">現在のビルド</div><div class="muted" id="buildDetail">未計算</div></div></div></details></section></div></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑥ ビルド保存</summary><div class="card-details-body"><div class="muted">装備だけを保存します。コンボは「コンボを自分で組む」で別に保存できます。保存したビルドは⑦「ビルド火力比較」で比較できます。</div><div class="save-build-row"><div><label>ビルド名</label><input id="buildName" maxlength="40" placeholder="例：クピドバイン 弓装備" type="text"/></div><button class="good" id="saveBuild" type="button">保存</button><button id="clearBuildName" type="button">消去</button></div><div class="notice small hidden" id="buildSaveStatus"></div></div></details></section></aside><section id="betaSupportPanel">
+<section class="card"><details id="hbgElementReferenceDetails"><summary>ヘビィ属性弾・最初の1Hit参考計算</summary><p>属性弾Lv1・Lv2の最初の1Hitだけを資料の式で確認します。多段Hitを含む1発全体の火力指数・DPSには使用しません。属性倍率と加算は手入力で、装備スキルから自動取得しません。会心撃【属性】や特殊射撃状態は未適用です。</p><form id="hbgElementReferenceForm"><label for="hbgRefLevel">弾レベル（火炎・水冷・電撃・氷結）</label><select id="hbgRefLevel"><option value="1">Lv1</option><option value="2" selected>Lv2</option></select><label for="hbgRefRange">距離</label><select id="hbgRefRange"><option value="CRITICAL">適正距離</option><option value="NEAR">近距離</option><option value="FAR">遠距離</option></select><label for="hbgRefAttack">攻撃力（真）</label><input id="hbgRefAttack" type="number" value="205" min="0" max="10000" step="any" required/><label for="hbgRefAffinity">会心率（%）</label><input id="hbgRefAffinity" type="number" value="0" min="-100" max="100" step="any" required/><label for="hbgRefCrit">物理会心倍率</label><input id="hbgRefCrit" type="number" value="1.25" min="1" max="2" step="any" required/><label for="hbgRefHz">弾肉質（%）</label><input id="hbgRefHz" type="number" value="80" min="0" max="100" step="any" required/><label for="hbgRefEhz">使用する属性の肉質（%）</label><input id="hbgRefEhz" type="number" value="30" min="0" max="100" step="any" required/><label for="hbgRefMultiplier">属性スキルの乗算補正</label><input id="hbgRefMultiplier" type="number" value="1.2" min="1" max="10" step="any" required/><label for="hbgRefFlat">表示属性値への加算補正</label><input id="hbgRefFlat" type="number" value="60" min="0" max="10000" step="any" required/><button type="submit">1Hitの参考値を計算</button></form><div id="hbgElementReferenceOut" role="status">全項目を確認して計算してください。</div><p class="small">資料例を初期値にしています。ゲーム内の表示丸め・対象版・多段の属性補正は実機未照合です。</p></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">① データ取得</summary><div class="card-details-body"><div class="muted">ゲームデータの取得・検証・保存は装備セット計算とは独立して管理します。取得済みデータがあれば、APIへ再接続できない場合でも利用できます。</div><div style="margin-top:8px"><button class="primary" id="load" onclick="window.__startDataLoad &amp;&amp; window.__startDataLoad()" type="button">最新データを取得 / 更新</button></div><div id="localDataVersion" class="muted small" role="status"></div><progress id="prog" max="100" style="display:none;margin-top:8px" value="0"></progress><div class="muted" id="status" style="margin-top:7px">未取得</div><div class="game-status hidden-ui-below-status" id="dataStatus" style="margin-top:8px"></div><div class="notice small hidden-ui-below-status" id="architectureStatus" style="margin-top:8px">V6構造チェック待機中</div><div class="notice small hidden-ui-below-status" id="diag"></div></div></details></section><section class="card hidden-ui-section"><details><summary class="small"><b>スキル最大Lv監査</b></summary><div class="notice small" id="skillMaxAudit">データ取得後に監査します。</div></details></section><section class="card" id="buildLoadCard"><details class="card-details" open="True"><summary class="card-summary">② ビルド読込</summary><div class="card-details-body"><div class="muted">保存済みのビルドを呼び出します。初めて使う場合は、③「武器登録」から新しいビルドを作成できます。</div><div class="saved-build-list" id="savedBuilds"></div><section class="card card-details" id="buildTemplateCard"><details><summary class="card-summary">📚 ビルドテンプレート</summary><div class="card-details-body"><div class="muted">登録済みのビルドテンプレートを選択し、現在の装備セットへ読み込みます。テンプレートはMHDBの実データへ照合してBuild Stateへ反映します。</div><div class="two" style="margin-top:8px"><div><label>武器種</label><select id="buildTemplateWeaponKind"><option value="">武器種を選択</option></select></div><div><label>テンプレート</label><select disabled="" id="buildTemplateSelect"><option value="">武器種を選択してください</option></select></div></div><div class="notice small" id="buildTemplateInfo" style="margin-top:8px">テンプレートを選択してください。</div><div class="two" style="margin-top:8px"><button class="primary" disabled="" id="loadBuildTemplate" type="button">このビルドを読込•反映</button><button id="clearBuildTemplate" type="button">選択解除</button></div><div class="notice small hidden" id="buildTemplateStatus" style="margin-top:8px"></div></div></details></section><section class="card card-details" id="ocrImportCard"><details><summary class="card-summary">📷 スクショからビルドを取り込む</summary><div class="card-details-body"><div class="muted" style="margin-bottom:8px">ゲーム内スクショから武器・防具・装飾品を読み取り、現在の装備セットへ直接反映できます。β版と同じDBを使用します。</div><div id="ocrEmbeddedHost"></div></div></details></section></div></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">③ 武器登録</summary><div class="card-details-body"><div class="muted">武器を選び、装飾品を設定できます。</div><div id="weaponKindSelectionBlock"><div aria-label="武器種を選択" class="weapon-kind-icons" id="weaponKindIcons"></div><label for="weaponKind">武器種</label><select id="weaponKind"></select><div class="muted small" style="margin-top:5px">アイコンをタップして武器種を選択できます。</div></div><label>武器</label><select id="weapon"></select><div class="muted small" id="weaponDataState"></div><div class="muted small" id="weaponKindDiag"></div><div class="equip-skill-preview hidden" id="weaponSkillPreview"></div><div class="equip-skill-preview hidden" id="weaponSlotPreview"></div><div class="notice hidden" id="artiaBox"></div></div></details></section><section class="armor-build-workspace" id="armorBuildWorkspace"><div class="armor-workspace-left" id="armorWorkspaceLeft"><section class="card armor-editor-card"><details class="card-details" open=""><summary class="card-summary">④ 防具・護石登録</summary><div class="card-details-body armor-editor-body"><div class="muted small armor-workspace-note">装備の変更は⑤「スキル構成」に反映されます。防具は限界突破後として扱います。</div><div class="section-title">防具</div><div class="armor-equip-grid" id="armorSelectors"></div><div class="section-title charm-section-heading">護石</div><div id="charmEditor"></div>
+<details id="favoriteCharms" style="min-width:0;overflow-wrap:anywhere">
+  <summary><strong>MY護石登録/呼出</strong></summary>
+  <div style="display:grid;gap:6px;margin-top:8px">
+    <label for="favoriteCharmSelect">保存した護石</label>
+    <select id="favoriteCharmSelect" style="width:100%;min-width:0"></select>
+    <button id="favoriteCharmLoad" type="button">呼び出す</button>
+    <label for="favoriteCharmName">保存名</label>
+    <input id="favoriteCharmName" type="text" maxlength="80"
+           autocomplete="off" style="width:100%;min-width:0">
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button id="favoriteCharmSave" type="button">現在の護石を保存</button>
+      <button id="favoriteCharmRename" type="button">名前を変更</button>
+    </div>
+    <p id="favoriteCharmStatus" class="small" role="status"></p>
+  </div>
+</details><div id="charmLegality" hidden aria-hidden="true"></div><div class="muted small" id="decorEditor" style="display:none"></div></div></details></section></div><div class="skill-workspace-right" id="skillWorkspaceRight"><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑤ スキル構成</summary><div class="card-details-body"><div class="checkline" style="margin:9px 0"><input checked="" id="useWeaponCoeff" type="checkbox"/><label for="useWeaponCoeff" style="margin:0">武器係数を適用して攻撃力を表示</label></div><div class="muted small" id="weaponCoeffState" hidden style="display:none!important">ON：ゲーム内表示攻撃力（武器係数あり）</div><div class="muted small" hidden style="display:none!important">この切替は<strong>表示上の攻撃力</strong>だけを変更します。ダメージ計算は真攻撃力を基準にします。属性値には武器係数を掛けません。</div><button class="primary sticky" id="calcBuild">🔄 装備セットを計算</button><div class="summarygrid" id="buildSummary" style="margin-top:9px"></div><div class="notice" id="skillOutput">データ取得後、装備を選んでください。</div><div hidden><div class="section-title">現在のビルド</div><div class="muted" id="buildDetail">未計算</div></div></div></details></section></div></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑥ ビルド保存</summary><div class="card-details-body"><div class="muted">装備だけを保存します。コンボは「コンボを自分で組む」で別に保存できます。保存したビルドは⑦「ビルド火力比較」で比較できます。</div><div class="save-build-row"><div><label>ビルド名</label><input id="buildName" maxlength="40" placeholder="例：クピドバイン 弓装備" type="text"/></div><button class="good" id="saveBuild" type="button">保存</button><button id="clearBuildName" type="button">消去</button></div><div class="notice small hidden" id="buildSaveStatus"></div></div></details></section></aside><section id="betaSupportPanel">
 <div class="support-divider">ここからサポート機能</div><section class="card support-card"><details class="card-details" open="True"><summary class="card-summary">⑦ ビルド火力比較</summary><div class="card-details-body" id="comparisonForm">
 <div class="muted small" id="comparisonInputGuide">現在のビルドは保存せずに計算できます。保存したビルドを選ぶと、そのビルドを比較します。</div>
 <div id="comparisonBuildPicker" class="compare-note">
@@ -1159,6 +1183,7 @@ select :is(option,optgroup){
 <label for="monster">モンスター</label><select id="monster"><option value="">モンスターを選択</option></select><label for="monsterPart" id="comparisonPartLabel">部位</label><select id="monsterPart"><option value="">部位を選択</option></select><div class="notice" id="monsterInfo">未選択</div></details>
 <details id="powerCoverageDetails" class="notice small"><summary>武器ごとの火力指数対応状況</summary><div id="powerCoverageOut"></div><button id="powerCoverageDownload" type="button">対応状況をJSON保存</button></details><p class="developer-only-evidence-link"><a href="evidence-review.html" style="color:#77b8ee">実測A/B成分診断を開く（ガンランス・チャージアックス／正式DPSではありません） →</a></p>
 <details class="comparison-setting-fold" id="comparisonOptionalConditions"><summary>スキル設定</summary>
+<label hidden style="display:none!important">計算時のHP<select id="powerSelectedHp" autocomplete="off"><option value="FULL_HP" selected>HP最大</option><option value="AT_OR_BELOW_30_PERCENT">HP30%以下</option></select></label><div class="checkline" style="margin:9px 0"><input id="powerHeroicsToggle" type="checkbox" autocomplete="off"/><label for="powerHeroicsToggle" style="margin:0">火事場（HP30%以下）</label></div>
 <fieldset id="maximumSkillConditions" class="notice small" hidden><legend>最大火力に反映するスキル</legend>
 <div class="maximum-skill-rows">
 <label hidden><input type="checkbox" data-maximum-skill="agitator" checked> 挑戦者</label>
@@ -1223,8 +1248,14 @@ select :is(option,optgroup){
 <div class="two"><label>発動済みの攻撃旋律<select id="comboHHOpeningFamily"><option value="">指定なし</option></select></label>
 <label>開始段階<select id="comboHHOpeningRank"><option value="0">なし</option><option value="1">1回成立</option><option value="2">重ね掛け済み</option></select></label></div>
 <p id="comboHHOpeningPending" class="small" role="status" hidden>保存された開始旋律を現在の武器・画面で確認できません。保存値は保持されます。<button type="button" id="comboHHOpeningReset">開始旋律の指定を消す</button></p></fieldset><div id="comboHHUnsupported" class="small" role="status" hidden>保存時の響玉・旋律条件をこの画面では編集できません。響玉・旋律効果なしで計算し直す場合は、条件をリセットしてください。<button type="button" id="comboHHResetUnsupported" hidden>響玉・旋律効果なしにリセット</button></div><label><input id="comboHHModel" type="checkbox">通常旋律・設置済み響玉の暫定総計モデルを使う（自分強化／攻撃旋律1系統）</label><p class="small">本体Hitは技DB、演奏音波は旋律ごと1回、重ね掛け固定10は旋律数−1回（最低0）。響玉追撃は命中する玉ごとに発生。各旋律イベントのダメージを先に計算し、その後に効果を更新します。回数・同時発生順序はオーナー承認の未検証仮定です。特殊旋律・響玉設置動作は対象外。</p><div class="two"><label>選択旋律の演奏数 N<input id="comboHHMelodyCount" type="number" min="1" max="3" step="1" placeholder="明示入力"></label><label>命中する設置済み響玉数 B<input id="comboHHBubbleCount" type="number" min="0" max="3" step="1" placeholder="明示入力"></label><label>演奏する旋律<select id="comboHHSelectedMelody"><option value="SELF_IMPROVEMENT">自分強化</option><option value="ATTACK_SMALL">攻撃力UP【小】</option><option value="ATTACK_LARGE">攻撃力UP【大】</option><option value="ATTACK_DEFENSE_SMALL">攻撃力＆防御力UP【小】</option></select></label><label>選択した攻撃旋律の開始段階<select id="comboHHAttackLevel"><option value="">未選択</option><option value="0">なし</option><option value="1">1回成立</option><option value="2">重ね掛け済み</option></select></label><label>開始時の自分強化<select id="comboHHSelfLevel"><option value="">未選択</option><option value="0">なし</option><option value="1">1回成立（移動強化）</option><option value="2">重ね掛け済み（攻撃強化）</option></select></label></div><b>従来の本体限定条件（モデルOFF時）</b><p class="small">本体4技のみ。演奏・音波・響玉を含む技の総ダメージは未接続です。</p><div class="two"><div><label for="comboHHEcho">響玉追撃</label><select id="comboHHEcho"><option value="">未選択</option><option value="NONE">なし</option><option value="ACTIVE">あり（回数未算出）</option></select></div><div><label for="comboHHMelody">旋律による攻撃・属性強化</label><select id="comboHHMelody"><option value="">未選択</option><option value="NONE">なし</option><option value="ACTIVE">あり（重ね掛け未算出）</option></select></div></div></div><div id="comboIGStatePanel" class="notice" hidden><b>操虫棍の限定参考条件</b><p class="small">基準コンボは三色開始・溜め2・本体全Hitの暫定参考値です。飛天螺旋斬はエキス消費後で計算し、猟虫ダメージは含みません。単独の溜め技や別ルートは未対応です。</p><div class="two"><div><label for="comboIGExtract">エキス状態</label><select id="comboIGExtract"><option value="">未選択</option><option value="NO_EXTRACT">エキスなし</option><option value="TRIPLE_EXTRACT">三色</option></select></div><div><label for="comboIGKinsect">猟虫状態</label><select id="comboIGKinsect"><option value="">未選択</option><option value="STOWED">収納・連携なし</option><option value="DEPLOYED">攻撃・連携あり（未算出）</option></select></div></div></div><div id="comboCBStatePanel" class="notice" hidden><b>チャージアックスの強化状態</b><label>CB評価方式<select id="comboCBMix"><option value="">選択した技列のみ</option><option value="R_H_INDEPENDENT">基準ミックス：R/H各1回を独立開始して合算</option></select></label><p class="small">ミックスではR解放ループのプリセットを選択してください。下の開始形態・直前行動・ビン残数はR用、盾・斧・剣強化とビン種は両ルート共通です。Hは次の独立開始条件を使います。時間補正・平均化なし。連続実行やDPSの値ではありません。</p><div class="two"><label>H開始形態<select id="comboCBHMode"><option value="">未選択</option><option value="AXE">斧</option><option value="SWORD">剣</option></select></label><label>H開始時の直前行動<select id="comboCBHPreviousAction"><option value="">未選択</option><option value="AXE_NEUTRAL">斧の通常構え</option><option value="CHARGE">チャージ完了直後</option></select></label><label>H開始通常ビン<input id="comboCBHNormalPhials" type="number" min="0" step="0.5" placeholder="未選択"></label><label>H開始強化ビン<input id="comboCBHEnhancedPhials" type="number" min="0" step="0.5" placeholder="未選択"></label></div><p class="small">正規技の専用計算に使います。高速変形Lvは装備の発動スキルから取得します。SAEDは全5ビン装填・全命中の参考値です。H列は斧開始・盾強化あり・剣強化なし・榴弾・全本体Hit命中に限定。盾突き爆発1回と消費0は暫定採用です。他のビン回数未確認技は計算保留です。</p><div class="two"><div><label>開始武器モード（ミックス時はR）<select id="comboCBMode"><option value="">未選択</option><option value="AXE">斧</option><option value="SWORD">剣</option></select></label></div><div><label>剣強化（H列）<select id="comboCBSword"><option value="">未選択</option><option value="0">なし</option><option value="1">あり</option></select></label></div><div><label for="comboCBShield">盾強化</label><select id="comboCBShield"><option value="">選択してください</option><option value="0">なし</option><option value="1">あり</option></select></div><div><label for="comboCBAxe">斧強化</label><select id="comboCBAxe"><option value="">選択してください</option><option value="0">なし</option><option value="1">あり</option></select></div><div><label for="comboCBPreviousAction">開始時の直前行動（採用済み解放技列）</label><select id="comboCBPreviousAction"><option value="">未確認</option><option value="CHARGE">チャージ完了直後</option><option value="AXE_NEUTRAL">斧の通常構え</option><option value="SHIELD_THRUST">剣：盾突き直後</option><option value="GUARD">ガード直後（盾強化なし）</option><option value="CB_ELEMENT_DISCHARGE_1">属性解放斬りⅠ直後</option><option value="CB_ELEMENT_DISCHARGE_2">属性解放斬りⅡ直後</option><option value="CB_AED">高出力直後</option></select></div><div><label for="comboCBNormalPhials">開始時の通常ビン残数</label><input id="comboCBNormalPhials" type="number" min="0" step="0.5" placeholder="未確認"></div></div><div class="two"><div><label for="comboCBPhialType">SAEDビン種（武器詳細に合わせて選択）</label><label>開始強化ビン残数（半本単位）<input id="comboCBEnhancedPhials" type="number" min="0" step="0.5"></label><p class="small">採用済み解放4技は強化ビン優先。斧強化ONは0.5本、OFFは1本消費。両種をまたぐ1本消費のダメージ配分は未対応。強化残数未入力では従来の通常ビンのみ指定時だけ0扱い。</p><select id="comboCBPhialType"><option value="">未選択</option><option value="POWER_ELEMENT">強属性ビン</option><option value="IMPACT">榴弾ビン（未接続）</option></select></div><div><label for="comboCBEnhancedPhial">ビン強化段階</label><select id="comboCBEnhancedPhial"><option value="">未選択</option><option value="0">通常ビン</option><option value="1">強化ビン</option></select></div></div></div><div id="wyvernStatePanel" class="notice" hidden><b>竜撃弾：2Hit暫定モデル</b><p class="small">通常状態・全2Hit命中。食事と護符は下の選択から一度だけ加算します。他のバフ・未照合スキルは未算出。</p><div class="two"><label>食事<select id="wyvernMeal"><option value="">未確認</option><option value="NONE">なし</option><option value="AZUZ">アズズ飯（暫定）</option></select></label><label>力の護符<select id="wyvernCharm"><option value="">未確認</option><option value="NO">なし</option><option value="YES">あり</option></select></label><label>その他バフ<select id="wyvernOther"><option value="">未確認</option><option value="NONE">なし</option></select></label><label>射撃状態<select id="wyvernMode"><option value="">未確認</option><option value="STANDARD">通常状態</option></select></label><label>火肉質（対象部位選択時は部位優先）<input id="wyvernFireHz" type="number" min="0" max="100" value=""/></label></div></div><div id="combo"></div><button id="addCombo">＋選択した技を追加</button><button class="primary" id="calcDps" style="margin-top:7px">📈 コンボDPSを計算</button><div class="two" style="margin-top:10px"><div><label>攻撃稼働率 (%)</label><input id="uptime" type="number" value="85"/></div><div><label>非攻撃時間を含める</label><select id="uptimeMode"><option value="1">含める（実戦DPS）</option><option value="0">含めない（理論DPS）</option></select></div></div><div class="notice" id="dpsOut">未計算</div><div style="display:none"><input id="dAttack" value="300"/><input id="dAff" value="0"/><input id="dElem" value="0"/><input id="dMV" value="100"/><input id="dHZ" value="80"/><input id="dEHZ" value="30"/><input id="dSharp" value="1.32"/><input id="dESharp" value="1.15"/><input id="dCB" value="0"/><select id="dECrit"><option value="0">なし</option></select></div></div></details></section><section class="card support-card" id="groupProposalCard" hidden inert style="display:none!important"><details class="card-details"><summary class="card-summary">⑨ シリーズスキルから装備を提案 v7.1.0</summary><div class="card-details-body"><div class="muted">「このシリーズスキルを採用したい」を起点に、全防具から候補を探索し、目的スキルとの相性・武器種適性・装飾品スロット・現在装備の維持度を推論して複数案を作ります。<b>巨戟アーティアのシリーズ/グループスキルも武器1部位として考慮</b>します。<b>ヌシの魂</b>は重要なグループスキルとして、必要な場合だけ別途指定できます。候補の決定・採用はユーザーが行います。</div><div class="two" style="margin-top:8px"><div><label for="groupProposalSkill">採用したいシリーズスキル</label><select id="groupProposalSkill"><option value="">データ取得後に選択</option></select></div><div><label for="groupProposalLevel">目標Lv</label><select id="groupProposalLevel"><option value="1">Lv1</option><option value="2">Lv2</option><option value="3">Lv3</option></select></div></div><div class="notice small" style="margin-top:7px"><label style="display:flex;align-items:center;gap:8px;margin:0"><input id="groupProposalNushi" type="checkbox"/> <span><b>ヌシの魂を採用する</b></span></label><div class="muted" style="margin-top:4px">ONにすると、シリーズスキルに加えて「ヌシの魂」の発動条件も満たす候補だけを提示します。</div></div><div class="two" style="margin-top:7px"><div><label for="groupProposalMode">提案の考え方</label><select id="groupProposalMode"><option value="balance">バランス</option><option value="dps">火力重視</option><option value="flex">スキル自由度重視</option></select></div><div><label for="groupProposalCount">候補数</label><select id="groupProposalCount"><option selected="" value="3">3案</option><option value="5">5案</option></select></div></div><button class="primary" id="groupProposalRun" style="margin-top:8px">🔎 この条件で装備候補を作る</button><div class="notice" id="groupProposalOut" style="margin-top:8px">例：「無尽蔵 Lv1」を選んで、必要なら「ヌシの魂」をONにして試してください。</div></div></details></section><section class="card support-card" id="aiAdvisorCard" hidden inert style="display:none!important"><details class="card-details"><summary class="card-summary">⑩ AI装備相談</summary><div class="card-details-body"><div class="muted">現在の装備・スキル・⑦の火力条件をAIに渡して、装備構築を相談できる機能です。現在の装備セットをAI相談用データに変換します。AIは候補提示・比較・評価を行い、最終的な装備セットはユーザーが決定します。</div><div class="ai-quick-row" style="margin-top:6px"><button class="aiQuick" data-ai="この武器で火力重視の装備を組んでください。" type="button">🔥 火力重視</button><button class="aiQuick" data-ai="この武器で属性火力を重視した装備を組んでください。" type="button">🧊 属性重視</button></div><div class="ai-quick-row" style="margin-top:6px"><button class="aiQuick" data-ai="この装備をベースに、DPSを上げる方法を提案してください。" type="button">📈 DPS改善</button><button class="aiQuick" data-ai="現在の装備について、改善できる点を教えてください。" type="button">🔎 装備診断</button></div><label for="aiPrompt" style="margin-top:9px">相談内容</label><textarea id="aiPrompt" placeholder="例：この武器でDPS最大の装備を作って。会心率100%は維持したい。" rows="4" style="width:100%;padding:9px;border:1px solid #475569;border-radius:9px;background:#0b1020;color:#fff;font:inherit;resize:vertical"></textarea><div class="two" style="margin-top:7px"><button class="primary" id="aiPrepare" type="button">🤖 AI相談データを作成</button><button id="aiCopy" type="button">📋 送信用データをコピー</button></div><div class="notice" id="aiOut">相談内容を入力して「AI相談データを作成」を押してください。</div><details style="margin-top:7px"><summary class="small">AIに送る現在の装備セットデータを確認</summary><pre class="notice small" id="aiPayload" style="white-space:pre-wrap;overflow:auto;max-height:360px"></pre></details></div></details></section></section></div></main>
-<section class="wrap" style="margin:12px auto"><details class="card" id="simBackupPanel"><summary><b>保存データのバックアップ・追加復元</b></summary><p class="small">保存ビルド・追加登録技・正規技の実測時間をJSONに保存します。復元は追加方式です。同名ビルドは別名にし、既存時間は維持します。同じ追加技IDの内容が違う場合は中止します。現在の編集内容や公式DBを置換しません。</p><button type="button" id="simBackupExport" onclick="downloadSimulatorBackup()">バックアップJSONを保存</button><label for="simBackupFile">復元するバックアップJSON</label><input id="simBackupFile" type="file" accept=".json,application/json" onchange="previewSimulatorBackupFile(this.files[0])"><div class="notice small" id="simBackupPreview" role="status">内容の確認後に、追加復元を実行できます。</div><button type="button" id="simBackupRestore" disabled onclick="commitPreparedSimulatorBackup()">確認した内容を追加復元</button></details></section>
-<section class="wrap" style="margin:12px auto"><details class="card" id="comboReportPanel"><summary><b>コンボの検証データを出力</b></summary><p class="small">現在の装備・コンボ・条件から毎回再計算し、Hit内訳、実測時間、資料の確認状態、保留理由をJSONに出力します。外部へ自動送信しません。装備情報と測定メモを含むため、共有前に内容を確認してください。</p><label for="comboReportObservedVersion">ゲーム画面で確認したバージョン（未確認なら空欄）</label><input id="comboReportObservedVersion" type="text" placeholder="例：1.042.00.02"><div class="two"><button type="button" id="comboReportCreate" onclick="prepareComboVerificationReport()">検証データを作成</button><button type="button" id="comboReportDownload" onclick="downloadComboVerificationReport()">検証JSONを保存</button></div><button type="button" id="comboReportCopy" onclick="copyComboVerificationReport()">検証データをコピー</button><div class="notice small" id="comboReportStatus" role="status">食事・アイテム・エキスなど、ゲーム側の追加状態も記録してください。</div><pre id="comboReportOut" class="notice small" style="max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details></section>
+<div class="wrap workspace-utility-stack">
+<details class="card" id="simBackupPanel"><summary><b>保存データのバックアップ・追加復元</b></summary><p class="small">保存ビルド・追加登録技・正規技の実測時間をJSONに保存します。復元は追加方式です。同名ビルドは別名にし、既存時間は維持します。同じ追加技IDの内容が違う場合は中止します。現在の編集内容や公式DBを置換しません。</p><button type="button" id="simBackupExport" onclick="downloadSimulatorBackup()">バックアップJSONを保存</button><label for="simBackupFile">復元するバックアップJSON</label><input id="simBackupFile" type="file" accept=".json,application/json" onchange="previewSimulatorBackupFile(this.files[0])"><div class="notice small" id="simBackupPreview" role="status">内容の確認後に、追加復元を実行できます。</div><button type="button" id="simBackupRestore" disabled onclick="commitPreparedSimulatorBackup()">確認した内容を追加復元</button></details>
+<details class="card" id="comboReportPanel"><summary><b>コンボの検証データを出力</b></summary><p class="small">現在の装備・コンボ・条件から毎回再計算し、Hit内訳、実測時間、資料の確認状態、保留理由をJSONに出力します。外部へ自動送信しません。装備情報と測定メモを含むため、共有前に内容を確認してください。</p><label for="comboReportObservedVersion">ゲーム画面で確認したバージョン（未確認なら空欄）</label><input id="comboReportObservedVersion" type="text" placeholder="例：1.042.00.02"><div class="two"><button type="button" id="comboReportCreate" onclick="prepareComboVerificationReport()">検証データを作成</button><button type="button" id="comboReportDownload" onclick="downloadComboVerificationReport()">検証JSONを保存</button></div><button type="button" id="comboReportCopy" onclick="copyComboVerificationReport()">検証データをコピー</button><div class="notice small" id="comboReportStatus" role="status">食事・アイテム・エキスなど、ゲーム側の追加状態も記録してください。</div><pre id="comboReportOut" class="notice small" style="max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+<footer class="card development-support" aria-label="開発支援">
+  <p class="small">シミュレーターは無料で使えます。開発やデータ更新、検証を「コーヒー1杯分」でも応援していただけるとがんばれます。</p>
+  <a href="https://ofuse.me/d725cd78" target="_blank" rel="noopener noreferrer">開発を応援する</a>
+</footer>
+</div>
 <script src="./build-relative-comparison.js"></script>
 <script>
 const API='https://wilds.mhdb.io/ja';
@@ -1389,8 +1420,8 @@ function charmRuleCandidates(skills,slotConfig){
   }
   return matches;
 }
-function validateCurrentCharm(){
-  const c=build.charmCustom||{};
+function validateCurrentCharm(candidate=build.charmCustom){
+  const c=candidate||{};
   const skills=(c.skills||[]).filter(x=>String(x?.name||'').trim());
   const pattern=charmSlotPattern(c);
   if(!skills.length)return {status:'empty',label:'未設定',detail:'護石スキルを設定すると、生成可能性を判定します。'};
@@ -1934,6 +1965,21 @@ function armorBonusSkillObjects(a,type){
   }
   return out;
 }
+function armorSeriesContributions(armor) {
+  if (!armor) return [];
+  const explicit = armorBonusSkillObjects(armor, 'series');
+  if (explicit.length) return explicit;
+
+  // Explicit series data can precede its corresponding skill catalog entry.
+  const skills = [armor.skills, armor.skillList, armor.skill].find(Array.isArray) || [];
+  if (skills.some(entry => (entry?.skill?.kind ?? entry?.kind) === 'set')) return [];
+
+  return bonusSkillObjects(groupSetData(armor) || armor.armorSet, 'series');
+}
+
+function armorSeriesNames(armor) {
+  return armorSeriesContributions(armor).map(skill => skill.name).join(' / ');
+}
 function armorSkills(a){
   const out={};
   const rawSkills=Array.isArray(a?.skills)?a.skills:null;
@@ -2428,7 +2474,235 @@ function renderWeapon(){
   updateWeaponInfo();renderArtia();
 }
 function updateWeaponInfo(){const w=selectedWeapon(),sk=$('weaponSkillPreview'),sl=$('weaponSlotPreview');if(!sk||!sl)return;const skills=w?sortedSkills(weaponSkills(w)):[];sk.innerHTML=skills.length?`<div class="equip-inline"><div class="equip-title">武器スキル</div><div class="inline-skill">${skills.map(x=>`${esc(x[0])} Lv${x[1]}`).join(' / ')}</div></div>`:'';sk.classList.toggle('hidden',!skills.length);if(!w){sl.innerHTML='';sl.classList.add('hidden');return;}if(isArtia(w)){sl.innerHTML='';sl.classList.add('hidden');renderArtia();return;}renderArtia();const slots=slotLevels(w.slots);sl.innerHTML=`<div class="equip-inline"><div class="equip-title">武器スロット</div>${inlineDecoRows(slots,'w')}</div>`;sl.classList.remove('hidden');bindInlineDecos(sl);}
-function renderArmor(){let box=$('armorSelectors');box.innerHTML='';for(let [kind,name] of [['head','頭'],['chest','胴'],['arms','腕'],['waist','腰'],['legs','脚']]){let arr=sortByName(DB.armor.filter(a=>a.kind===kind&&a.rank!=='low'));let old=build.armor[kind]?.id;box.insertAdjacentHTML('beforeend',`<div class="equip-inline"><div class="equip-title">${name}</div><select data-armor="${kind}"><option value="">${name}防具を選択</option>${arr.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><div class="armor-selected-name" aria-hidden="true"></div><div class="armorSkillPreview inline-skill"></div><div class="armorSlotLines"></div></div>`);let card=box.querySelectorAll('.equip-inline')[box.querySelectorAll('.equip-inline').length-1],sel=card.querySelector(`select[data-armor="${kind}"]`),preview=card.querySelector('.armorSkillPreview'),slotBox=card.querySelector('.armorSlotLines');if(old)sel.value=old;const update=()=>{let a=arr.find(x=>String(x.id)===sel.value);card.querySelector('.armor-selected-name').textContent=a?.name||'';const skills=a?sortedSkills(armorSkills(a)):[];preview.innerHTML=skills.length?`スキル：${skills.map(x=>`${esc(x[0])} Lv${x[1]}`).join(' / ')}`:'';preview.style.display=skills.length?'block':'none';slotBox.innerHTML=a?`<div class="equip-title">${name}スロット</div>${inlineDecoRows(maxBreakSlots(a),kind)}`:'';if(a)bindInlineDecos(slotBox)};update();sel.onchange=()=>{App.build.setArmor(kind,arr.find(a=>String(a.id)===sel.value)||null);update();calcBuild()}}}
+function armorDesiredSkillGroups(skillNames) {
+  // MHDB supplies display names and slot sizes, without kana readings.
+  const readings = {
+    '威嚇':'いかく','回避距離ＵＰ':'かいひきょりあっぷ','回避性能':'かいひせいのう',
+    '回復速度':'かいふくそくど','火事場力':'かじばぢから','雷耐性':'かみなりたいせい',
+    '環境適応':'かんきょうてきおう','環境利用の知識':'かんきょうりようのちしき',
+    '気絶耐性':'きぜつたいせい','逆恨み':'ぎゃくうらみ','逆襲':'ぎゃくしゅう','急襲':'きゅうしゅう',
+    '巧撃':'こうげき','広域化':'こういきか','拘束耐性':'こうそくたいせい','攻勢':'こうせい',
+    '氷耐性':'こおりたいせい','昆虫標本の達人':'こんちゅうひょうほんのたつじん','渾身':'こんしん',
+    '鎖刃刺撃':'さじんしげき','災禍転福':'さいかてんぷく','弱点特効':'じゃくてんとっこう',
+    '植生学':'しょくせいがく','水場・油泥適応':'みずばゆでいてきおう','水耐性':'みずたいせい',
+    '睡眠耐性':'すいみんたいせい','整備':'せいび','精霊の加護':'せいれいのかご','閃光強化':'せんこうきょうか',
+    '早食い':'はやぐい','属性やられ耐性':'ぞくせいやられたいせい','属性吸収':'ぞくせいきゅうしゅう',
+    '属性変換':'ぞくせいへんかん','体術':'たいじゅつ','体力回復量ＵＰ':'たいりょくかいふくりょうあっぷ',
+    '耐震':'たいしん','地質学':'ちしつがく','挑戦者':'ちょうせんしゃ','毒耐性':'どくたいせい',
+    '納刀術':'のうとうじゅつ','破壊王':'はかいおう','爆破やられ耐性':'ばくはやられたいせい',
+    '飛び込み':'とびこみ','火耐性':'ひたいせい','風圧耐性':'ふうあつたいせい','腹減り耐性':'はらへりたいせい',
+    '防御力ＤＯＷＮ耐性':'ぼうぎょりょくだうんたいせい','麻痺耐性':'まひたいせい',
+    '満足感':'まんぞくかん','耳栓':'みみせん','無我の境地':'むがのきょうち','龍耐性':'りゅうたいせい',
+    '力の解放':'ちからのかいほう','裂傷耐性':'れっしょうたいせい','連撃':'れんげき',
+    'キノコ大好き':'きのこだいすき','オトモへの采配':'おともへのさいはい','ジャンプ鉄人':'じゃんぷてつじん',
+  };
+  const requiredSlots = new Map();
+  for (const jewel of DB.decorations || []) {
+    const slot = Number(jewel?.slot);
+    if (![1, 2, 3].includes(slot) || !decorationCompatibleWithSlot(jewel, 'armor')) continue;
+    for (const [name, level] of decoSkillPairs(jewel)) {
+      if (skillNames.has(name) && Number(level) > 0) {
+        requiredSlots.set(name, Math.min(requiredSlots.get(name) ?? slot, slot));
+      }
+    }
+  }
+  const sortReading = (a, b) => jpSort(readings[a] ?? a, readings[b] ?? b) || jpSort(a, b);
+  const ordered = [...skillNames].sort(sortReading);
+  return [3, 2, 1, 0].map(slot => [
+    slot ? `${slot}スロ` : '装飾品なし',
+    ordered.filter(name => (requiredSlots.get(name) ?? 0) === slot)
+  ]);
+}
+
+// The inline series guide is limited to Gogmazios; all set bonuses still use the shared evaluator.
+function isGogArmorSeriesGuidePiece(armor) {
+  const set = groupSetData(armor) || armor?.armorSet;
+  return /^ゴグ[αβ]$/u.test(String(set?.name ?? '').normalize('NFKC'));
+}
+function renderArmor() {
+  const box = $('armorSelectors');
+  const previousSort = box.querySelector('#armorDesiredSkill')?.value || '';
+  box.replaceChildren();
+
+  const skillNames = new Set();
+  for (const armor of DB.armor) {
+    if (armor.rank === 'low' ||
+        !['head', 'chest', 'arms', 'waist', 'legs'].includes(armor.kind)) continue;
+
+    for (const [name, level] of Object.entries(armorSkills(armor))) {
+      if (Number.isInteger(level) && level > 0) skillNames.add(name);
+    }
+  }
+
+  const sortField = document.createElement('div');
+  sortField.style.cssText = 'grid-column:1 / -1;min-width:0';
+  const sortLabel = document.createElement('label');
+  sortLabel.htmlFor = 'armorDesiredSkill';
+  sortLabel.textContent = '希望スキルで並べ替え';
+
+  const sortSelect = document.createElement('select');
+  sortSelect.id = 'armorDesiredSkill';
+  sortSelect.style.cssText = 'width:100%;min-width:0;min-height:44px';
+  sortSelect.add(new Option('通常順', ''));
+  for (const [label, names] of armorDesiredSkillGroups(skillNames)) {
+    if (!names.length) continue;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    for (const name of names) group.append(new Option(name, name));
+    sortSelect.append(group);
+  }
+  sortSelect.value = skillNames.has(previousSort) ? previousSort : '';
+  sortField.append(sortLabel, sortSelect);
+  box.append(sortField);
+
+  const updateCandidateLists = [];
+
+  for (const [kind, label] of [
+    ['head', '頭'], ['chest', '胴'], ['arms', '腕'], ['waist', '腰'], ['legs', '脚']
+  ]) {
+    const rows = sortByName(DB.armor.filter(armor => armor.kind === kind && armor.rank !== 'low'));
+    const card = document.createElement('div');
+    card.className = 'equip-inline';
+    card.innerHTML = `
+      <div class="equip-title">${label}</div>
+      <select data-armor="${kind}" aria-label="${label}防具"></select>
+      <details style="min-width:0">
+        <summary>候補の防具を確認</summary>
+        <div class="armor-series-options" style="max-height:40vh;overflow:auto"></div>
+      </details>
+      <div class="armor-selected-name" aria-hidden="true"></div>
+      <div class="armor-series-status small" hidden style="overflow-wrap:anywhere">
+        <div class="armor-series-contribution"></div>
+        <div class="armor-series-activation"></div>
+      </div>
+      <div class="armorSkillPreview inline-skill"></div>
+      <div class="armorSlotLines"></div>`;
+    box.append(card);
+
+    const select = card.querySelector('select');
+    const preview = card.querySelector('.armorSkillPreview');
+    const slotBox = card.querySelector('.armorSlotLines');
+    const details = card.querySelector('details');
+    const list = card.querySelector('.armor-series-options');
+
+    let candidates = [];
+
+    const renderSeriesOptions = () => {
+      const options = document.createDocumentFragment();
+      for (const {armor, stars} of candidates) {
+        if (sortSelect.value && !stars) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.cssText =
+          'display:block;width:100%;min-height:44px;margin:4px 0;text-align:left;white-space:normal;overflow-wrap:anywhere';
+        const name = document.createElement('strong');
+        name.textContent = stars + armor.name;
+        const skills = document.createElement('span');
+        skills.className = 'armor-candidate-meta';
+        skills.textContent = sortedSkills(armorSkills(armor)).map(([skill, lv]) => `${skill} Lv${lv}`).join('／') || 'スキルなし';
+        const sockets = document.createElement('span');
+        sockets.className = 'armor-candidate-meta';
+        const occupied = maxBreakSlots(armor).filter(level => Number.isInteger(level) && level >= 1 && level <= 3);
+        sockets.textContent = 'スロット ' + (occupied.map(level => `【${'０１２３'[level]}】`).join('') || 'なし');
+        button.append(name, skills, sockets);
+        const seriesNames = isGogArmorSeriesGuidePiece(armor) ? armorSeriesNames(armor) : '';
+        if (seriesNames) {
+          const series = document.createElement('span');
+          series.className = 'armor-candidate-meta';
+          series.textContent = seriesNames;
+          button.append(series);
+        }
+        button.addEventListener('click', () => {
+          select.value = String(armor.id);
+          select.dispatchEvent(new Event('change', {bubbles: true}));
+          details.open = false;
+          details.querySelector('summary').focus();
+        });
+        options.append(button);
+      }
+      if (!options.childElementCount) {
+        const empty = document.createElement('span');
+        empty.textContent = '該当する防具はありません';
+        options.append(empty);
+      }
+      list.replaceChildren(options);
+    };
+
+    const updateCandidates = (selectedId = select.value) => {
+      const skill = sortSelect.value;
+      candidates = rows.map((armor, index) => {
+        const skills = skill ? armorSkills(armor) : {};
+        const value = Object.hasOwn(skills, skill) ? skills[skill] : 0;
+        const level = Number.isInteger(value) && value > 0 ? value : 0;
+        return {armor, index, level, stars: level ? '★'.repeat(level) + ' ' : ''};
+      });
+      if (skill) candidates.sort((a, b) => b.level - a.level || a.index - b.index);
+
+      const options = document.createDocumentFragment();
+      options.append(new Option(`${label}防具を選択`, ''));
+      for (const {armor, stars} of candidates) {
+        const series = isGogArmorSeriesGuidePiece(armor) ? armorSeriesNames(armor) : '';
+        const title = stars + armor.name + (series ? ` ／ ${series}` : '');
+        options.append(new Option(title, String(armor.id)));
+      }
+      select.replaceChildren(options);
+      select.value = selectedId;
+
+      if (details.open) renderSeriesOptions();
+      else list.replaceChildren();
+    };
+
+    updateCandidates(build.armor[kind]?.id == null ? '' : String(build.armor[kind].id));
+    updateCandidateLists.push(updateCandidates);
+    details.addEventListener('toggle', () => {
+      if (details.open && !list.childElementCount) renderSeriesOptions();
+    });
+
+    const selected = () => rows.find(armor => String(armor.id) === select.value) || null;
+    const update = () => {
+      const armor = selected();
+      card.querySelector('.armor-selected-name').textContent = armor?.name || '';
+      const skills = armor ? sortedSkills(armorSkills(armor)) : [];
+      preview.innerHTML = skills.length
+        ? `スキル：${skills.map(([name, level]) => `${esc(name)} Lv${level}`).join(' / ')}`
+        : '';
+      preview.style.display = skills.length ? 'block' : 'none';
+      slotBox.innerHTML = armor
+        ? `<div class="equip-title">${label}スロット</div>${inlineDecoRows(maxBreakSlots(armor), kind)}`
+        : '';
+      if (armor) bindInlineDecos(slotBox);
+    };
+    update();
+    select.onchange = () => {
+      App.build.setArmor(kind, selected());
+      update();
+      calcBuild();
+    };
+  }
+  sortSelect.addEventListener('change', () => {
+    for (const update of updateCandidateLists) update();
+  });
+  renderSelectedArmorSeries();
+}
+
+function renderSelectedArmorSeries() {
+  for (const select of document.querySelectorAll('#armorSelectors select[data-armor]')) {
+    const panel = select.closest('.equip-inline').querySelector('.armor-series-status');
+    const armor = build.armor[select.dataset.armor];
+    panel.hidden = !isGogArmorSeriesGuidePiece(armor);
+    if (panel.hidden) continue;
+
+    const skills = armorSeriesContributions(armor);
+    panel.querySelector('.armor-series-contribution').textContent =
+      '寄与　' + (skills.map(skill => skill.name).join(' / ') || 'なし');
+    panel.querySelector('.armor-series-activation').textContent = skills.map(skill => {
+      const state = artiaSkillActivation(skill, 'series');
+      if (state.active) return `${state.rank?.skill?.name || state.rank?.name || skill.name} 発動中（${state.count}部位）${state.nextRank ? `・${state.nextRank?.skill?.name || state.nextRank?.name || skill.name}まであと${Number(state.nextRank.setPiecesRequired)-state.count}部位` : ''}`;
+      if (state.required) return `${skill.name} あと${state.required - state.count}部位`;
+      return `${skill.name} 発動条件未確認`;
+    }).join(' / ');
+  }
+}
 function renderCharmPresets(){let s=$('charmPreset');if(!s)return;const charms=Array.isArray(DB.charms)?DB.charms:[];s.innerHTML='<option value="">自由設定</option>'+charms.flatMap(c=>Array.isArray(c?.ranks)?c.ranks.map(r=>({id:c.id+'|'+r.id,name:r.name,skills:r.skills})):[]).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');}
 function charmPrefixRules(skills){
   const ss=(skills||[]).filter(x=>x?.name);
@@ -3456,6 +3730,7 @@ function calcBuild(){clearCurrentCustomResult();normalizeArtiaProduction();rende
     target:combatMonsterTarget(currentMonsterTarget())
   });
   renderSummary();renderDetail();syncDamage();renderMonsterInfo();refreshDecorationSelects();updateWeaponCoeffDisplay();
+  renderSelectedArmorSeries();
   calcState.currentCalculationInputKey=consumerCurrentInputKey(currentMoves);
 }
 function sortedSkills(o){const kindRank=name=>{const k=skillByIdByName(name)?.kind;return k==='weapon'?0:k==='armor'?1:2;};return Object.entries(o).sort((a,b)=>kindRank(a[0])-kindRank(b[0])||Number(b[1])-Number(a[1])||jpSort(a[0],b[0]));}
@@ -3484,14 +3759,21 @@ function isBinaryBonusSkill(skill){return !!skill&&(skill.kind==='set'||skill.ki
 function skillDisplayLevel(name,level){const sk=(DB.skills||[]).find(x=>String(x.name)===String(name));return isBinaryBonusSkill(sk)?null:level;}
 function artiaSkillActivation(skill,type,w=selectedWeapon(),armor=build.armor){
   if(!skill)return {active:false,count:0,required:0,rank:null};
-  const key=bonusSkillKey(skill);let count=0;
-  // 巨戟アーティアに付与したシリーズ/グループスキルは武器1部位として数える。
-  if(isArtia(w))count=1;
-  for(const a of Object.values(armor).filter(Boolean)){
-    const set=groupSetData(a)||a?.armorSet||null;
-    const armorBonus=armorBonusSkillObjects(a,type);
-    if(armorBonus.some(bs=>bonusSkillKey(bs)===key))count++;
-    else if(bonusSkillObjects(set,type).some(bs=>bonusSkillKey(bs)===key))count++;
+  const key = bonusSkillKey(skill);
+  let count = 0;
+  if (type === 'series') {
+    const equipped = selectedArtiaSkillObjects().series;
+    if (isArtia(w) && bonusSkillKey(equipped) === key) count++;
+    for (const piece of Object.values(armor)) {
+      if (armorSeriesContributions(piece).some(item => bonusSkillKey(item) === key)) count++;
+    }
+  } else {
+    if (isArtia(w)) count = 1;
+    for (const piece of Object.values(armor).filter(Boolean)) {
+      const set = groupSetData(piece) || piece.armorSet || null;
+      if (armorBonusSkillObjects(piece, type).some(item => bonusSkillKey(item) === key) ||
+          bonusSkillObjects(set, type).some(item => bonusSkillKey(item) === key)) count++;
+    }
   }
   const rankList=[];
   for(const set of (type==='series'?seriesSetsForSkill(skill):groupSetsForSkill(skill))){
@@ -3502,7 +3784,9 @@ function artiaSkillActivation(skill,type,w=selectedWeapon(),armor=build.armor){
   const active=ranks.filter(r=>count>=Number(r.setPiecesRequired))
     .sort((a,b)=>Number(b?.setPiecesRequired||0)-Number(a?.setPiecesRequired||0)||Number(b?.level||0)-Number(a?.level||0));
   const rank=active[0]||null;
-  return {active:!!rank,count,required:rank?Number(rank.setPiecesRequired):(ranks.length?Math.min(...ranks.map(r=>Number(r.setPiecesRequired))):0),rank,sets:[]};
+  const nextRank=ranks.filter(r=>Number(r.setPiecesRequired)>count)
+    .sort((a,b)=>Number(a.setPiecesRequired)-Number(b.setPiecesRequired)||Number(b.level||0)-Number(a.level||0))[0]||null;
+  return {active:!!rank,count,required:Number(rank?.setPiecesRequired??nextRank?.setPiecesRequired??0),rank,nextRank,sets:[]};
 }
 function activatedBonusEntry(type,skill,activation){
   if(!skill||!activation?.active)return null;
@@ -3595,33 +3879,30 @@ function calcSetSkills(total,{armor=build.armor,w=selectedWeapon(),artiaModel=bu
   const selected=Object.values(armor).filter(Boolean);
   const seriesCounts={},groupCounts={},seriesSkills=new Map(),groupSkills=new Map();
 
-  for(const a of selected){
-    const set=groupSetData(a)||a?.armorSet||null;
-    if(!set)continue;
-
-    // 1部位が複数のシリーズスキルを持つ場合も、それぞれを1部位分として数える。
-    const armorSeries=armorBonusSkillObjects(a,'series');
-    for(const sb of armorSeries){
-      const k=bonusSkillKey(sb);
-      if(k){seriesCounts[k]=(seriesCounts[k]||0)+1;seriesSkills.set(k,sb);}
-    }
-    const armorGroup=armorBonusSkillObjects(a,'group');
-    for(const gb of armorGroup){
-      const k=bonusSkillKey(gb);
-      if(k){groupCounts[k]=(groupCounts[k]||0)+1;groupSkills.set(k,gb);}
-    }
-
-    // armor.skills にボーナススキルが入らないDB形状では armorSet をフォールバック。
-    for(const sb of bonusSkillObjects(set,'series')){
-      const k=bonusSkillKey(sb);
-      if(k&&!armorSeries.some(x=>bonusSkillKey(x)===k)){
-        seriesCounts[k]=(seriesCounts[k]||0)+1;seriesSkills.set(k,sb);
+  for (const a of selected) {
+    for (const skill of armorSeriesContributions(a)) {
+      const key = bonusSkillKey(skill);
+      if (key) {
+        seriesCounts[key] = (seriesCounts[key] || 0) + 1;
+        seriesSkills.set(key, skill);
       }
     }
-    for(const gb of bonusSkillObjects(set,'group')){
-      const k=bonusSkillKey(gb);
-      if(k&&!armorGroup.some(x=>bonusSkillKey(x)===k)){
-        groupCounts[k]=(groupCounts[k]||0)+1;groupSkills.set(k,gb);
+
+    const set = groupSetData(a) || a.armorSet || null;
+    if (!set) continue;
+    const armorGroup = armorBonusSkillObjects(a, 'group');
+    for (const skill of armorGroup) {
+      const key = bonusSkillKey(skill);
+      if (key) {
+        groupCounts[key] = (groupCounts[key] || 0) + 1;
+        groupSkills.set(key, skill);
+      }
+    }
+    for (const skill of bonusSkillObjects(set, 'group')) {
+      const key = bonusSkillKey(skill);
+      if (key && !armorGroup.some(item => bonusSkillKey(item) === key)) {
+        groupCounts[key] = (groupCounts[key] || 0) + 1;
+        groupSkills.set(key, skill);
       }
     }
   }
@@ -3660,10 +3941,6 @@ function calcSetSkills(total,{armor=build.armor,w=selectedWeapon(),artiaModel=bu
   for(const [k,obj] of groupSkills)activate(obj,groupCounts[k]||0,'group');
 
   // アーティアシリーズは上の集計と防具集計を合わせて評価する。
-  if(isArtia(w)&&artia.series){
-    const a=artiaSkillActivation(artia.series,'series',w,armor);
-    if(a.active){const entry=activatedBonusEntry('series',artia.series,a);if(entry){total[entry.name]=Math.max(Number(total[entry.name]||0),1);recordBonus(entry);}}
-  }
   if(isArtia(w)&&artia.group){
     const a=artiaSkillActivation(artia.group,'group',w,armor);
     if(a.active){const entry=activatedBonusEntry('group',artia.group,a);if(entry){total[entry.name]=Math.max(Number(total[entry.name]||0),1);recordBonus(entry);}}
@@ -7366,6 +7643,179 @@ const BUILDS_KEY='mh-wilds-builds-v625';
 const LEGACY_BUILDS_KEYS=['mh-wilds-builds-v624','mh-wilds-builds-v623','mh-wilds-builds-v622','mh-wilds-builds-v621','mh-wilds-builds-v45'];
 function storageGet(key){try{return localStorage.getItem(key)}catch(e){return null}}
 function storageSet(key,value){try{localStorage.setItem(key,value);return true}catch(e){return false}}
+const FAVORITE_CHARMS_KEY = 'mh-wilds-favorite-charms-v1';
+const FAVORITE_CHARM_SLOTS = ['cw0', 'c0', 'c1'];
+
+function validateFavoriteCharm(candidate, decorations) {
+  if (!candidate || !Array.isArray(candidate.skills) ||
+      !Array.isArray(candidate.slots) || !Array.isArray(candidate.weaponSlots) ||
+      candidate.slots.length > 3 ||
+      !candidate.slots.every(level => Number.isInteger(level) && level >= 0 && level <= 3) ||
+      candidate.weaponSlots.length > 1 ||
+      !candidate.weaponSlots.every(level => level === 1)) {
+    throw Error('保存する護石のスロット構成が不正です。');
+  }
+
+  const verdict = validateCurrentCharm(candidate);
+  if (verdict.status === 'empty') throw Error('保存する護石のスキルを設定してください。');
+  if (verdict.status === 'invalid') throw Error('護石のスキルまたはスロット構成を確認してください。');
+  for (const skill of candidate.skills.filter(skill => String(skill?.name || '').trim())) {
+    const matches = (DB.skills || []).filter(record => record.name === String(skill.name).trim());
+    if (matches.length !== 1 || !['weapon','armor'].includes(matches[0].kind) ||
+        !(matches[0].ranks || []).some(rank => Number(rank.level) === Number(skill.level))) {
+      throw Error('護石のスキルを現在のDBで確認できません。');
+    }
+  }
+
+  const activeSlots = new Map(charmSlotEntries(candidate).map(slot => [slot.key, slot]));
+  if ([...activeSlots.keys()].some(key => !FAVORITE_CHARM_SLOTS.includes(key))) {
+    throw Error('護石スロットの位置が不正です。');
+  }
+  if (!decorations || typeof decorations !== 'object' || Array.isArray(decorations) ||
+      Object.keys(decorations).length !== FAVORITE_CHARM_SLOTS.length ||
+      !FAVORITE_CHARM_SLOTS.every(key => Object.hasOwn(decorations, key))) {
+    throw Error('保存した護石の装飾品データが不正です。');
+  }
+
+  const fitted = {};
+  for (const key of FAVORITE_CHARM_SLOTS) {
+    const id = decorations[key];
+    if (id === null) continue;
+    if (typeof id !== 'string' || !id.trim()) {
+      throw Error(`護石の装飾品IDが不正です（${key}）。`);
+    }
+    const matches = (DB.decorations || []).filter(deco => String(deco.id) === id);
+    if (matches.length !== 1) {
+      throw Error('保存した護石の装飾品が現在のDBに見つかりません。');
+    }
+    const slot = activeSlots.get(key);
+    if (!slot || !decorationCompatibleWithSlot(matches[0], slot.kind) ||
+        !validDecorationSlotFit(matches[0], slot.level)) {
+      throw Error('保存した護石の装飾品がスロットに適合しません。');
+    }
+    fitted[key] = id;
+  }
+
+  return {
+    charm: {
+      skills: candidate.skills.filter(skill => String(skill?.name || '').trim()).map(skill => ({
+        name: String(skill.name).trim(),
+        level: Number(skill.level),
+        type: (DB.skills || []).find(record => record.name === String(skill.name).trim()).kind
+      })),
+      slots: candidate.slots.slice(),
+      weaponSlots: candidate.weaponSlots.slice(),
+      weaponSlot: candidate.weaponSlots.length > 0
+    },
+    fitted
+  };
+}
+
+function initFavoriteCharms() {
+  const panel = $('favoriteCharms');
+  if (!panel || panel.dataset.ready) return;
+  panel.dataset.ready = '1';
+  const select = $('favoriteCharmSelect');
+  const input = $('favoriteCharmName');
+  const status = $('favoriteCharmStatus');
+
+  function read() {
+    const raw = localStorage.getItem(FAVORITE_CHARMS_KEY);
+    const rows = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(rows) ||
+        rows.some(row => !row || typeof row.name !== 'string' || !row.name.trim()) ||
+        new Set(rows.map(row => row.name)).size !== rows.length) {
+      throw Error('保存した護石一覧の形式が不正です。');
+    }
+    return rows;
+  }
+
+  function write(rows) {
+    if (!storageSet(FAVORITE_CHARMS_KEY, JSON.stringify(rows))) {
+      throw Error('ブラウザに護石を保存できませんでした。');
+    }
+  }
+
+  function refresh(rows, selected = '') {
+    select.replaceChildren(new Option('選択してください', ''));
+    for (const row of rows) select.add(new Option(row.name, row.name));
+    select.value = selected;
+  }
+
+  function nameFromInput(rows, current = null) {
+    const name = input.value.trim();
+    if (!name || name.length > 80) throw Error('保存名は1〜80文字で入力してください。');
+    if (rows.some(row => row.name === name && row.name !== current)) {
+      throw Error('同じ保存名の護石があります。');
+    }
+    return name;
+  }
+
+  function selectedRow(rows) {
+    const row = rows.find(record => record.name === select.value);
+    if (!row) throw Error('保存した護石を選択してください。');
+    return row;
+  }
+
+  function run(action) {
+    try {
+      status.textContent = action();
+    } catch (error) {
+      status.textContent = error.message || '護石の処理に失敗しました。';
+    }
+  }
+
+  select.addEventListener('change', () => { input.value = select.value; });
+
+  $('favoriteCharmSave').addEventListener('click', () => run(() => {
+    const rows = read();
+    const name = nameFromInput(rows);
+    const charm = build.charmCustom;
+    const occupied = new Set(charmSlotEntries(charm).map(slot => slot.key));
+    const decorations = Object.fromEntries(FAVORITE_CHARM_SLOTS.map(key => {
+      const id = occupied.has(key) ? build.decos?.[key] : null;
+      return [key, id == null || id === '' ? null : String(id)];
+    }));
+    const {charm: validated} = validateFavoriteCharm(charm, decorations);
+    const next = [...rows, {name, charm: validated, decorations}];
+    write(next);
+    refresh(next, name);
+    input.value = name;
+    return '護石を保存しました。';
+  }));
+
+  $('favoriteCharmLoad').addEventListener('click', () => run(() => {
+    const row = selectedRow(read());
+    const {charm, fitted} = validateFavoriteCharm(row.charm, row.decorations);
+    const nextDecos = {...build.decos};
+    for (const key of FAVORITE_CHARM_SLOTS) delete nextDecos[key];
+    Object.assign(nextDecos, fitted);
+
+    build.charmCustom = charm;
+    build.decos = nextDecos;
+    renderCharmEditor();
+    calcBuild();
+    return '護石を呼び出しました。';
+  }));
+
+  $('favoriteCharmRename').addEventListener('click', () => run(() => {
+    const rows = read();
+    const row = selectedRow(rows);
+    const name = nameFromInput(rows, row.name);
+    const next = rows.map(record => record === row ? {...record, name} : record);
+    write(next);
+    refresh(next, name);
+    input.value = name;
+    return '保存名を変更しました。';
+  }));
+
+  run(() => {
+    refresh(read());
+    return '';
+  });
+}
+initFavoriteCharms();
+
 // Portable user records only; never imports official DB or canonical adoption decisions.
 const SIMULATOR_BACKUP_FORMAT='MHWildsSimulatorBackup';
 let preparedSimulatorBackup=null;
