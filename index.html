@@ -1390,6 +1390,7 @@ function validateCurrentCharm(candidate=build.charmCustom){
   const c=candidate||{};
   const skills=(c.skills||[]).filter(x=>String(x?.name||'').trim());
   const pattern=charmSlotPattern(c);
+  if(selectedFixedCharm(c))return {status:'possible',label:'既存の護石',detail:'装備DBに登録された固定スキルです。'};
   if(!skills.length)return {status:'empty',label:'未設定',detail:'護石スキルを設定すると、生成可能性を判定します。'};
   const invalid=detail=>({status:'invalid',label:'条件不一致',detail});
   const unconfirmed=detail=>({status:'unconfirmed',label:'未確認',detail});
@@ -2718,23 +2719,51 @@ function charmSkillChoiceList(pos,skills,all,slotPattern){
 
 function charmPossibleSlotValues(skills){const rules=charmPrefixRules(skills);const out=new Set();for(const r of rules)r.slotPatterns.forEach(x=>out.add(x));return [...out];}
 function charmSlotLabel(key){return key||'なし';}
+function fixedCharmRank(key){
+  if(typeof key!=='string'||!key)return null;
+  const [cid,rid,...rest]=key.split('|');
+  if(!cid||!rid||rest.length)return null;
+  const charm=(DB.charms||[]).find(c=>String(c.id)===cid);
+  return charm?.ranks?.find(r=>String(r.id)===rid&&Array.isArray(r.skills)&&r.skills.length>0)||null;
+}
+function fixedCharmGrants(rank){
+  return (rank?.skills||[]).slice(0,3).map(x=>({name:canonicalCharmName(x.skill?.name||x.name||''),level:Number(x.level),type:(DB.skills||[]).find(s=>String(s.id)===String(x.skill?.id))?.kind==='weapon'?'weapon':'armor'}));
+}
+function selectedFixedCharm(candidate){
+  const rank=fixedCharmRank(candidate?.presetKey);
+  if(!rank||charmSlotPattern(candidate)!=='なし')return null;
+  const actual=(candidate.skills||[]).filter(x=>x.name).map(x=>[x.name,Number(x.level)]);
+  const expected=fixedCharmGrants(rank).map(x=>[x.name,x.level]);
+  return JSON.stringify(actual)===JSON.stringify(expected)?rank:null;
+}
 function renderCharmEditor(){
   const armorOpts=sortedSkillChoices((DB.skills||[]).filter(s=>s.kind==='armor')).map(s=>({name:s.name,max:skillMax(s)}));
   const weaponOpts=sortedSkillChoices((DB.skills||[]).filter(s=>s.kind==='weapon')).map(s=>({name:s.name,max:skillMax(s)}));
   const all=[...armorOpts.map(x=>({...x,type:'armor'})),...weaponOpts.map(x=>({...x,type:'weapon'}))].sort((a,b)=>b.max-a.max||jpSort(a.name,b.name)); normalizeCharm();
   // Spec S30-S33: render is a projection. Never erase user state during rendering.
   const skills=build.charmCustom.skills.map(x=>({...x}));
+  const fixed=selectedFixedCharm(build.charmCustom);
   const possibleSlots=charmPossibleSlotValues(skills);
   let current=charmSlotPattern(build.charmCustom);
   if(current==='不正なスロット構成'||current==='不正な武器スロット')current='';
   const slotOptions=['防1','防1-防1','防2','防2-防1','防3','武1','武1-防1','武1-防1-防1'].filter(x=>possibleSlots.includes(x));
   let h='<label>既存の護石</label><select id="charmPreset"><option value="">自由設定</option></select><div id="charmSkills">';
-  for(let i=0;i<3;i++){const choices=charmSkillChoiceList(i,skills,all),v=skills[i]||{name:'',level:1,type:'armor'},opts=choices.map(x=>`<option value="${esc(x.name)}" data-type="${x.type}" ${x.name===v.name?'selected':''}>${esc(x.name)}</option>`).join(''),selectedChoice=choices.find(x=>x.name===v.name),levels=(selectedChoice?.levels||[]).map(l=>`<option value="${l}" ${l===Number(v.level)?'selected':''}>Lv${l}</option>`).join('');h+=`<div class="charm-skill-editor"><label>護石スキル${i+1}</label><select class="chSkill" data-i="${i}"><option value="">なし</option>${opts}</select><select class="chLv" data-i="${i}" aria-label="護石スキル${i+1} レベル" ${selectedChoice?'':'disabled'}>${levels}</select></div>`;}
-  h+='</div><div class="equip-inline"><div class="equip-title">護石スロット</div><label>スロット構成</label><select id="charmSlotPattern"><option value="">なし</option>'+slotOptions.map(x=>`<option value="${x}" ${current===x?'selected':''}>${x}</option>`).join('')+'</select><div class="muted small" style="margin-top:5px">候補： '+(slotOptions.join(' / ')||'なし')+'</div><div id="charmDecos"></div></div>';$('charmEditor').innerHTML=h;
-  const charms=DB.charms||[],preset=$('charmPreset');preset.innerHTML='<option value="">自由設定</option>'+charms.flatMap(c=>(c.ranks||[]).map(r=>({id:c.id+'|'+r.id,name:r.name}))).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  for(let i=0;i<3;i++){const v=skills[i]||{name:'',level:1,type:'armor'},choices=fixed?(v.name?[{...v,levels:[Number(v.level)]}]:[]):charmSkillChoiceList(i,skills,all),opts=choices.map(x=>`<option value="${esc(x.name)}" data-type="${x.type}" ${x.name===v.name?'selected':''}>${esc(x.name)}</option>`).join(''),selectedChoice=choices.find(x=>x.name===v.name),levels=(selectedChoice?.levels||[]).map(l=>`<option value="${l}" ${l===Number(v.level)?'selected':''}>Lv${l}</option>`).join('');h+=`<div class="charm-skill-editor"><label>護石スキル${i+1}</label><select class="chSkill" data-i="${i}" ${fixed?'disabled':''}><option value="">なし</option>${opts}</select><select class="chLv" data-i="${i}" aria-label="護石スキル${i+1} レベル" ${selectedChoice&&!fixed?'':'disabled'}>${levels}</select></div>`;}
+  h+='</div><div class="equip-inline"><div class="equip-title">護石スロット</div><label>スロット構成</label><select id="charmSlotPattern" '+(fixed?'disabled':'')+'><option value="">なし</option>'+slotOptions.map(x=>`<option value="${x}" ${current===x?'selected':''}>${x}</option>`).join('')+'</select><div class="muted small" style="margin-top:5px">候補： '+(slotOptions.join(' / ')||'なし')+'</div><div id="charmDecos"></div></div>';$('charmEditor').innerHTML=h;
+  const charms=DB.charms||[],preset=$('charmPreset');
+  preset.innerHTML='<option value="">自由設定</option>'+charms.flatMap(c=>(c.ranks||[]).map(r=>({id:c.id+'|'+r.id,name:r.name,fixed:!!r.skills?.length}))).map(r=>`<option value="${r.id}" ${r.fixed?'':'disabled'}>${esc(r.name)}${r.fixed?'':'（スキルは自由設定）'}</option>`).join('');
+  preset.value=fixed?build.charmCustom.presetKey:'';
   for(let i=0;i<3;i++){const se=document.querySelector(`.chSkill[data-i="${i}"]`),le=document.querySelector(`.chLv[data-i="${i}"]`);se.onchange=()=>{const previousSkills=build.charmCustom.skills.map(s=>({...s}));const v=build.charmCustom.skills[i];v.name=se.value;v.type=se.selectedOptions[0]?.dataset?.type||'armor';const current=charmSlotPattern(build.charmCustom);const choices=charmSkillChoiceList(i,previousSkills,all,current==='なし'?'':current);v.level=choices.find(x=>x.name===v.name)?.levels[0]??charmSkillChoiceList(i,previousSkills,all).find(x=>x.name===v.name)?.levels[0]??1;for(let j=i+1;j<3;j++)build.charmCustom.skills[j]={name:'',level:1,type:'armor'};ocrRetainCharmLayoutAfterSkills(previousSkills);renderCharmEditor();calcBuild()};le.onchange=()=>{const previousSkills=build.charmCustom.skills.map(s=>({...s}));build.charmCustom.skills[i].level=+le.value||1;for(let j=i+1;j<3;j++)build.charmCustom.skills[j]={name:'',level:1,type:'armor'};ocrRetainCharmLayoutAfterSkills(previousSkills);renderCharmEditor();calcBuild()};}
   const ps=$('charmSlotPattern');if(ps)ps.onchange=()=>{const p=ps.value;build.charmCustom.slots=[0,0,0];build.charmCustom.weaponSlots=[];build.charmCustom.weaponSlot=false;if(p==='防1')build.charmCustom.slots=[1,0];if(p==='防2')build.charmCustom.slots=[2,0];if(p==='防3')build.charmCustom.slots=[3,0];if(p==='防1-防1')build.charmCustom.slots=[1,1,0];if(p==='防2-防1')build.charmCustom.slots=[2,1,0];if(p==='武1')build.charmCustom.weaponSlots=[1];if(p==='武1-防1'){build.charmCustom.weaponSlots=[1];build.charmCustom.slots=[1,0];}if(p==='武1-防1-防1'){build.charmCustom.weaponSlots=[1];build.charmCustom.slots=[1,1];}build.charmCustom.weaponSlot=build.charmCustom.weaponSlots.length>0;renderCharmEditor();calcBuild()};
-  preset.onchange=()=>{if(!preset.value)return;const [cid,rid]=preset.value.split('|'),c=charms.find(x=>String(x.id)===cid),r=c?.ranks?.find(x=>String(x.id)===rid);if(r?.skills){build.charmCustom.skills=[...r.skills].slice(0,3).map(x=>({name:x.skill?.name||x.name||'',level:x.level||1,type:x.skill?.kind==='weapon'?'weapon':'armor'}));while(build.charmCustom.skills.length<3)build.charmCustom.skills.push({name:'',level:1,type:'armor'});normalizeCharm();renderCharmEditor();calcBuild()}};renderCharmDecos();renderCharmLegality();
+  preset.onchange=()=>{
+    const key=preset.value, rank=fixedCharmRank(key);
+    if(key&&!rank){preset.value=fixed?build.charmCustom.presetKey:'';return;}
+    if(!key&&!fixed)return;
+    build.charmCustom={skills:fixedCharmGrants(rank),slots:[0,0,0],weaponSlots:[],weaponSlot:false,...(rank?{presetKey:key}:{})};
+    // Changing the charm never transfers decorations to the new charm.
+    for(const key of Object.keys(build.decos||{}))if(/^(?:cw|c)[0-9]+$/.test(key))delete build.decos[key];
+    renderCharmEditor();calcBuild();
+  };renderCharmDecos();renderCharmLegality();
 }
 const VARIANT_TARGET_UNAVAILABLE_HINT='この個体の部位肉質は火力計算に未対応です。通常個体またはトレーニングルームを選んでください。';
 function variantTargetNotAdopted(id){return String(id)!=='20:king'&&/^[1-9][0-9]*:(?:v[1-9][0-9]*|king)$/.test(String(id||''));}
@@ -5761,7 +5790,7 @@ const DIRECT_CANONICAL_COMBO_CATALOG=techniqueDbDeepFreeze({
   'sword-and-shield':['SNS_SIDE_SLASH','SNS_RETURN_SLASH'],
   'bow':['BOW_SHOT_3','BOW_POWER_SHOT_3','BOW_POWER_VOLLEY_3','BOW_THOUSAND_DRAGONS','BOW_ARC_1_IMPACT_ONLY',measuredComboRoutes.bow.id],
   'heavy-bowgun':['HBG_IGNITION_GRENADE','HBG_IGNITION_COUNTER','HBG_STICKY_AMMO_1','HBG_IGNITION_MACHINE','HBG_ELEMENT_FIRST_HIT_REFERENCE','HBG_NORMAL_AMMO_1','HBG_NORMAL_AMMO_2','HBG_NORMAL_AMMO_3','HBG_WYVERN_AMMO'],
-  'light-bowgun':['LBG_ELEMENT_FIRST_HIT_REFERENCE','LBG_NORMAL_AMMO_1','LBG_NORMAL_AMMO_2','LBG_NORMAL_RAPID_1','LBG_NORMAL_RAPID_3'],
+  'light-bowgun':['LBG_ELEMENT_FIRST_HIT_REFERENCE','LBG_NORMAL_AMMO_1','LBG_NORMAL_AMMO_2','LBG_NORMAL_RAPID_1','LBG_NORMAL_RAPID_3','LBG_PIERCE_AMMO_1','LBG_PIERCE_AMMO_2'],
   'switch-axe':[measuredComboRoutes['switch-axe'].id,'SA_ELEMENT_DISCHARGE_FIRST_CONTACT',...saAxeSlashIds,'SA_SWORD_VERTICAL','SA_SWORD_RIGHT_RISING','SA_SWORD_MORPH_DOUBLE','SA_AXE_MORPH_SLASH'],
   'dual-blades':['DB_DEMON_DANCE_I','DB_DEMON_DANCE_II','DB_DEMON_DANCE_III'],
   'hammer':['HAM_CHARGED_UPPERCUT','HAM_VERTICAL_I','HAM_VERTICAL_II','HAM_CHARGED_SWING','HAM_CHARGED_RETURN_SWING',...hammerSpinEndings,'HAM_MIGHTY_CHARGE_UPPERCUT'],
@@ -6367,6 +6396,8 @@ const COMBO_PICKER_NAMES=Object.freeze({
  GS_TRUE_CHARGED_SLASH_3_STRONG:'真・溜め斬りⅢ（強撃）',
  HBG_ELEMENT_FIRST_HIT_REFERENCE:'属性弾（初段）',
  LBG_ELEMENT_FIRST_HIT_REFERENCE:'属性弾・非速射（初段）',
+ LBG_PIERCE_AMMO_1:'貫通弾Lv1・通常射撃（火竜砲Ⅰ）',
+ LBG_PIERCE_AMMO_2:'貫通弾Lv2・通常射撃（火竜砲Ⅰ・強化火薬）',
  LBG_NORMAL_RAPID_1:'Lv1通常弾速射',
  LBG_NORMAL_RAPID_3:'Lv3通常弾速射（強化火薬）'
 });
@@ -6384,6 +6415,7 @@ function comboMoveLabel(move){
   if(move.canonicalTechniqueId==='LAN_COUNTER_DOUBLE_THRUST')return esc(move.name)+'（溜め3・当て身成功の明示条件／共通HP計算のみ）';
   if(move.referenceAction)return esc(move.name)+'（技DB・砲撃条件を参照／ダメージ限定）';
   if(move.calculationBlocked)return esc(move.name)+'（計算保留）';
+  if(/^LBG_PIERCE_AMMO_[12]$/.test(move.canonicalTechniqueId||'')&&move.id.startsWith('canonical:'))return esc(move.name)+'（近距離・訓練正面の参考値）';
   if(move.handler==='RangedReferenceHandler')return esc(move.name)+'（技データ参照・時間未確認）';
   return esc(move.name)+'（'+(move.handler==='ChargeBladeHandler'?'本体MV ':'MV ')+move.motionValue+' / '+(move.time>0?move.time.toFixed(2)+'s':'時間未確認')+'）';
 }
@@ -6576,7 +6608,7 @@ function singleIgnitionRowShape(row){
   (row.canonicalTechniqueId===undefined||row.canonicalTechniqueId===row.techniqueId.replace(/^canonical:/,''));
 }
 const isIgnitionRow=id=>id===ignitionRow||id===counterRow||id===grenadeRow;
-const preserveExactSingleRepetition=id=>arcPickerRow(id)||measuredPickerRow(id)||id==='gl_wyvern'||isPierceRow(id)||id===stickyRow||isIgnitionRow(id)||id===igDescendingRow||igBasicOpeningIds.includes(id)||glAdvancingRow(id)||exactUppercutRow(id)||isSaDischargeFirst(id)||dbFlurryRow(id)||cbSinglePrefixRow(id)||helmPickerIds.includes(id)||isUnchargedCounter(id)||isLanceReturn(id)||isLanceSingleDash(id)||typedBodyRow(id)||basicSlashPickerId(id)||trueChargePickerId(id)||id===lsSpinPickerId||hammerGroundPickerId(id)||isHornContactId(id)||isLanceHighThrust(id)||bowLowerChargeId(id)||gsOffsetThreeId(id)||snsGroundShieldId(id)||CB_WEAK_SLASH_IDS.includes(id)||LS_FORESIGHT_BODY_PICKER_IDS.includes(id)||gsLowerChargeId(id);
+const preserveExactSingleRepetition=id=>/^canonical:LBG_PIERCE_AMMO_[12]$/.test(id)||arcPickerRow(id)||measuredPickerRow(id)||id==='gl_wyvern'||isPierceRow(id)||id===stickyRow||isIgnitionRow(id)||id===igDescendingRow||igBasicOpeningIds.includes(id)||glAdvancingRow(id)||exactUppercutRow(id)||isSaDischargeFirst(id)||dbFlurryRow(id)||cbSinglePrefixRow(id)||helmPickerIds.includes(id)||isUnchargedCounter(id)||isLanceReturn(id)||isLanceSingleDash(id)||typedBodyRow(id)||basicSlashPickerId(id)||trueChargePickerId(id)||id===lsSpinPickerId||hammerGroundPickerId(id)||isHornContactId(id)||isLanceHighThrust(id)||bowLowerChargeId(id)||gsOffsetThreeId(id)||snsGroundShieldId(id)||CB_WEAK_SLASH_IDS.includes(id)||LS_FORESIGHT_BODY_PICKER_IDS.includes(id)||gsLowerChargeId(id);
 function comboStoredMove(techniqueId,greatSwordDrawIntent,greatSwordDrawOpening,rawSingleCount,rawSingleRepeat){
  const exact=techniqueId==='gs_draw';
  return {techniqueId,...(exact&&greatSwordDrawIntent===GS_DRAW_PICKER_INTENT?{greatSwordDrawIntent}: {}),
@@ -6961,7 +6993,7 @@ function evaluateP0DamageRoute(rows,{currentCustom=false,evaluationConditions=nu
       if(rows.some(r=>r.count!=null&&r.count!==1))throw Error('REAL_SLICE:ROW_REPEAT_NOT_ADOPTED');
       // GL reference IDs carry NORMAL/CHARGED/FULL_BURST execution semantics.
       // Their shared canonical record is a coefficient source, not the action ID.
-      const moves=rows.map(r=>{const move=comboMove(r.techniqueId);if(move?.measuredReference)return r;return {...r,techniqueId:move?.handler==='GunlanceShellReferenceHandler'&&move.referenceAction?move.id:move?.canonicalTechniqueId||r.techniqueId};});
+      const moves=rows.map(r=>{const move=comboMove(r.techniqueId);if(move?.measuredReference||/^canonical:LBG_PIERCE_AMMO_[12]$/.test(r.techniqueId))return r;return {...r,techniqueId:move?.handler==='GunlanceShellReferenceHandler'&&move.referenceAction?move.id:move?.canonicalTechniqueId||r.techniqueId};});
       const resolvedConditions={...(evaluationConditions||currentExplicitBodyConditions(comboKind(),rows)),...(currentCustom?{currentCustomBowMixed:true}:{})};
       if(currentCustom&&comboKind()==='hunting-horn'&&isSingleHornContact(rows))resolvedConditions.hhSingleContact=true;
       if(!currentCustom&&!savedReplay){
@@ -7701,6 +7733,7 @@ function validateFavoriteCharm(candidate, decorations) {
         level: Number(skill.level),
         type: (DB.skills || []).find(record => record.name === String(skill.name).trim()).kind
       })),
+      ...(selectedFixedCharm(candidate)?{presetKey:candidate.presetKey}:{}),
       slots: candidate.slots.slice(),
       weaponSlots: candidate.weaponSlots.slice(),
       weaponSlot: candidate.weaponSlots.length > 0
@@ -9384,6 +9417,12 @@ skillRules:{...TECHNIQUE_DB_R117_BOW_STATE.specialSourceValues.skillRules,forceS
         'https://kuroyonhon.com/mhwilds/memo/15.php','https://gigankuzu.com/tokusyudanwilds/','https://monsterhunterwiki.org/wiki/Hope_Cannon_I_(MHWilds)']};
   }
   if(kind==='light-bowgun'){
+    const source='https://kuroyonhon.com/mhwilds/memo/14.php';
+    for(const [level,mv,rates] of [[1,11,[1,1,.9,.8,.7]],[2,12,[1,1,.9,.8,.7,.7,.7]]]){
+      const id='LBG_PIERCE_AMMO_'+level;
+      entries[id]={...entries[id],measuredNormalPierce:{scope:'RATH_I_FRONT_NEAR_SINGLE_NORMAL',mv,rates,distanceModifier:.6,
+        physicalModifier:.8,source,verificationStatus:'PROVISIONAL_NORMAL_CONTACTS_MATCH_CAPTURE',gameVersion:'1.042.00.02'}};
+    }
     const previous=entries.LBG_PIERCE_AMMO_2;
     entries.LBG_PIERCE_AMMO_2={...previous,sevenContactReference:{rates:[1,1,.9,.8,.7,.7,.7],physicalModifier:.8,
       source:'https://kuroyonhon.com/mhwilds/memo/14.php',contactSource:'https://bozumemo.jp/monster-hunter-wilds/mhws-bullet-lv/#toc3',liveGameVerification:'PENDING'}};
@@ -12190,6 +12229,9 @@ function consumerEvaluationPlan(kind,moves,conditions={},target=null,{swordVerti
    }
   }
   const profile=consumerStandardProfile(kind,resolvedConditions);
+  delete resolvedConditions.measuredNormalPierce;
+  if(kind==='light-bowgun'&&explicit&&moves.length===1&&/^canonical:LBG_PIERCE_AMMO_[12]$/.test(moves[0]?.techniqueId)&&
+     [moves[0].count,moves[0].repeat].every(x=>x==null||x===1))resolvedConditions.measuredNormalPierce=true;
   const heavyPierce=kind==='heavy-bowgun'&&moves?.[0]?.techniqueId===heavyPierceRow;
   const pierceSeven=(heavyPierce||(kind==='light-bowgun'&&moves?.[0]?.techniqueId===pierceRow))&&moves?.length===1&&exactPierceRow(moves[0])&&
     !Object.values(build.decos||{}).some(Boolean)&&Object.entries(calcState.total||{}).every(([name,level])=>!level||(heavyPierce?name==='ガード強化'&&level===2:name==='フォースショット'&&level===1));
@@ -12387,7 +12429,7 @@ function evaluateConsumerCombat({kind,moves=[],conditions={},target,plan=consume
     ...(plan.selection==='STANDARD'&&resolvedConditions.standardBowgunSequence?(kind==='light-bowgun'?(resolvedConditions.standardBowgunSequence.shotMode==='RAPID'?(resolvedConditions.standardBowgunSequence.ammoType&&resolvedConditions.standardBowgunSequence.ammoType!=='NORMAL'?{}:{rapidAmmoSequence:'LBG_FIVE_ROUNDS_25_HITS'}):{normalAmmoSequence:'LBG_NORMAL_FIVE_SHOT_NO_RELOAD'}):{normalAmmoSequence:'NORMAL_TEN_SHOT_NO_RELOAD'}):{}),
     retrievedAt:dataState?.weapons?.updatedAt||'UNKNOWN'};
     const original=adapter.evaluateCurrent(input);
-    const noOmissionRetry=Object.values(measuredComboRoutes).some(route=>plan.techniqueIds.includes(route.id))||plan.techniqueIds.some(id=>['BOW_THOUSAND_DRAGONS','GS_DRAW_VERTICAL_SLASH','GS_OFFSET_RISING_SLASH_3','LS_THRUST','LS_RISING_SLASH','HH_SLAM','CB_SWORD_ROUND_SLASH','IG_TORNADO_SLASH','DB_DOUBLE_SLASH','SNS_SHIELD_ATTACK','IG_ENHANCED_RISING_COMBO','CB_SWORD_WEAK_SLASH','LS_FORESIGHT_SLASH','LS_FORESIGHT_SPIN_SLASH'].includes(id));
+    const noOmissionRetry=resolvedConditions.measuredNormalPierce===true||Object.values(measuredComboRoutes).some(route=>plan.techniqueIds.includes(route.id))||plan.techniqueIds.some(id=>['BOW_THOUSAND_DRAGONS','GS_DRAW_VERTICAL_SLASH','GS_OFFSET_RISING_SLASH_3','LS_THRUST','LS_RISING_SLASH','HH_SLAM','CB_SWORD_ROUND_SLASH','IG_TORNADO_SLASH','DB_DOUBLE_SLASH','SNS_SHIELD_ATTACK','IG_ENHANCED_RISING_COMBO','CB_SWORD_WEAK_SLASH','LS_FORESIGHT_SLASH','LS_FORESIGHT_SPIN_SLASH'].includes(id));
     const lanceConversionGate=kind==='lance'&&plan.techniqueIds.length===1&&plan.techniqueIds[0]==='LAN_COUNTER_DOUBLE_THRUST'&&
       input.skills.some(([name])=>name==='属性変換')&&input.conditions.attributeConversionState?.maximum===true&&
       input.conditions.attributeConversionState?.normal===false&&evaluationStats.elementType==='dragon';
@@ -12614,6 +12656,9 @@ function compareSnapshot(name,snapshot,cond,expectedSnapshot=null,comparisonTarg
   return {name,kind,power,referenceCombo,saedReference,oneHitPipeline,...elementFirstContactSelection(kind,savedMoves),attack:Number(st.attack)||0,attackTrue:Number(st.attackTrue)||0,affinity:Number(st.affinity)||0,maxAffinity:Number(st.maxAffinity)||0,element:st.element,elementType:String(st.elementType||''),elementKnown:st.elementKnown,typeKnown:st.typeKnown,elementStatus:st.elementStatus,elementReason:st.elementReason,damage:dmg,dps,dpsStatus,damageReason,dpsReason,comboVerification,referenceDps:comboVerification?.referenceDps??null,referenceDpsStatus:comboVerification?.referenceDpsStatus??'NOT_CALCULATED'};
 }
 function comparisonReasonText(reason){
+  if(reason==='LBG_PIERCE_MEASURED:SKILL_SCOPE_UNVERIFIED')return 'この貫通弾では、超会心・挑戦者以外のスキルを含む組み合わせは未検証です。';
+  if(reason==='LBG_PIERCE_MEASURED:FRONT_NEAR_FULL_SINGLE_SCOPE_REQUIRED')
+    return 'この貫通弾は、火竜砲Ⅰでトレーニングルーム正面・近距離・満装填の最初の通常射撃1回を参考計算します。パーツと開始条件を確認してください。';
   if(/MEASURED_COMBO_SCOPE_REQUIRED|MEASUREMENT_SCOPE_REQUIRED|BOW_ARC:FULL_TRIAL_SCOPE_REQUIRED/.test(reason))return '参考計算の条件外です。対象装備・訓練場の部位・開始設定を確認し、技を1行だけ指定してください。';
   const diagnosis=legacyMoveDiagnostic(reason);
   if(diagnosis)return diagnosis;
@@ -14213,7 +14258,7 @@ function templateApply(t){
   return {unresolved,weapon,template:t};
 
 }
-function renderBuildTemplateUI(){const ks=$('buildTemplateWeaponKind'),sel=$('buildTemplateSelect');if(!ks||!sel)return;ks.innerHTML='<option value="">武器種を選択</option>'+BUILD_TEMPLATE_DB.templates.map(t=>`<option value="${esc(t.weapon_type_id)}">${esc(t.weapon_type)}</option>`).join('');const fill=()=>{const t=BUILD_TEMPLATE_DB.templates.find(x=>x.weapon_type_id===ks.value);sel.innerHTML=t?'<option value="">テンプレートを選択</option>'+t.builds.map(b=>`<option value="${esc(b.id)}">${esc(b.build_name)}</option>`).join(''):'<option value="">武器種を選択してください</option>';sel.disabled=!t;updateBuildTemplateInfo();};ks.onchange=fill;sel.onchange=updateBuildTemplateInfo;function updateBuildTemplateInfo(){const t=BUILD_TEMPLATE_DB.templates.find(x=>x.weapon_type_id===ks.value),b=t?.builds.find(x=>x.id===sel.value),box=$('buildTemplateInfo'),btn=$('loadBuildTemplate');if(!b){box.textContent='テンプレートを選択してください。';btn.disabled=true;return;}const skills=Object.entries(b.skills||{}).map(([n,l])=>`${esc(n)} Lv${esc(l)}`).join(' / ');box.innerHTML=`<b>${esc(b.build_name)}</b>${b.description?`<br><span class="small">${esc(b.description)}</span>`:''}${b.setupNote?`<br><span class="small">${esc(b.setupNote)}</span>`:''}${skills?`<br><span class="small">主要スキル：${skills}</span>`:''}`;btn.disabled=false;}$('loadBuildTemplate').onclick=()=>{const t=BUILD_TEMPLATE_DB.templates.find(x=>x.weapon_type_id===ks.value),b=t?.builds.find(x=>x.id===sel.value);if(!b)return;if(!confirm(`「${b.build_name}」を現在の装備セットへ読み込みます。現在の装備・装飾品は置き換わります。よろしいですか？`))return;const r=templateApply({...b,weapon_type_id:t.weapon_type_id});const st=$('buildTemplateStatus');st.classList.remove('hidden');st.innerHTML=r.unresolved.length?`<b>テンプレートを読み込みました。</b><br>MHDBで照合できなかった項目：${r.unresolved.map(esc).join(' / ')}<br><span class="muted small">未照合項目は推測で補完していません。</span>`:`<b>テンプレートを読み込みました。</b><br>全装備をMHDBへ照合してBuild Stateへ反映しました。`;renderBuildTemplateUI();};$('clearBuildTemplate').onclick=()=>{ks.value='';ks.onchange();$('buildTemplateStatus').classList.add('hidden');};fill();}
+function renderBuildTemplateUI(){const ks=$('buildTemplateWeaponKind'),sel=$('buildTemplateSelect');if(!ks||!sel)return;ks.innerHTML='<option value="">武器種を選択</option>'+BUILD_TEMPLATE_DB.templates.map(t=>`<option value="${esc(t.weapon_type_id)}">${esc(t.weapon_type)}</option>`).join('');const fill=()=>{const t=BUILD_TEMPLATE_DB.templates.find(x=>x.weapon_type_id===ks.value);sel.innerHTML=t?'<option value="">テンプレートを選択</option>'+t.builds.map(b=>`<option value="${esc(b.id)}">${esc(b.build_name)}</option>`).join(''):'<option value="">武器種を選択してください</option>';sel.disabled=!t;updateBuildTemplateInfo();};ks.onchange=fill;sel.onchange=updateBuildTemplateInfo;function updateBuildTemplateInfo(){const t=BUILD_TEMPLATE_DB.templates.find(x=>x.weapon_type_id===ks.value),b=t?.builds.find(x=>x.id===sel.value),box=$('buildTemplateInfo'),btn=$('loadBuildTemplate');if(!b){box.textContent='テンプレートを選択してください。';btn.disabled=true;return;}const skills=Object.entries(b.skills||{}).map(([n,l])=>`${esc(n)} Lv${esc(l)}`).join(' / ');box.innerHTML=`<b>${esc(b.build_name)}</b>${b.description?`<br><span class="small">${esc(b.description)}</span>`:''}${b.setupNote?`<br><span class="small">${esc(b.setupNote)}</span>`:''}${skills?`<br><span class="small">主要スキル：${skills}</span>`:''}`;btn.disabled=false;}$('loadBuildTemplate').onclick=()=>{const t=BUILD_TEMPLATE_DB.templates.find(x=>x.weapon_type_id===ks.value),b=t?.builds.find(x=>x.id===sel.value);if(!b)return;const st=$('buildTemplateStatus');st.classList.remove('hidden');if(!DB.weapons?.length||!DB.armor?.length){st.textContent='装備データを読み込んでから、もう一度お試しください。';return;}if(!confirm(`「${b.build_name}」を現在の装備セットへ読み込みます。現在の装備・装飾品は置き換わります。よろしいですか？`)){st.textContent='読み込みをキャンセルしました。編集中の装備は変更していません。';return;}const r=templateApply({...b,weapon_type_id:t.weapon_type_id});st.innerHTML=r.unresolved.length?`<b>テンプレートを読み込みました。</b><br>MHDBで照合できなかった項目：${r.unresolved.map(esc).join(' / ')}<br><span class="muted small">未照合項目は推測で補完していません。</span>`:`<b>テンプレートを読み込みました。</b><br>全装備をMHDBへ照合してBuild Stateへ反映しました。`;renderBuildTemplateUI();};$('clearBuildTemplate').onclick=()=>{ks.value='';ks.onchange();$('buildTemplateStatus').classList.add('hidden');};fill();}
 // Template canonicalization: production slots are only attack/affinity.
 // Attribute enhancement is automatic and is not stored as a selectable production slot.
 (function normalizeTemplateArtiaProduction(){

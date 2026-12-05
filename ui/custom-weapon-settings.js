@@ -87,6 +87,9 @@
    // Preserve the native row (including rapid capability and original level).
    // Only the observed level changes; capacity is a separate part effect.
    const effectiveLevel=ammoWithEffectiveLevel(a,parts);
+   if(w.id===792&&w.gameId===32&&a.kind==='pierce'&&a.level===1&&a.capacity===5&&
+      ['normal','pierce'].includes(parts.powderAmmo)&&parts.modePart==='rapid'&&parts.lightSpecial==='adhesive'&&base===0&&mode==='NORMAL')
+    return {...a,effectiveLevel,measuredNormalPierce:{powder:parts.powderAmmo,scope:'RATH_I_FRONT_NEAR_SINGLE_NORMAL'}};
    if(a.kind==='normal'&&effectiveLevel!==a.level)return {...a,effectiveLevel,capacity:a.capacity+base+rapid};
    return base+rapid?{...a,capacity:a.capacity+base+rapid}:a;
   })};
@@ -397,13 +400,27 @@
    const parts=equipped(selectedWeapon()),ammo=ammoEntries(weapon,parts,chosenLbg,level);
    if(!ammo.length)return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
    if(chosenLbg==='spread')return {conditions,fields,error:spreadNotice};
-   if(chosenLbg==='pierce'&&ammo.every(a=>a.level!==level))
-    return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、強化火薬による貫通弾の火力計算は未対応です。'};
    const ids=(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
+   const shotMode=ammoField(kind,'shotMode').value;
+   if(chosenLbg==='pierce'&&shotMode==='RAPID'&&ammo.every(a=>a.level!==level))
+    return {conditions,fields,error:'強化貫通弾は装填できますが、速射の火力計算は未検証です。'};
+   const measured=chosenLbg==='pierce'&&weapon?.id===792&&weapon?.gameId===32&&
+    ['normal','pierce'].includes(parts?.powderAmmo)&&parts?.modePart==='rapid'&&parts?.lightSpecial==='adhesive';
+   if(chosenLbg==='pierce'&&ammo.every(a=>a.level!==level)&&!measured)
+    return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、この条件での強化貫通弾の火力計算は未対応です。'};
    const ballisticRows=ids.map(id=>/^LBG_(NORMAL|PIERCE|SPREAD)_(AMMO|RAPID(?:_NATIVE)?)_([123])$/.exec(id));
    if(ballisticRows.some(row=>row&&(row[1]!==chosenLbg.toUpperCase()||Number(row[3])!==level||
-    (row[2]==='AMMO'?'NORMAL':'RAPID')!==ammoField(kind,'shotMode').value)))
+    (row[2]==='AMMO'?'NORMAL':'RAPID')!==shotMode)))
     return {conditions,fields,error:'選択した弾種・弾レベル・射撃モードと、コンボの技を揃えてください。'};
+   if(measured&&ids.length===1&&ids[0]==='LBG_PIERCE_AMMO_'+level){
+    if(ammoField(kind,'range').value!=='NEAR')return {conditions,fields,error:'この貫通弾の参考計算は、トレーニングルーム正面・近距離に対応しています。'};
+    for(const key of ['range','shotOrdinal','fullMagazine','loadedRounds']){
+     const f=config.find(f=>f.key===key),control=ammoField(kind,key);
+     if(control?.value&&!control.validity.valid)return {conditions,fields,error:f.label+'を入力範囲内で指定してください。'};
+     if(control?.value)entries[key]=f.read(control.value);
+    }
+    Object.assign(entries,{shotMode,ammoType:'PIERCE',ammoLevel:level});
+   }
   }
   // The existing two-trigger reference uses a proven native magazine. On
   // that route the displayed default is full, so the evaluator can derive

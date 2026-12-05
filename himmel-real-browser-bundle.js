@@ -898,7 +898,10 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
   const wyvernFive=weaponType==='gunlance'&&techniqueId==='GL_WYVERN_FIRE_NORMAL_MEDIUM'&&record.referenceKind==='gl-wyvern-five';
   const arc=weaponType==='bow'&&record.referenceKind==='bow-arc-impacts'&&(
     techniqueId==='BOW_ARC_1_IMPACT_ONLY'||(techniqueId==='BOW_ARC_1_FULL_TRIAL'&&record.arcBlastTrial?.base===13&&record.arcBlastTrial?.contacts===2));
-  const reference=arc||wyvernFive||heavyPierce||(weaponType==='light-bowgun'&&techniqueId==='LBG_PIERCE_AMMO_2'&&record.referenceKind==='lbg-pierce-seven')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_GRENADE'&&record.referenceKind==='hbg-grenade')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_COUNTER'&&record.referenceKind==='hbg-counter')||record.referenceKind==='hbg-sticky'||record.referenceKind==='hbg-ignition'||record.referenceKind==='light-bowgun-ballistic'||record.referenceKind==='bow'||record.referenceKind==='light-bowgun'||record.referenceKind==='heavy-bowgun'||record.referenceKind==='heavy-bowgun-element'||record.referenceKind==='light-bowgun-element'||record.referenceKind==='charge-blade-saed'||record.referenceKind==='hunting-horn-sound'||record.referenceKind==='heavy-bowgun-wyvern';
+  const measuredPierce=weaponType==='light-bowgun'&&/^LBG_PIERCE_AMMO_[12]$/.test(techniqueId)&&record.referenceKind==='lbg-pierce-measured'&&
+    record.measuredNormalPierce?.scope==='RATH_I_FRONT_NEAR_SINGLE_NORMAL'&&Array.isArray(record.measuredNormalPierce.rates)&&
+    record.measuredNormalPierce.rates.length===(techniqueId.endsWith('2')?7:5);
+  const reference=arc||wyvernFive||heavyPierce||measuredPierce||(weaponType==='light-bowgun'&&techniqueId==='LBG_PIERCE_AMMO_2'&&record.referenceKind==='lbg-pierce-seven')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_GRENADE'&&record.referenceKind==='hbg-grenade')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_COUNTER'&&record.referenceKind==='hbg-counter')||record.referenceKind==='hbg-sticky'||record.referenceKind==='hbg-ignition'||record.referenceKind==='light-bowgun-ballistic'||record.referenceKind==='bow'||record.referenceKind==='light-bowgun'||record.referenceKind==='heavy-bowgun'||record.referenceKind==='heavy-bowgun-element'||record.referenceKind==='light-bowgun-element'||record.referenceKind==='charge-blade-saed'||record.referenceKind==='hunting-horn-sound'||record.referenceKind==='heavy-bowgun-wyvern';
   if(shelling){
    const resource=record.shellingResource;
    if(resource&&(!(['NORMAL','CHARGED'].includes(record.shellingAction)&&resource.id==='GL_'+record.shellingAction+'_ROUNDS')||!Number.isInteger(resource.amount)||resource.amount<=0||!resource.source))throw Error('REAL_SLICE:GL_RESOURCE_CONTRACT_INVALID');
@@ -921,14 +924,14 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
   const wyvern=weaponType==='heavy-bowgun'&&techniqueId==='HBG_WYVERN_AMMO'&&record.referenceKind==='heavy-bowgun-wyvern'&&record.wyvernRules?.adoptionStatus==='PROVISIONAL'&&record.sourceScope==='OWNER_FIXED_TWO_HIT_PROVISIONAL_MODEL'&&record.evidenceRefs?.includes('KAN23_OWNER_TWO_HIT_FIX_22_CONDITIONS')&&record.hits?.length===2;
   if(record.numericStatus&&record.numericStatus!=='SOURCE_CONFIRMED'&&!kan21&&!wyvern)throw Error('REAL_SLICE:REFERENCE_SOURCE_PENDING');
    const source=record.evidenceRefs?.[0];if(typeof source!=='string'||!source)throw Error('REAL_SLICE:EVIDENCE_REQUIRED');
-   if(record.referenceKind==='hbg-grenade'||record.referenceKind==='lbg-pierce-seven'||heavyPierce||wyvernFive||arc){
-    const events=Array.from({length:arc?record.arcImpactValues.length+(techniqueId==='BOW_ARC_1_FULL_TRIAL'?record.arcBlastTrial.contacts:0):wyvernFive?record.wyvernFiveReference.contacts:heavyPierce||record.referenceKind==='lbg-pierce-seven'?record.sevenContactReference.rates.length:record.specialSourceValues.hitCount},(_,hitIndex)=>({type:'hit',components:[{
+   if(record.referenceKind==='hbg-grenade'||record.referenceKind==='lbg-pierce-seven'||measuredPierce||heavyPierce||wyvernFive||arc){
+    const events=Array.from({length:measuredPierce?record.measuredNormalPierce.rates.length:arc?record.arcImpactValues.length+(techniqueId==='BOW_ARC_1_FULL_TRIAL'?record.arcBlastTrial.contacts:0):wyvernFive?record.wyvernFiveReference.contacts:heavyPierce||record.referenceKind==='lbg-pierce-seven'?record.sevenContactReference.rates.length:record.specialSourceValues.hitCount},(_,hitIndex)=>({type:'hit',components:[{
      id:techniqueId+':reference:'+hitIndex,kind:'reference',unit:'REFERENCE',source,coefficient:1,
-     parameters:{hitIndex,sourceTechniqueId:techniqueId,sourceRecord:record,referenceKind:record.referenceKind,referenceInput:record.referenceInput}
+     parameters:{hitIndex,...(measuredPierce?{effectTargets:['physical'],effectStages:['attack','affinity']}:{}),sourceTechniqueId:techniqueId,sourceRecord:record,referenceKind:record.referenceKind,referenceInput:record.referenceInput}
     }]}));
     if(wyvernFive)events.unshift({type:'consume',contract:'GL_WYVERN_GAUGE',resourcePath:['gunlance','wyvernGauge'],amount:1,source});
     if(heavyPierce)events.unshift({type:'consume',contract:'HBG_PIERCE_ROUND',resourcePath:['heavyBowgun','loadedRounds'],amount:1,source});
-    if(record.referenceKind==='lbg-pierce-seven')events.unshift({type:'consume',contract:'LBG_NORMAL_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:1,source});
+    if(record.referenceKind==='lbg-pierce-seven'||measuredPierce)events.unshift({type:'consume',contract:'LBG_NORMAL_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:1,source});
     return {id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events};
    }
    if(weaponType==='heavy-bowgun'&&techniqueId==='HBG_STICKY_AMMO_1'&&record.referenceKind==='hbg-sticky'){
@@ -1072,7 +1075,10 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
   const wyvernFive=weaponType==='gunlance'&&techniqueId==='GL_WYVERN_FIRE_NORMAL_MEDIUM'&&record.referenceKind==='gl-wyvern-five';
   const arc=weaponType==='bow'&&record.referenceKind==='bow-arc-impacts'&&(
     techniqueId==='BOW_ARC_1_IMPACT_ONLY'||(techniqueId==='BOW_ARC_1_FULL_TRIAL'&&record.arcBlastTrial?.base===13&&record.arcBlastTrial?.contacts===2));
-  const reference=arc||wyvernFive||heavyPierce||(weaponType==='light-bowgun'&&techniqueId==='LBG_PIERCE_AMMO_2'&&record.referenceKind==='lbg-pierce-seven')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_GRENADE'&&record.referenceKind==='hbg-grenade')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_COUNTER'&&record.referenceKind==='hbg-counter')||record.referenceKind==='hbg-sticky'||record.referenceKind==='hbg-ignition'||record.referenceKind==='light-bowgun-ballistic'||record.referenceKind==='bow'||record.referenceKind==='light-bowgun'||record.referenceKind==='heavy-bowgun'||record.referenceKind==='heavy-bowgun-element'||record.referenceKind==='light-bowgun-element'||record.referenceKind==='charge-blade-saed'||record.referenceKind==='hunting-horn-sound'||record.referenceKind==='heavy-bowgun-wyvern';
+  const measuredPierce=weaponType==='light-bowgun'&&/^LBG_PIERCE_AMMO_[12]$/.test(techniqueId)&&record.referenceKind==='lbg-pierce-measured'&&
+    record.measuredNormalPierce?.scope==='RATH_I_FRONT_NEAR_SINGLE_NORMAL'&&Array.isArray(record.measuredNormalPierce.rates)&&
+    record.measuredNormalPierce.rates.length===(techniqueId.endsWith('2')?7:5);
+  const reference=arc||wyvernFive||heavyPierce||measuredPierce||(weaponType==='light-bowgun'&&techniqueId==='LBG_PIERCE_AMMO_2'&&record.referenceKind==='lbg-pierce-seven')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_GRENADE'&&record.referenceKind==='hbg-grenade')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_COUNTER'&&record.referenceKind==='hbg-counter')||record.referenceKind==='hbg-sticky'||record.referenceKind==='hbg-ignition'||record.referenceKind==='light-bowgun-ballistic'||record.referenceKind==='bow'||record.referenceKind==='light-bowgun'||record.referenceKind==='heavy-bowgun'||record.referenceKind==='heavy-bowgun-element'||record.referenceKind==='light-bowgun-element'||record.referenceKind==='charge-blade-saed'||record.referenceKind==='hunting-horn-sound'||record.referenceKind==='heavy-bowgun-wyvern';
   if(shelling){
    const resource=record.shellingResource;
    if(resource&&(!(['NORMAL','CHARGED'].includes(record.shellingAction)&&resource.id==='GL_'+record.shellingAction+'_ROUNDS')||!Number.isInteger(resource.amount)||resource.amount<=0||!resource.source))throw Error('REAL_SLICE:GL_RESOURCE_CONTRACT_INVALID');
@@ -1095,14 +1101,14 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
   const wyvern=weaponType==='heavy-bowgun'&&techniqueId==='HBG_WYVERN_AMMO'&&record.referenceKind==='heavy-bowgun-wyvern'&&record.wyvernRules?.adoptionStatus==='PROVISIONAL'&&record.sourceScope==='OWNER_FIXED_TWO_HIT_PROVISIONAL_MODEL'&&record.evidenceRefs?.includes('KAN23_OWNER_TWO_HIT_FIX_22_CONDITIONS')&&record.hits?.length===2;
   if(record.numericStatus&&record.numericStatus!=='SOURCE_CONFIRMED'&&!kan21&&!wyvern)throw Error('REAL_SLICE:REFERENCE_SOURCE_PENDING');
    const source=record.evidenceRefs?.[0];if(typeof source!=='string'||!source)throw Error('REAL_SLICE:EVIDENCE_REQUIRED');
-   if(record.referenceKind==='hbg-grenade'||record.referenceKind==='lbg-pierce-seven'||heavyPierce||wyvernFive||arc){
-    const events=Array.from({length:arc?record.arcImpactValues.length+(techniqueId==='BOW_ARC_1_FULL_TRIAL'?record.arcBlastTrial.contacts:0):wyvernFive?record.wyvernFiveReference.contacts:heavyPierce||record.referenceKind==='lbg-pierce-seven'?record.sevenContactReference.rates.length:record.specialSourceValues.hitCount},(_,hitIndex)=>({type:'hit',components:[{
+   if(record.referenceKind==='hbg-grenade'||record.referenceKind==='lbg-pierce-seven'||measuredPierce||heavyPierce||wyvernFive||arc){
+    const events=Array.from({length:measuredPierce?record.measuredNormalPierce.rates.length:arc?record.arcImpactValues.length+(techniqueId==='BOW_ARC_1_FULL_TRIAL'?record.arcBlastTrial.contacts:0):wyvernFive?record.wyvernFiveReference.contacts:heavyPierce||record.referenceKind==='lbg-pierce-seven'?record.sevenContactReference.rates.length:record.specialSourceValues.hitCount},(_,hitIndex)=>({type:'hit',components:[{
      id:techniqueId+':reference:'+hitIndex,kind:'reference',unit:'REFERENCE',source,coefficient:1,
-     parameters:{hitIndex,sourceTechniqueId:techniqueId,sourceRecord:record,referenceKind:record.referenceKind,referenceInput:record.referenceInput}
+     parameters:{hitIndex,...(measuredPierce?{effectTargets:['physical'],effectStages:['attack','affinity']}:{}),sourceTechniqueId:techniqueId,sourceRecord:record,referenceKind:record.referenceKind,referenceInput:record.referenceInput}
     }]}));
     if(wyvernFive)events.unshift({type:'consume',contract:'GL_WYVERN_GAUGE',resourcePath:['gunlance','wyvernGauge'],amount:1,source});
     if(heavyPierce)events.unshift({type:'consume',contract:'HBG_PIERCE_ROUND',resourcePath:['heavyBowgun','loadedRounds'],amount:1,source});
-    if(record.referenceKind==='lbg-pierce-seven')events.unshift({type:'consume',contract:'LBG_NORMAL_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:1,source});
+    if(record.referenceKind==='lbg-pierce-seven'||measuredPierce)events.unshift({type:'consume',contract:'LBG_NORMAL_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:1,source});
     return {id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events};
    }
    if(weaponType==='heavy-bowgun'&&techniqueId==='HBG_STICKY_AMMO_1'&&record.referenceKind==='hbg-sticky'){
