@@ -1049,11 +1049,16 @@ main.wrap > #betaWorkspaceGrid {
 #compareOut .compare-skill-columns{display:grid;grid-template-columns:repeat(var(--compare-skill-count),minmax(0,1fr));gap:8px;min-width:calc(var(--compare-skill-count) * 168px)}
 #compareOut [data-saved-skill-column]{min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px}
 #compareOut [data-saved-skill-column] h4{margin:0;overflow-wrap:anywhere}
-/* Share heading and skill-section rows without changing card markup or focus order. */
+/* Shared tracks include each individual skill so even an open disclosure stays in its row. */
+#compareOut .compare-skill-empty{min-width:0;color:#acb9c8;text-align:center;align-self:center}
+#compareOut .compare-skill-unavailable{min-width:0;overflow-wrap:anywhere;margin:0}
 @supports (grid-template-rows:subgrid){
-  #compareOut .compare-skill-columns{grid-template-rows:repeat(4,auto);row-gap:0}
-  #compareOut [data-saved-skill-column]{display:grid;grid-row:1 / span 4;grid-template-rows:subgrid}
-  #compareOut .compare-skill-panel{display:grid;grid-row:2 / span 3;grid-template-rows:subgrid;min-width:0}
+  #compareOut .compare-skill-columns{grid-template-rows:repeat(var(--compare-skill-rows),auto);row-gap:0}
+  #compareOut [data-saved-skill-column]{display:grid;grid-row:1 / -1;grid-template-rows:subgrid}
+  #compareOut .compare-skill-panel{display:grid;grid-row:2 / -1;grid-template-rows:subgrid;min-width:0}
+  #compareOut .compare-skill-panel .skill-bucket{display:grid;grid-row:span var(--compare-bucket-rows);grid-template-rows:subgrid}
+  #compareOut .compare-skill-panel .skill-game-grid{grid-row:span var(--compare-skill-cards);grid-template-rows:subgrid}
+  #compareOut .compare-skill-panel .skill-game{align-self:start}
 }
 #compareOut .compare-skill-panel .skill-blocks{flex-wrap:wrap}
 @media (max-width:760px){
@@ -1127,7 +1132,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9">ベータ版 9.0</span> / 基準ゲーム Ver.1.042.00.02</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.1">ベータ版 9.01</span> / 基準ゲーム Ver.1.042.00.02</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -1322,81 +1327,36 @@ const CHARM_RULES=[
  {rarity:8,groups:[3,7],slotPatterns:['武1','武1-防1','武1-防1-防1']},
  {rarity:8,groups:[3,8,5],slotPatterns:['武1','武1-防1','武1-防1-防1']},
  {rarity:8,groups:[3,10],slotPatterns:['武1','武1-防1','武1-防1-防1']},
- {rarity:8,groups:[4,1,1],slotPatterns:['武1','武1-防1','武1-防1-防1']}
+ {rarity:8,groups:[4,1,1],slotPatterns:['武1-防1','武1-防1-防1']}
 ];
 const CHARM_RARITY_NAMES={5:'未開',6:'史伝',7:'秘歴',8:'栄世'};
-const CHARM_GROUPS={
- 1:['攻撃','見切り','会心撃【属性】','火属性攻撃強化','水属性攻撃強化','氷属性攻撃強化','雷属性攻撃強化','龍属性攻撃強化','毒属性強化','麻痺属性強化','睡眠属性強化','爆破属性強化','匠','業物','剛刃研磨','心眼','弾導強化','鈍器使い','集中','強化持続','ガード性能','ガード強化','攻めの守勢','抜刀術【技】','抜刀術【力】','KO術','スタミナ奪取','笛吹き名人','砲術','砲弾装填','特殊射撃強化','砥石使用高速化','高速変形','チャージマスター','会心撃【特殊】','フォースショット','ファーストショット'],
- 2:['毒ビン追加','爆破ビン追加','減気ビン追加','飛燕','溜打強化','毒ダメージ強化'],
- 3:['達人芸','通常弾・通常矢強化','貫通弾・竜の矢強化','散弾・剛射強化','速射強化','麻痺ビン追加','睡眠ビン追加'],
- 4:['超会心'],
- 5:['水場・油泥適応','悪臭耐性','環境適応','ランナー','体術','納刀術','防御','精霊の加護','体力回復量ＵＰ','回復速度','早食い','風圧耐性','耐震','火耐性','水耐性','氷耐性','雷耐性','龍耐性','毒耐性','麻痺耐性','睡眠耐性','気絶耐性','爆破やられ耐性','植生学','地質学','ボマー','アイテム使用強化','広域化','満足感','ひるみ軽減','腹減り耐性','裂傷耐性','防御力ＤＯＷＮ耐性','環境利用の知識','威嚇','拘束耐性','無我の境地'],
- 6:[],7:[],
- 8:['フルチャージ','逆恨み','渾身','スタミナ急速回復','耳栓','回避性能','回避距離ＵＰ','属性やられ耐性','破壊王','キノコ大好き','火事場力','逆襲','災禍転福','急襲','整備'],
- 9:[],
- 10:['挑戦者','弱点特効','力の解放','攻勢','連撃','巧撃','鎖刃刺撃','属性吸収','属性変換']
+// Explicit skill/level memberships from CHARM_RULE_SOURCE; no interpolation between groups.
+const CHARM_SKILL_LEVELS={
+  1:[[1,"攻撃|見切り|会心撃【属性】|火属性攻撃強化|水属性攻撃強化|氷属性攻撃強化|雷属性攻撃強化|龍属性攻撃強化|毒属性強化|麻痺属性強化|睡眠属性強化|爆破属性強化|匠|業物|剛刃研磨|心眼|弾導強化|鈍器使い|集中|強化持続|ガード性能|ガード強化|攻めの守勢|抜刀術【技】|抜刀術【力】|ＫＯ術|スタミナ奪取|笛吹き名人|砲術|砲弾装填|特殊射撃強化|砥石使用高速化|高速変形|チャージマスター|会心撃【特殊】|フォースショット|ファーストショット"]],
+  2:[[1,"毒ビン追加|爆破ビン追加|減気ビン追加|飛燕|溜打強化|毒ダメージ強化"],[2,"攻撃|見切り|会心撃【属性】|火属性攻撃強化|水属性攻撃強化|氷属性攻撃強化|雷属性攻撃強化|龍属性攻撃強化|毒属性強化|麻痺属性強化|睡眠属性強化|爆破属性強化|匠|業物|剛刃研磨|心眼|弾導強化|鈍器使い|集中|強化持続|ガード性能|ガード強化|攻めの守勢|抜刀術【技】|抜刀術【力】|ＫＯ術|スタミナ奪取|笛吹き名人|砲術|砲弾装填|特殊射撃強化|砥石使用高速化|高速変形|チャージマスター|会心撃【特殊】|フォースショット|ファーストショット"]],
+  3:[[1,"達人芸|通常弾・通常矢強化|貫通弾・竜の矢強化|散弾・剛射強化|速射強化|麻痺ビン追加|睡眠ビン追加"],[3,"攻撃|見切り|会心撃【属性】|火属性攻撃強化|水属性攻撃強化|氷属性攻撃強化|雷属性攻撃強化|龍属性攻撃強化|毒属性強化|麻痺属性強化|睡眠属性強化|爆破属性強化|匠|業物|剛刃研磨|心眼|弾導強化|鈍器使い|集中|強化持続|ガード性能|ガード強化|攻めの守勢|抜刀術【技】|抜刀術【力】|ＫＯ術|スタミナ奪取|砲術|高速変形|チャージマスター|会心撃【特殊】|フォースショット|ファーストショット"]],
+  4:[[1,"超会心"],[2,"攻撃|見切り|会心撃【属性】|火属性攻撃強化|水属性攻撃強化|氷属性攻撃強化|雷属性攻撃強化|龍属性攻撃強化|毒属性強化|麻痺属性強化|睡眠属性強化|爆破属性強化|匠|業物|剛刃研磨|ガード性能|ガード強化|弾導強化|フォースショット|ファーストショット"]],
+  5:[[1,"水場・油泥適応|悪臭耐性|環境適応|ランナー|納刀術|精霊の加護|体力回復量ＵＰ|回復速度|早食い|風圧耐性|耐震|火耐性|水耐性|氷耐性|雷耐性|龍耐性|毒耐性|麻痺耐性|睡眠耐性|気絶耐性|爆破やられ耐性|地質学|ボマー|アイテム使用強化|満足感|ひるみ軽減|腹減り耐性|裂傷耐性|防御力ＤＯＷＮ耐性|環境利用の知識|威嚇|拘束耐性|無我の境地"],[2,"体術|防御|植生学|広域化"]],
+  6:[[2,"水場・油泥適応|悪臭耐性|環境適応|ランナー|納刀術|精霊の加護|体力回復量ＵＰ|回復速度|早食い|風圧耐性|耐震|火耐性|水耐性|氷耐性|雷耐性|龍耐性|毒耐性|麻痺耐性|睡眠耐性|気絶耐性|爆破やられ耐性|地質学|ボマー|アイテム使用強化|満足感|ひるみ軽減|腹減り耐性|裂傷耐性|防御力ＤＯＷＮ耐性|環境利用の知識|威嚇|拘束耐性|無我の境地"],[3,"体術|防御|植生学|広域化"]],
+  7:[[3,"ランナー|納刀術|精霊の加護|体力回復量ＵＰ|回復速度|早食い|風圧耐性|耐震|火耐性|水耐性|氷耐性|雷耐性|龍耐性|毒耐性|麻痺耐性|睡眠耐性|気絶耐性|爆破やられ耐性|地質学|ボマー|アイテム使用強化|満足感|ひるみ軽減|腹減り耐性|裂傷耐性|防御力ＤＯＷＮ耐性|環境利用の知識|威嚇|拘束耐性|無我の境地"],[4,"体術|防御|植生学|広域化"]],
+  8:[[1,"フルチャージ|逆恨み|渾身|スタミナ急速回復|耳栓|回避距離ＵＰ|属性やられ耐性|破壊王|キノコ大好き|逆襲|災禍転福|急襲"],[2,"回避性能|火事場力|整備"]],
+  9:[[2,"フルチャージ|逆恨み|渾身|スタミナ急速回復|耳栓|回避距離ＵＰ|属性やられ耐性|破壊王|キノコ大好き|逆襲|災禍転福|急襲"],[3,"回避性能|火事場力|整備"]],
+  10:[[1,"挑戦者|弱点特効|力の解放|攻勢|連撃|巧撃|鎖刃刺撃|属性吸収|属性変換"]],
 };
-// Groups 2/3, 6/7 and 9 are mostly level-progressions of groups 1/5/8.
-// Explicit overrides below cover the exceptions in the source table.
+const canonicalCharmName=name=>String(name??'').trim().replace(/^弾道強化$/,'弾導強化');
+const charmNameKey=name=>canonicalCharmName(name).normalize('NFKC').replace(/\s+/g,'');
+const CHARM_GROUP_INDEX=new Map();
+for(const [group,bands] of Object.entries(CHARM_SKILL_LEVELS)){
+  for(const [level,names] of bands)for(const name of names.split('|')){
+    const key=charmNameKey(name)+'|'+level;
+    if(!CHARM_GROUP_INDEX.has(key))CHARM_GROUP_INDEX.set(key,[]);
+    CHARM_GROUP_INDEX.get(key).push(Number(group));
+  }
+}
 function charmGroupsForSkill(name,level){
-  name=String(name||'').replace(/\s+/g,''); level=Number(level)||1;
-  const norm=(s)=>String(s||'').replace(/\s+/g,'');
-  const groups=[];
-  const g1=CHARM_GROUPS[1].some(x=>norm(x)===name);
-  const g5=CHARM_GROUPS[5].some(x=>norm(x)===name);
-  const g8=CHARM_GROUPS[8].some(x=>norm(x)===name);
-  const special={
-    '体術':{2:[5],3:[6],4:[7]},'防御':{2:[5],3:[6],4:[7]},'納刀術':{1:[5],2:[6],3:[7]},
-    '植生学':{2:[5],3:[6],4:[7]},'地質学':{1:[5],2:[6],3:[7]},'ボマー':{1:[5],2:[6],3:[7]},
-    'アイテム使用強化':{1:[5],2:[6],3:[7]},'広域化':{2:[5],3:[6],4:[7]},'満足感':{1:[5],2:[6],3:[7]},
-    'ひるみ軽減':{1:[5],2:[6],3:[7]},'腹減り耐性':{1:[5],2:[6],3:[7]},'裂傷耐性':{1:[5],2:[6],3:[7]},
-    '防御力ＤＯＷＮ耐性':{1:[5],2:[6],3:[7]},'環境利用の知識':{1:[5],2:[6],3:[7]},'威嚇':{1:[5],2:[6],3:[7]},'拘束耐性':{1:[5],2:[6],3:[7]},'無我の境地':{1:[5],2:[6],3:[7]},
-    'ランナー':{1:[5],2:[6],3:[7]},'精霊の加護':{1:[5],2:[6],3:[7]},'体力回復量ＵＰ':{1:[5],2:[6],3:[7]},'回復速度':{1:[5],2:[6],3:[7]},'早食い':{1:[5],2:[6],3:[7]},
-    '風圧耐性':{1:[5],2:[6],3:[7]},'耐震':{1:[5],2:[6],3:[7]},'火耐性':{1:[5],2:[6],3:[7]},'水耐性':{1:[5],2:[6],3:[7]},'氷耐性':{1:[5],2:[6],3:[7]},'雷耐性':{1:[5],2:[6],3:[7]},'龍耐性':{1:[5],2:[6],3:[7]},'毒耐性':{1:[5],2:[6],3:[7]},'麻痺耐性':{1:[5],2:[6],3:[7]},'睡眠耐性':{1:[5],2:[6],3:[7]},'気絶耐性':{1:[5],2:[6],3:[7]},'爆破やられ耐性':{1:[5],2:[6],3:[7]},
-    'フルチャージ':{1:[8],2:[9]},'逆恨み':{1:[8],2:[9]},'渾身':{1:[8],2:[9]},'スタミナ急速回復':{1:[8],2:[9]},'耳栓':{1:[8],2:[9]},'回避性能':{2:[8],3:[9]},'回避距離ＵＰ':{1:[8],2:[9]},'属性やられ耐性':{1:[8],2:[9]},'破壊王':{1:[8],2:[9]},'キノコ大好き':{1:[8],2:[9]},'火事場力':{2:[8],3:[9]},'逆襲':{1:[8],2:[9]},'災禍転福':{1:[8],2:[9]},'急襲':{1:[8],2:[9]},'整備':{2:[8],3:[9]}
-  };
-  if((g5||g8) && special[name]?.[level]) return [...special[name][level]];
-  if(g1){if(level===1)groups.push(1);if(level===2)groups.push(2,4);if(level===3)groups.push(3);}
-  // Special skills that appear only in groups 2/3.
-  if(CHARM_GROUPS[2].some(x=>norm(x)===name) && level===1)groups.push(2);
-  if(CHARM_GROUPS[3].some(x=>norm(x)===name) && level===1)groups.push(3);
-  if(name==='超会心' && level===1)groups.push(4);
-  if(g5){
-    if(level===1)groups.push(5);
-    if(level===2)groups.push(6);
-    if(level===3)groups.push(7);
-    if(level===4)groups.push(7);
-  }
-  if(g8){
-    if(level===1)groups.push(8);
-    if(level===2)groups.push(9);
-  }
-  if(CHARM_GROUPS[10].some(x=>norm(x)===name) && level===1)groups.push(10);
-
-  return [...new Set(groups)];
+  return CHARM_GROUP_INDEX.get(charmNameKey(name)+'|'+Number(level))||[];
 }
 function charmGroupForSkill(name,level){return charmGroupsForSkill(name,level)[0]||null;}
-function normalizeCharmSkillsForRule(skills){return (skills||[]).filter(x=>x?.name).map(x=>({name:String(x.name),level:Number(x.level)||1,groups:charmGroupsForSkill(x.name,x.level)}));}
-function charmRuleCandidates(skills,slotConfig){
-  const ss=normalizeCharmSkillsForRule(skills); if(!ss.length)return [];
-  if(ss.some(x=>!x.groups.length))return [];
-  const unique=new Set(ss.map(x=>x.name)); if(unique.size!==ss.length)return [];
-  const perms=[];
-  const perm=(arr,prefix=[])=>{if(!arr.length){perms.push(prefix);return}arr.forEach((x,i)=>perm(arr.slice(0,i).concat(arr.slice(i+1)),prefix.concat(x)))};
-  perm(ss);
-  const matches=[];
-  for(const rule of CHARM_RULES){
-    for(const p of perms){
-      if(p.some((x,i)=>!x.groups.includes(rule.groups[i])))continue;
-      const slots=rule.slots.map(x=>x.join('-'));
-      const normalizedSlotConfig=String(slotConfig||'').replace(/^武/,'');
-      const allowedSlots=rule.weapon ? slots.map(x=>`武${x}`) : slots;
-      if(slotConfig && !allowedSlots.includes(slotConfig) && !slots.includes(normalizedSlotConfig))continue;
-      matches.push({rarity:rule.rarity,groups:rule.groups.slice(0,ss.length),slots:rule.slots.map(x=>x.join('-')),weapon:!!rule.weapon,assignment:p.map(x=>({name:x.name,level:x.level,groups:x.groups}))});
-    }
-  }
-  return matches;
-}
 function charmWeaponSlotLevels(c){return Array.isArray(c?.weaponSlots)?c.weaponSlots.map(Number).filter(x=>x===1).slice(0,1):(c?.weaponSlot?[1]:[]);}
 function charmSlotPattern(c){
   const armor=(c?.slots||[]).map(Number).filter(Boolean);
@@ -1406,30 +1366,25 @@ function charmSlotPattern(c){
 }
 function charmSlotEntries(c){const p=charmSlotPattern(c);if(p==='武1')return [{key:'cw0',level:1,owner:'武器スロット',kind:'weapon'}];if(p==='武1-防1')return [{key:'cw0',level:1,owner:'武器スロット',kind:'weapon'},{key:'c0',level:1,owner:'防具スロット1',kind:'armor'}];if(p==='武1-防1-防1')return [{key:'cw0',level:1,owner:'武器スロット',kind:'weapon'},{key:'c0',level:1,owner:'防具スロット1',kind:'armor'},{key:'c1',level:1,owner:'防具スロット2',kind:'armor'}];if(p.startsWith('防'))return (c?.slots||[]).map((lv,i)=>Number(lv)?{key:'c'+i,level:Number(lv),owner:'防具スロット'+(i+1),kind:'armor'}:null).filter(Boolean);return [];}
 function normalizeCharmSkillsForRule(skills){
-  return (skills||[]).filter(x=>x?.name).map(x=>{
-    const name=String(x.name).trim();
-    const level=Math.max(1,Number(x.level)||1);
+  return (skills||[]).filter(x=>String(x?.name||'').trim()).map(x=>{
+    const name=canonicalCharmName(x.name),level=Number(x.level);
     return {name,level,groups:charmGroupsForSkill(name,level)};
   });
 }
-function charmRuleCandidates(skills,slotConfig){
+function charmRuleFits(skills,groups,i=0,used=0){
+  if(i===skills.length)return true;
+  return groups.some((group,j)=>!(used&(1<<j))&&skills[i].groups.includes(group)&&charmRuleFits(skills,groups,i+1,used|(1<<j)));
+}
+function charmRuleMatches(skills,slotConfig,{partial=false}={}){
   const ss=normalizeCharmSkillsForRule(skills);
-  if(!ss.length)return [];
-  if(new Set(ss.map(x=>x.name)).size!==ss.length)return [];
-  const perms=[];
-  const perm=(arr,prefix=[])=>{if(!arr.length){perms.push(prefix);return;}arr.forEach((x,i)=>perm(arr.slice(0,i).concat(arr.slice(i+1),),prefix.concat(x)));};
-  perm(ss);
-  const matches=[];
-  for(const rule of CHARM_RULES){
-    if(ss.length>rule.groups.length)continue;
-    for(const p of perms){
-      if(p.some((x,i)=>!x.groups.includes(rule.groups[i])))continue;
-      const slots=rule.slotPatterns||[];
-      if(slotConfig && !slots.includes(slotConfig))continue;
-      matches.push({rarity:rule.rarity,groups:rule.groups.slice(0,ss.length),slotPatterns:slots.slice(),assignment:p.map(x=>({name:x.name,level:x.level,groups:x.groups}))});
-    }
-  }
-  return matches;
+  if(ss.length>3||(!partial&&!ss.length)||ss.some(x=>!x.groups.length)||new Set(ss.map(x=>charmNameKey(x.name))).size!==ss.length)return [];
+  return CHARM_RULES.filter(rule=>
+    (partial?ss.length<=rule.groups.length:ss.length===rule.groups.length)&&
+    (!slotConfig||rule.slotPatterns.includes(slotConfig))&&charmRuleFits(ss,rule.groups));
+}
+function charmRuleCandidates(skills,slotConfig){
+  const assignment=normalizeCharmSkillsForRule(skills);
+  return charmRuleMatches(skills,slotConfig).map(rule=>({...rule,assignment}));
 }
 function validateCurrentCharm(candidate=build.charmCustom){
   const c=candidate||{};
@@ -1464,8 +1419,8 @@ function validateCurrentCharm(candidate=build.charmCustom){
   if(unknown.length)return unconfirmed(`護石グループ表に未登録：${unknown.map(x=>x.name+' Lv'+x.level).join('、')}。公式スキルLvとの照合済みですが、護石生成の可否は未確認です。`);
   // スロット未指定なら、スキル組み合わせ自体の実現可能性を判定する。
   // これにより「見切りLv3＋巧撃Lv1」のような、スロットをまだ選んでいない段階でも正しく可能判定できる。
-  const skillMatches=charmRuleCandidates(skills,'');
-  if(!skillMatches.length)return unconfirmed(`スキル構成（${gs.map(x=>x.name+' Lv'+x.level).join(' / ')}）に一致する登録ルールがなく、護石生成の可否は未確認です。`);
+  const skillMatches=pattern==='なし'?charmRuleMatches(skills,'',{partial:true}):charmRuleCandidates(skills,'');
+  if(!skillMatches.length)return unconfirmed(`スキル構成（${gs.map(x=>x.name+' Lv'+x.level).join(' / ')}）が揃う登録ルールがなく、護石生成の可否は未確認です。`);
   if(pattern==='なし'){
     const rarities=[...new Set(skillMatches.map(x=>x.rarity))].sort((a,b)=>a-b);
     const slots=[...new Set(skillMatches.flatMap(x=>x.slotPatterns))];
@@ -1505,7 +1460,7 @@ function normalizeCharm(){
   if(!build.charmCustom||typeof build.charmCustom!=='object') build.charmCustom={};
   if(!Array.isArray(build.charmCustom.skills)) build.charmCustom.skills=[];
   build.charmCustom.skills=build.charmCustom.skills.slice(0,3).map(x=>({
-    name:String(x?.name||''),
+    name:canonicalCharmName(x?.name),
     // Only empty editor rows have a default level; named grants must keep invalid input evidence.
     level:(!x?.name&&(x?.level===undefined||x?.level===null||x?.level==='')?1:x?.level),
     type:x?.type==='weapon'?'weapon':'armor'
@@ -2715,40 +2670,31 @@ function renderSelectedArmorSeries() {
   }
 }
 function renderCharmPresets(){let s=$('charmPreset');if(!s)return;const charms=Array.isArray(DB.charms)?DB.charms:[];s.innerHTML='<option value="">自由設定</option>'+charms.flatMap(c=>Array.isArray(c?.ranks)?c.ranks.map(r=>({id:c.id+'|'+r.id,name:r.name,skills:r.skills})):[]).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');}
-function charmPrefixRules(skills){
-  const ss=(skills||[]).filter(x=>x?.name);
-  if(!ss.length)return CHARM_RULES.slice();
-  const out=[];
-  for(const rule of CHARM_RULES){
-    if(ss.length>rule.groups.length)continue;
-    let ok=true;
-    for(let i=0;i<ss.length;i++){
-      const gs=charmGroupsForSkill(ss[i].name,ss[i].level);
-      if(!gs.length || !gs.includes(rule.groups[i])){ok=false;break}
-    }
-    if(ok)out.push(rule);
-  }
-  return out;
+function charmPrefixRules(skills,slotPattern){
+  return charmRuleMatches(skills,slotPattern,{partial:true});
 }
-function charmAllowedSkillLevelsAtPosition(skills,pos){
+function charmSkillChoiceList(pos,skills,all,slotPattern){
   const prefix=(skills||[]).slice(0,pos).filter(x=>x?.name);
-  const rules=charmPrefixRules(prefix);
-  if(!rules.length)return new Set();
-  const groups=new Set(rules.map(r=>r.groups[pos]).filter(x=>x!=null));
-  return groups;
-}
-function charmSkillChoiceList(pos,skills,all){
-  const allowedGroups=charmAllowedSkillLevelsAtPosition(skills,pos);
-  const used=new Set((skills||[]).slice(0,pos).map(x=>x?.name).filter(Boolean));
-  return all.map(x=>{
-    const levels=[];
-    for(let lv=1;lv<=x.max;lv++){
-      const gs=charmGroupsForSkill(x.name,lv);
-      if(gs.some(g=>allowedGroups.has(g)))levels.push(lv);
+  const used=new Set(prefix.map(x=>charmNameKey(x.name)));
+  const normalized=normalizeCharmSkillsForRule(prefix);
+  const available=new Set();
+  // A group is selectable only if it can occupy a free position in a matching rule.
+  // Compute this once per row: every skill/level is then a lookup into the same set.
+  for(const rule of charmPrefixRules(prefix,slotPattern)){
+    if(rule.groups.length<=normalized.length)continue;
+    for(const group of rule.groups){
+      if(!available.has(group)&&charmRuleFits([...normalized,{groups:[group]}],rule.groups))available.add(group);
     }
-    return {...x,levels:levels.filter((v,i,a)=>a.indexOf(v)===i)};
-  }).filter(x=>!used.has(x.name)&&x.levels.length);
+  }
+  return all.filter(x=>!used.has(charmNameKey(x.name))).map(x=>{
+    const levels=[];
+    for(let level=1;level<=x.max;level++){
+      if(charmGroupsForSkill(x.name,level).some(group=>available.has(group)))levels.push(level);
+    }
+    return {...x,levels};
+  }).filter(x=>x.levels.length);
 }
+
 function charmPossibleSlotValues(skills){const rules=charmPrefixRules(skills);const out=new Set();for(const r of rules)r.slotPatterns.forEach(x=>out.add(x));return [...out];}
 function charmSlotLabel(key){return key||'なし';}
 function renderCharmEditor(){
@@ -2765,7 +2711,7 @@ function renderCharmEditor(){
   for(let i=0;i<3;i++){const choices=charmSkillChoiceList(i,skills,all),v=skills[i]||{name:'',level:1,type:'armor'},opts=choices.map(x=>`<option value="${esc(x.name)}" data-type="${x.type}" ${x.name===v.name?'selected':''}>${esc(x.name)}</option>`).join(''),selectedChoice=choices.find(x=>x.name===v.name),levels=(selectedChoice?.levels||[]).map(l=>`<option value="${l}" ${l===Number(v.level)?'selected':''}>Lv${l}</option>`).join('');h+=`<div class="charm-skill-editor"><label>護石スキル${i+1}</label><select class="chSkill" data-i="${i}"><option value="">なし</option>${opts}</select><select class="chLv" data-i="${i}" aria-label="護石スキル${i+1} レベル" ${selectedChoice?'':'disabled'}>${levels}</select></div>`;}
   h+='</div><div class="equip-inline"><div class="equip-title">護石スロット</div><label>スロット構成</label><select id="charmSlotPattern"><option value="">なし</option>'+slotOptions.map(x=>`<option value="${x}" ${current===x?'selected':''}>${x}</option>`).join('')+'</select><div class="muted small" style="margin-top:5px">候補： '+(slotOptions.join(' / ')||'なし')+'</div><div id="charmDecos"></div></div>';$('charmEditor').innerHTML=h;
   const charms=DB.charms||[],preset=$('charmPreset');preset.innerHTML='<option value="">自由設定</option>'+charms.flatMap(c=>(c.ranks||[]).map(r=>({id:c.id+'|'+r.id,name:r.name}))).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');
-  for(let i=0;i<3;i++){const se=document.querySelector(`.chSkill[data-i="${i}"]`),le=document.querySelector(`.chLv[data-i="${i}"]`);se.onchange=()=>{const previousSkills=build.charmCustom.skills.map(s=>({...s}));const v=build.charmCustom.skills[i];v.name=se.value;v.type=se.selectedOptions[0]?.dataset?.type||'armor';v.level=1;for(let j=i+1;j<3;j++)build.charmCustom.skills[j]={name:'',level:1,type:'armor'};ocrRetainCharmLayoutAfterSkills(previousSkills);renderCharmEditor();calcBuild()};le.onchange=()=>{const previousSkills=build.charmCustom.skills.map(s=>({...s}));build.charmCustom.skills[i].level=+le.value||1;for(let j=i+1;j<3;j++)build.charmCustom.skills[j]={name:'',level:1,type:'armor'};ocrRetainCharmLayoutAfterSkills(previousSkills);renderCharmEditor();calcBuild()};}
+  for(let i=0;i<3;i++){const se=document.querySelector(`.chSkill[data-i="${i}"]`),le=document.querySelector(`.chLv[data-i="${i}"]`);se.onchange=()=>{const previousSkills=build.charmCustom.skills.map(s=>({...s}));const v=build.charmCustom.skills[i];v.name=se.value;v.type=se.selectedOptions[0]?.dataset?.type||'armor';const current=charmSlotPattern(build.charmCustom);const choices=charmSkillChoiceList(i,previousSkills,all,current==='なし'?'':current);v.level=choices.find(x=>x.name===v.name)?.levels[0]??charmSkillChoiceList(i,previousSkills,all).find(x=>x.name===v.name)?.levels[0]??1;for(let j=i+1;j<3;j++)build.charmCustom.skills[j]={name:'',level:1,type:'armor'};ocrRetainCharmLayoutAfterSkills(previousSkills);renderCharmEditor();calcBuild()};le.onchange=()=>{const previousSkills=build.charmCustom.skills.map(s=>({...s}));build.charmCustom.skills[i].level=+le.value||1;for(let j=i+1;j<3;j++)build.charmCustom.skills[j]={name:'',level:1,type:'armor'};ocrRetainCharmLayoutAfterSkills(previousSkills);renderCharmEditor();calcBuild()};}
   const ps=$('charmSlotPattern');if(ps)ps.onchange=()=>{const p=ps.value;build.charmCustom.slots=[0,0,0];build.charmCustom.weaponSlots=[];build.charmCustom.weaponSlot=false;if(p==='防1')build.charmCustom.slots=[1,0];if(p==='防2')build.charmCustom.slots=[2,0];if(p==='防3')build.charmCustom.slots=[3,0];if(p==='防1-防1')build.charmCustom.slots=[1,1,0];if(p==='防2-防1')build.charmCustom.slots=[2,1,0];if(p==='武1')build.charmCustom.weaponSlots=[1];if(p==='武1-防1'){build.charmCustom.weaponSlots=[1];build.charmCustom.slots=[1,0];}if(p==='武1-防1-防1'){build.charmCustom.weaponSlots=[1];build.charmCustom.slots=[1,1];}build.charmCustom.weaponSlot=build.charmCustom.weaponSlots.length>0;renderCharmEditor();calcBuild()};
   preset.onchange=()=>{if(!preset.value)return;const [cid,rid]=preset.value.split('|'),c=charms.find(x=>String(x.id)===cid),r=c?.ranks?.find(x=>String(x.id)===rid);if(r?.skills){build.charmCustom.skills=[...r.skills].slice(0,3).map(x=>({name:x.skill?.name||x.name||'',level:x.level||1,type:x.skill?.kind==='weapon'?'weapon':'armor'}));while(build.charmCustom.skills.length<3)build.charmCustom.skills.push({name:'',level:1,type:'armor'});normalizeCharm();renderCharmEditor();calcBuild()}};renderCharmDecos();renderCharmLegality();
 }
@@ -3985,16 +3931,25 @@ function maximumActivationAssumptionDisplay(d){return (d?.selectedHpPolicy?.affe
 function excludedSkillDamageDisplay(d){return maximumActivationAssumptionDisplay(d)+(d?.excludedConditionalBuffs||[]).map(x=>`［${esc(x.description)}］`).join('')+(d?.excludedCalculationSkills||[]).map(x=>`［${esc(x.name)}：${esc(x.reason)}］`).join('')+(d?.excludedSkillDamage||[]).map(x=>{const a=x.additionalDamage;return `［${esc(x.skill)}：${x.referenceRank==='upper'?'上位資料・':''}${a?.status==='available'?`追加ダメージ${damageDisplayNumber(a.total)}（固定${damageDisplayNumber(a.fixed)}＋火${damageDisplayNumber(a.element)}、火肉質${Number(a.fireHitzone)}%）`:`追加ダメージ不明（${esc(a?.reason||'注釈入力未解決')}）`}。追加ダメージは基準／最大火力に含めず注釈のみ］`;}).join('');}
 function attributeConversionDisplay(d){const c=d?.attributeConversion;return c?`［属性変換${typeof c.active==='boolean'?(c.active?'発動':'非発動'):'状態未入力'}・龍${c.baseElement}→${c.effectiveElement??'未算出'}・本体限定参考値／固定・龍追撃を含まない］`:'';}
 function thunderConversionDisplay(d){const c=d?.thunderResistanceConversion;return c?`［耐性変換・雷${Number(c.baseElement)}→${Number(c.effectiveElement)}／装備由来・本体限定・食事/一時効果なし］`:'';}
-function renderBuildSkillBuckets(state){
+const BUILD_SKILL_BUCKETS=[['normal','通常スキル'],['series','シリーズスキル'],['group','グループスキル']];
+function collectBuildSkillCards(state){
   const raw=state.rawTotal||state.total;
   const entries=sortedSkills(state.total);
   const bonus=state.bonusDisplay||{series:[],group:[]};
   const bonusNames=new Set([...bonus.series,...bonus.group].map(x=>x.name));
-  const normalEntries=entries.filter(([n,l])=>!bonusNames.has(n)&&Number(l)>0);
-  const seriesEntries=[...bonus.series].sort((a,b)=>Number(b.count||0)-Number(a.count||0)||jpSort(a.name,b.name));
-  const groupEntries=[...bonus.group].sort((a,b)=>Number(b.count||0)-Number(a.count||0)||jpSort(a.name,b.name));
-  const bucket=(title,arr,type)=>`<div class="skill-bucket"><div class="skill-bucket-title">${title}</div>${arr.length?`<div class="skill-game-grid">${arr.map(x=>{if(type==='normal')return renderSkillGameBlock(x[0],x[1],raw[x[0]]);return renderBonusSkillGameBlock(x.name,x.count,x.required,x)}).join('')}</div>`:''}</div>`;
-  return bucket('通常スキル',normalEntries,'normal')+bucket('シリーズスキル',seriesEntries,'series')+bucket('グループスキル',groupEntries,'group');
+  const bonusCards=list=>[...list].sort((a,b)=>Number(b.count||0)-Number(a.count||0)||jpSort(a.name,b.name)).map(x=>[x.name,renderBonusSkillGameBlock(x.name,x.count,x.required,x)]);
+  return {
+    normal:entries.filter(([n,l])=>!bonusNames.has(n)&&Number(l)>0).map(([n,l])=>[n,renderSkillGameBlock(n,l,raw[n])]),
+    series:bonusCards(bonus.series),
+    group:bonusCards(bonus.group)
+  };
+}
+function renderBuildSkillBuckets(state){
+  const cards=collectBuildSkillCards(state);
+  return BUILD_SKILL_BUCKETS.map(([type,title])=>{
+    const arr=cards[type];
+    return `<div class="skill-bucket"><div class="skill-bucket-title">${title}</div>${arr.length?`<div class="skill-game-grid">${arr.map(x=>x[1]).join('')}</div>`:''}</div>`;
+  }).join('');
 }
 function renderSummary(){
   let s=calcState.stats;
@@ -7671,7 +7626,7 @@ function validateFavoriteCharm(candidate, decorations) {
   if (verdict.status === 'empty') throw Error('保存する護石のスキルを設定してください。');
   if (verdict.status === 'invalid') throw Error('護石のスキルまたはスロット構成を確認してください。');
   for (const skill of candidate.skills.filter(skill => String(skill?.name || '').trim())) {
-    const matches = (DB.skills || []).filter(record => record.name === String(skill.name).trim());
+    const matches = (DB.skills || []).filter(record => record.name === canonicalCharmName(skill.name));
     if (matches.length !== 1 || !['weapon','armor'].includes(matches[0].kind) ||
         !(matches[0].ranks || []).some(rank => Number(rank.level) === Number(skill.level))) {
       throw Error('護石のスキルを現在のDBで確認できません。');
@@ -13234,15 +13189,32 @@ function clearCurrentCustomResult(){
   return true;
 }
 // Presentation data only; reports and persistent save formats keep their existing shape.
-const comparisonSkillMarkup=new WeakMap();
+const comparisonSkillCards=new WeakMap();
 function renderSavedSkillComparison(rows){
-  if(!rows.some(row=>comparisonSkillMarkup.has(row)))return '';
+  if(!rows.some(row=>comparisonSkillCards.has(row)))return '';
+  const builds=rows.map(row=>comparisonSkillCards.get(row)??null);
+  const anyUnavailable=builds.some(cards=>cards===null);
+  // Preserve the first compared build's existing order; append any skills unique to later builds.
+  const buckets=BUILD_SKILL_BUCKETS.map(([type,title])=>({
+    type,title,names:[...new Set(builds.flatMap(cards=>cards?.[type].map(([name])=>name)??[]))]
+  }));
+  const trackCount=1+Number(anyUnavailable)+buckets.reduce((n,bucket)=>n+1+bucket.names.length,0);
+  const pane=cards=>{
+    const missingBuild=anyUnavailable?(cards?'<div aria-hidden="true"></div>':'<p class="compare-skill-unavailable small muted">この保存ビルドのスキル構成を確認できません。</p>'):'';
+    return missingBuild+buckets.map(({type,title,names})=>{
+      const byName=new Map(cards?.[type]??[]);
+      const contents=names.map(name=>{
+        const card=byName.get(name);
+        return `<div data-compared-skill="${esc(name)}">${card??'<div class="compare-skill-empty" aria-label="このビルドにはありません">—</div>'}</div>`;
+      }).join('');
+      return `<div class="skill-bucket" style="--compare-bucket-rows:${1+names.length}"><div class="skill-bucket-title">${title}</div>${names.length?`<div class="skill-game-grid" style="--compare-skill-cards:${names.length}">${contents}</div>`:''}</div>`;
+    }).join('');
+  };
   return '<section class="saved-skill-comparison"><h3 id="savedSkillComparisonHeading">スキル構成比較</h3>'+
     '<div class="compare-skill-scroll" role="region" aria-labelledby="savedSkillComparisonHeading" tabindex="0">'+
-    '<div class="compare-skill-columns" style="--compare-skill-count:'+rows.length+'">'+rows.map(row=>
-      '<article data-saved-skill-column><h4>'+esc(row.name)+'</h4><div class="compare-skill-panel">'+
-      (comparisonSkillMarkup.get(row)??'<p class="small muted">この保存ビルドのスキル構成を確認できません。</p>')+
-      '</div></article>').join('')+'</div></div></section>';
+    '<div class="compare-skill-columns" style="--compare-skill-count:'+rows.length+';--compare-skill-rows:'+trackCount+'">'+rows.map((row,index)=>
+      '<article data-saved-skill-column style="grid-column:'+(index+1)+'"><h4>'+esc(row.name)+'</h4><div class="compare-skill-panel">'+
+      pane(builds[index])+'</div></article>').join('')+'</div></div></section>';
 }
 let lastBuildComparisonRows=null,lastBuildComparisonBaselineIndex=0,lastBuildComparisonContext=null;
 function comparisonNoteScope(builds){
@@ -13579,9 +13551,9 @@ function buildCalculationFingerprint(){
         let skills=null;
         try{
           if(hasSettings(snapshot.charmCustom)&&(!isArtiaWeapon(selectedWeapon())||hasSettings(snapshot.artia)))
-            skills=renderBuildSkillBuckets(calcState);
+            skills=collectBuildSkillCards(calcState);
         }catch(_error){ /* Skill presentation failure does not change damage results. */ }
-        comparisonSkillMarkup.set(row,skills);
+        comparisonSkillCards.set(row,skills);
         // LBG comparison scores use the standard rapid sequence. Inspect the named
         // selection separately while its equipment is still applied.
         const saved=map[n].equipmentOnly?withLiveNamedBuildConditions(map[n],current):map[n],selection=elementFirstContactSelection(saved.weaponKind,saved.combo?.moves);
