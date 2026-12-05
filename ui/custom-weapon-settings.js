@@ -405,6 +405,17 @@
     (row[2]==='AMMO'?'NORMAL':'RAPID')!==ammoField(kind,'shotMode').value)))
     return {conditions,fields,error:'選択した弾種・弾レベル・射撃モードと、コンボの技を揃えてください。'};
   }
+  // The existing two-trigger reference uses a proven native magazine. On
+  // that route the displayed default is full, so the evaluator can derive
+  // remaining rounds from the native capacity and explicitly chosen ordinal.
+  // Do not copy the hidden loaded-rounds control into a full-magazine opening.
+  const pairIds=kind==='light-bowgun'?(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,'')):[];
+  const ordinaryPair=!snapshot&&pairIds.length===2&&pairIds[0]===pairIds[1]&&
+   /^LBG_NORMAL_AMMO_[12]$/.test(pairIds[0])&&ammoField(kind,'shotMode')?.value==='NORMAL'&&
+   [null,undefined,'NONE'].includes(existing?.normalPowder)&&[null,undefined,'NONE'].includes(existing?.rapidMagazine)&&
+   [null,undefined,'NONE'].includes(existing?.specialMagazine);
+  if(ordinaryPair&&missing(existing?.fullMagazine)&&!overrides.has(ammoField(kind,'fullMagazine'))&&ammoField(kind,'fullMagazine').value==='YES')
+   entries.fullMagazine=true;
   const applyDefaults=hasMoves&&(!snapshot||saed)&&(saed||['long-sword','dual-blades'].includes(kind)||ballistic&&['light-bowgun','heavy-bowgun'].includes(kind));
   for(const f of config){
    const input=group.querySelector('[data-weapon-field="'+f.key+'"]');

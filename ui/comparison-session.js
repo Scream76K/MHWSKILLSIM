@@ -4,8 +4,14 @@
 const KEY='mhwilds-comparison-session-v2',LEGACY_KEY='mhwilds-comparison-session-v1';
 let initialized=false,attempted=false,restoring=false,blocked=false,timer=null;
 const copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>backupEqual(a,b);
+const sameBuild=(a,b)=>equal(buildSnapshotComparable(a),buildSnapshotComparable(b));
 const check=(ok,reason)=>{if(!ok)throw Error('SESSION_'+reason);};
-function notice(reason){stat('前回の編集・比較条件を復元できませんでした。保存済み装備と元の記録は保持しています。'+esc(reason),'warn');}
+function clearDiagnostic(){const status=$('status');if(status)delete status.dataset.sessionRestoreDiagnostic;}
+function notice(reason,{saving=false}={}){
+  const status=$('status');
+  if(status)status.dataset.sessionRestoreDiagnostic=String(reason);
+  stat(saving?'編集中の条件を端末に保存できませんでした。':'前回の編集・比較条件を復元できませんでした。保存済み装備と元の記録は保持しています。','warn');
+}
 function target(){return {monster:$('monster').value,part:$('monsterPart').value,state:selectedKingChainState()};}
 function restoreConditions(c){
   restoreStep5Snapshot(c);
@@ -65,14 +71,14 @@ function restore(s,legacy){
     $('monster').value=s.target.monster;renderMonsterParts();$('monsterPart').value=s.target.part;if($('monsterState'))$('monsterState').value=s.target.state;renderMonsterInfo();
     restoreConditions(s.conditions);
     check(equal(compareStep5Snapshot(),s.conditions),'CONDITION_ROUNDTRIP');
-    if(!legacy)check(buildSnapshotMatches(s.currentBuild,buildSnapshot()),'BUILD_ROUNDTRIP');
+    if(!legacy)check(sameBuild(s.currentBuild,buildSnapshot()),'BUILD_ROUNDTRIP');
     calcBuild();restoreConditions(s.conditions);
     renderSavedBuilds();document.querySelectorAll('#compareBuilds input[data-compare-name]').forEach(e=>{e.checked=s.selectedNames.includes(e.dataset.compareName);});
     if(typeof updateComparisonSelectedSummary==='function')updateComparisonSelectedSummary();
     if(s.comparisonRequested){runBuildCompare({independentCombo:true,useEditorCombo:wantsSharedEditorCombo()});check(lastBuildComparisonRows?.length===s.selectedNames.length,'COMPARISON');lastBuildComparisonBaselineIndex=s.baselineIndex;renderCachedBuildComparison();}
     // runBuildCompare already recalculates/restores the current build. A further calcBuild would invalidate its new table.
     check(equal(compareStep5Snapshot(),s.conditions),'FINAL_CONDITIONS');
-    if(!legacy)check(buildSnapshotMatches(s.currentBuild,buildSnapshot()),'FINAL_BUILD');
+    if(!legacy)check(sameBuild(s.currentBuild,buildSnapshot()),'FINAL_BUILD');
     return true;
   }catch(error){
     build=copy(before.model);calcState=copy(before.calc);App.state.build=build;App.state.calc=calcState;App.state.combo=copy(before.combo);
@@ -88,8 +94,8 @@ function initialize(){
   attempted=true;
   try{
     let raw=localStorage.getItem(KEY),legacy=false;if(raw===null){raw=localStorage.getItem(LEGACY_KEY);legacy=raw!==null;}
-    if(raw===null)return true;
-    check(raw.length<=2000000,'SIZE');restore(JSON.parse(raw),legacy);return true;
+    if(raw===null){clearDiagnostic();return true;}
+    check(raw.length<=2000000,'SIZE');restore(JSON.parse(raw),legacy);clearDiagnostic();return true;
   }catch(error){blocked=true;notice(String(error?.message||error));return false;}
 }
 function save(){
@@ -99,8 +105,8 @@ function save(){
     const names=compareSelectedNames(),rows=lastBuildComparisonRows;
     const requested=!!rows&&equal(rows.map(r=>r.name),names);
     const session={schemaVersion:2,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:0,comparisonRequested:requested};
-    const raw=JSON.stringify(session);check(raw.length<=2000000,'SIZE');localStorage.setItem(KEY,raw);
-  }catch(error){notice('編集条件を端末へ保存できません：'+String(error?.message||error));}
+    const raw=JSON.stringify(session);check(raw.length<=2000000,'SIZE');localStorage.setItem(KEY,raw);clearDiagnostic();
+  }catch(error){notice(String(error?.message||error),{saving:true});}
 }
 for(const event of ['input','change','click'])document.addEventListener(event,()=>{if(!initialized||restoring||blocked)return;clearTimeout(timer);timer=setTimeout(save,0);});
 window.addEventListener('pagehide',()=>{clearTimeout(timer);save();});

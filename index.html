@@ -8101,7 +8101,7 @@ function renderSavedBuilds(){
   const box=$('savedBuilds');if(!box)return;
   const m=savedBuildMap(),names=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
   const previous=$('savedBuildSelect')?.value;
-  box.innerHTML=names.length?`<div class="saved-build-picker"><select id="savedBuildSelect" aria-label="保存したビルド"><option value="">ビルドを選択</option></select><button type="button" id="savedBuildLoad" disabled>読み込む</button><button type="button" id="savedBuildRename" disabled>名前変更</button><button type="button" id="savedBuildDelete" class="danger" disabled>削除</button></div>`:'<div class="muted small">保存したビルドはありません。</div>';
+  box.innerHTML=names.length?`<div class="saved-build-picker"><select id="savedBuildSelect" aria-label="保存したビルド"><option value="">ビルドを選択</option></select><button type="button" id="savedBuildLoad" disabled>読み込む</button><button type="button" id="savedBuildRename" disabled>名前変更</button><button type="button" id="savedBuildDelete" class="danger" disabled>削除</button></div><div class="small" id="savedBuildLoadStatus" role="status"></div>`:'<div class="muted small">保存したビルドはありません。</div>';
   if(names.length){
     const picker=$('savedBuildSelect'),load=$('savedBuildLoad'),rename=$('savedBuildRename'),remove=$('savedBuildDelete');
     for(const name of names)picker.add(new Option(name,name));
@@ -8109,17 +8109,31 @@ function renderSavedBuilds(){
     const sync=()=>{load.disabled=rename.disabled=remove.disabled=!picker.value;};
     picker.onchange=sync;
     sync();
+    const loadFeedback=(message,className,diagnostic)=>{
+      const output=$('savedBuildLoadStatus');
+      if(output){
+        output.className='small '+className;output.textContent=message;
+        if(diagnostic)output.dataset.loadDiagnostic=diagnostic;else delete output.dataset.loadDiagnostic;
+      }
+    };
     const loadName=name=>{
       if(!name)return;
-      if(!confirm(`ビルド「${name}」を読み込みます。現在の装備を置き換えます。コンボと計算の詳細設定は別に管理します。よろしいですか？`))return;
+      if(!confirm(`ビルド「${name}」を読み込みます。現在の装備を置き換えます。コンボと計算の詳細設定は別に管理します。よろしいですか？`)){
+        loadFeedback('読み込みをキャンセルしました。','muted');return;
+      }
       const saved=savedBuildMap()[name];
-      if(!saved||!buildSnapshotComparable(saved).weaponId){alert('保存ビルドの武器情報が不足しています。読み込みを中止しました。');return;}
+      if(!saved||!buildSnapshotComparable(saved).weaponId){loadFeedback('ビルドを読み込めませんでした。保存ビルドの武器情報が不足しています。','warn');return;}
       try{
         const kind=canonicalWeaponKind(DB.weapons.find(w=>String(w.id)===String(saved.weaponId)));
         const sameKind=kind===comboKind();
         applyBuildSnapshot({...saved,combo:{moves:[]}},{keepCalculationSettings:true,preserveCombo:sameKind});
         if(!sameKind)syncCombatCalculationScope();
-      }catch(e){alert('ビルドを読み込めませんでした：'+String(e.message||e));}
+        loadFeedback(`ビルド「${name}」を読み込みました。`,'ok');
+      }catch(e){
+        const reason=String(e?.message||e);
+        const dbMissing=/^保存ビルドの(?:武器|防具|装飾品)がDBに見つかりません/.test(reason);
+        loadFeedback(dbMissing?'ビルドを読み込めませんでした。保存した装備が見つかりません。公式データを読み込み直してください。':'ビルドを読み込めませんでした。','warn',reason);
+      }
     };
     const removeName=name=>{
       if(!name||!confirm(`ビルド「${name}」を削除しますか？`))return;
