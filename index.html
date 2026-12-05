@@ -3499,7 +3499,8 @@ function restoreStats(w){let st={attack:0,affinity:0,element:0,sharp:0,capacity:
       if(kind==='elem'){
         if(!['I','II','EX'].includes(level))return invalid('ARTIA_RESTORE_UNSUPPORTED:'+x);
         const derived=artiaFixedVariantStats(w)?.elementEvidence;
-        value=derived?ARTIA_ELEMENT_SOURCE_DB.weapons[w.kind]?.restore?.[level]:artiaElementBonus(w.kind,level);
+        const weaponKind=canonicalWeaponKind(w);
+        value=derived?ARTIA_ELEMENT_SOURCE_DB.weapons[weaponKind]?.restore?.[level]:artiaElementBonus(weaponKind,level);
         if(!(value>0))return invalid('ARTIA_RESTORE_ELEMENT_UNRESOLVED:'+x);
       }
       if(typeof value!=='number'||!Number.isFinite(value))return invalid('ARTIA_RESTORE_UNSUPPORTED:'+x);
