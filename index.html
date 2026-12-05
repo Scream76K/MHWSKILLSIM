@@ -1132,7 +1132,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.1">ベータ版 9.01</span> / 基準ゲーム Ver.1.042.00.02</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.2">ベータ版 9.02</span> / 基準ゲーム Ver.1.042.00.02</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -1996,6 +1996,22 @@ function isBaseArtia(w){
 const NORMAL_ARTIA_R8_RESTORE=Object.freeze({source:'OWNER_2026-10-25T22:53Z_RARE8_RESTORATION',limits:{atk:5,aff:3,sharp:2,elem:4,capacity:2},attack:5,affinity:5,sharpnessLength:30,capacity:1});
 const GOGMA_SHARP_CAPACITY_RESTORE=Object.freeze({source:'OWNER_2026-10-25T22:53Z_GOGMA_SHARP_CAPACITY',sharp:{I:30,EX:50},capacity:{I:1,EX:2},stageAliases:{I:'通常',EX:'EXMAX'}});
 function isNormalArtiaRare8(w){return isBaseArtia(w)&&w.rarity===8;}
+function normalArtiaRestoreKind(w,value){
+  const kind=typeof value==='string'?value.match(/^(atk|aff|elem|sharp|capacity):I$/)?.[1]:null;
+  return kind==='sharp'&&isArtiaBowgun(w)?'capacity':kind;
+}
+function normalArtiaRestoreChoiceAllowed(w,values,index,value){
+  if(!isNormalArtiaRare8(w)||value==='none'||value===values[index])return true;
+  const kind=normalArtiaRestoreKind(w,value);
+  if(!kind)return false;
+  return values.filter((other,i)=>i!==index&&normalArtiaRestoreKind(w,other)===kind).length<NORMAL_ARTIA_R8_RESTORE.limits[kind];
+}
+function artiaRestoreErrorText(reason){
+  const kind=String(reason||'').match(/^ARTIA_R8_RESTORE_LIMIT:(atk|aff|elem|sharp|capacity)$/)?.[1];
+  if(!kind)return '復元ボーナスの設定を確認してください。';
+  const label={atk:'基礎攻撃力強化',aff:'会心率強化',elem:'属性強化',sharp:'斬れ味強化',capacity:'装填数強化'}[kind];
+  return label+'は最大'+NORMAL_ARTIA_R8_RESTORE.limits[kind]+'枠です。超過している枠を変更してください。';
+}
 function normalArtiaStage(w){
   if(!isNormalArtiaRare8(w))return null;
   const a=build.artia;
@@ -2424,8 +2440,13 @@ function setWeaponSelectionById(id){
   const w=(Array.isArray(weaponIndexByKind[requested])?weaponIndexByKind[requested]:[]).find(x=>String(x.id)===String(id))||null;
   if(!w){if($('weapon'))$('weapon').value='';syncWeaponStateFromUI();updateWeaponInfo();renderArtia();renderComboForWeapon();renderTechniqueEditor();calcBuild();return;}
   if(String(w.kind||'')!==requested){if($('weapon'))$('weapon').value='';syncWeaponStateFromUI();stat(`公式kind不一致の武器選択を拒否：${String(w.kind||'')} / ${requested}`,'bad');return;}
+  const sameKind=canonicalWeaponKind(build.weapon)===canonicalWeaponKind(w);
   setArtiaEditorWeapon(build.weapon,w);
-  syncWeaponStateFromUI(); if(App.combo?.reset)App.combo.reset(); if($('combo'))$('combo').innerHTML='';
+  syncWeaponStateFromUI();
+  // Technique IDs are scoped to weapon type, not the weapon record. Preserve
+  // same-kind inputs and let the evaluator diagnose incompatible weapon states.
+  if(!sameKind){if(App.combo?.reset)App.combo.reset();if($('combo'))$('combo').innerHTML='';}
+  else App.combo?.syncFromDOM();
   updateWeaponInfo();renderArtia();renderComboForWeapon();renderTechniqueEditor();calcBuild();
 }
 function renderWeapon(){
@@ -2915,17 +2936,28 @@ function renderArtia(){
     const restoration=stage==='I'?'':build.artia.restores.map((v,i)=>{
       const supported=choices.some(([key])=>key===v),legacyAlias=stage&&bowgun&&v==='sharp:I';
       const prior=supported?'':`<option value="${esc(v)}"${legacyAlias?'':' disabled'}>${legacyAlias?'旧装填数指定 +1':'保存された復元（この武器では選択不可）'}</option>`;
-      return `<select class="aR" data-i="${i}" aria-label="復元ボーナス${i+1}">${choices.map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}${prior}</select>`;
+      return `<select class="aR" data-i="${i}" aria-label="復元ボーナス${i+1}">${choices.map(([key,label])=>`<option value="${key}"${normalArtiaRestoreChoiceAllowed(w,build.artia.restores,i,key)?'':' disabled'}>${label}</option>`).join('')}${prior}</select>`;
     }).join('');
     const ar=argenesisCraftedPremise(w,build.artia),saPhial=ordinaryArtiaSwitchAxePhial(w,build.artia);
     const arNote=ar?`<div class="muted small">生産時の属性値：${ar.baseDisplay+ar.materialDisplayAdd} ／ 砲撃：${{normal:'通常型',long:'放射型',wide:'拡散型'}[ar.shellType]}・やや強い（暫定）</div>`:'';
+    const restoreError=stage==='II'?restoreStats(w).reason:null;
     const saNote=saPhial?`<div class="muted small">ビン：${saPhial.kind==='element'?'強属性ビン':'強撃ビン'}（暫定）</div>`:'';
     const stageEditor=stage?`<label for="aBaseStage">アーティアの段階</label><select id="aBaseStage"><option value="I">アーティアⅠ（復元なし）</option><option value="II">アーティアⅡ（復元あり）</option></select>`:'';
-    box.innerHTML=`<b>${esc(w.name)}（レア${esc(w.rarity)}）</b>${stageEditor}<div class="muted">生産素材：同一属性の攻撃素材3個固定（暫定採用・現行版未検証）</div><label for="aElem">武器属性</label><select id="aElem">${Object.entries(elements).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select>${arNote}${saNote}${stage==='I'?'':`<label>復元ボーナス（最大5枠）</label><div id="aRestore">${restoration}</div>`}`;
+    box.innerHTML=`<b>${esc(w.name)}（レア${esc(w.rarity)}）</b>${stageEditor}<div class="muted">生産素材：同一属性の攻撃素材3個固定（暫定採用・現行版未検証）</div><label for="aElem">武器属性</label><select id="aElem">${Object.entries(elements).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select>${arNote}${saNote}${stage==='I'?'':`<label>復元ボーナス（最大5枠）</label><div id="aRestore">${restoration}</div>${restoreError?`<p id="aRestoreError" class="small bad" role="status">${esc(artiaRestoreErrorText(restoreError))}</p>`:''}`}`;
     const stageSelect=$('aBaseStage');
     if(stageSelect){stageSelect.value=stage;stageSelect.onchange=()=>{build.artia.baseStage=stageSelect.value;renderArtia();calcBuild()};}
     $('aElem').value=element;$('aElem').onchange=()=>{build.artia.element=$('aElem').value;renderArtia();calcBuild()};
-    box.querySelectorAll('.aR').forEach((el,i)=>{el.value=build.artia.restores[i];el.onchange=()=>{build.artia.restores[i]=el.value;calcBuild()}});
+    box.querySelectorAll('.aR').forEach((el,i)=>{el.value=build.artia.restores[i];el.onchange=()=>{
+      const key=el.value;
+      if(!choices.some(([value])=>value===key)||!normalArtiaRestoreChoiceAllowed(w,build.artia.restores,i,key)){
+        el.value=build.artia.restores[i];return;
+      }
+      build.artia.restores[i]=key;
+      if(stage==='II'){
+        renderArtia();$('aRestore').querySelectorAll('.aR')[i]?.focus({preventScroll:true});
+      }
+      calcBuild();
+    }});
     return;
   }
   const elems=['fire','water','ice','thunder','dragon','poison','paralysis','sleep','blast'];
@@ -3395,11 +3427,9 @@ function restoreStats(w){let st={attack:0,affinity:0,element:0,sharp:0,capacity:
   for(const x of restores){
     if(x==='none'||x===''||x===null||x===undefined)continue;
     if(isNormalArtiaRare8(w)){
-      const m=typeof x==='string'&&x.match(/^(atk|aff|elem|sharp|capacity):I$/);
-      if(!m)return invalid('ARTIA_R8_RESTORE_UNSUPPORTED:'+String(x));
-      let kind=m[1];
       // Retain the old shared save key; interpret it only at the bowgun boundary.
-      if(kind==='sharp'&&isArtiaBowgun(w))kind='capacity';
+      const kind=normalArtiaRestoreKind(w,x);
+      if(!kind)return invalid('ARTIA_R8_RESTORE_UNSUPPORTED:'+String(x));
       counts[kind]=(counts[kind]||0)+1;
       if(counts[kind]>NORMAL_ARTIA_R8_RESTORE.limits[kind])return invalid('ARTIA_R8_RESTORE_LIMIT:'+kind);
       if(kind==='capacity'){
@@ -3635,7 +3665,7 @@ function calcBuild(){clearCurrentCustomResult();normalizeArtiaProduction();rende
   let stats={weaponId:w?.id??null,attack:baseAttackTrue,attackTrue:baseAttackTrue,affinity:isArtiaWeapon(w)?(fixed?Number(fixed.affinity):0):(Number(w?.affinity??0)),element:0,elementType:'',defense:1,weaponCoefficient:coef,weaponKind:kind};
   Object.assign(stats,{attackKnown,affinityKnown,armorThunderResistanceInput:armorThunderResistanceInput(build.armor)});
   Object.assign(stats,MHWElementState.unknown('','ELEMENT_WEAPON_NOT_SELECTED'));
-  if(w){add(total,weaponSkills(w));const ei=isArtiaWeapon(w)?(fixed?{...fixed,type:fixed.elementType,value:fixed.element}:MHWElementState.unknown(build.artia.element,'ELEMENT_FIXED_VARIANT_MISSING')):weaponElementInfo(w);Object.assign(stats,{element:ei.value??ei.element,elementType:ei.type??ei.elementType,elementKnown:ei.elementKnown,typeKnown:ei.typeKnown,elementStatus:ei.elementStatus,elementReason:ei.elementReason});if(!isArtiaWeapon(w)||fixed){let rs=restoreStats(w);stats.attack+=Number(rs.attack);stats.affinity+=Number(rs.affinity);if(stats.elementKnown)stats.element+=Number(rs.element);}}
+  if(w){add(total,weaponSkills(w));const ei=isArtiaWeapon(w)?(fixed?{...fixed,type:fixed.elementType,value:fixed.element}:MHWElementState.unknown(build.artia.element,'ELEMENT_FIXED_VARIANT_MISSING')):weaponElementInfo(w);Object.assign(stats,{element:ei.value??ei.element,elementType:ei.type??ei.elementType,elementKnown:ei.elementKnown,typeKnown:ei.typeKnown,elementStatus:ei.elementStatus,elementReason:ei.elementReason});if(!isArtiaWeapon(w)||fixed){const rs=restoreStats(w);stats.attack+=Number(rs.attack);stats.affinity+=Number(rs.affinity);if(rs.reason){stats.artiaRestoreError=rs.reason;stats.attackKnown=false;stats.affinityKnown=false;Object.assign(stats,MHWElementState.unknown(stats.elementType,rs.reason));}else if(stats.elementKnown)stats.element+=Number(rs.element);}}
   for(const k of ['head','chest','arms','waist','legs']){let a=build.armor[k];if(a){add(total,armorSkills(a));stats.defense+=armorMaxDefense(a)}}
   // ハンター本体の基礎防御力1を含める。防具5部位だけではゲーム内表示より1低くなる。
   // 武器に defenseBonus が設定されている場合は、それも加算する。
@@ -3955,7 +3985,8 @@ function renderSummary(){
   let s=calcState.stats;
   const black=s.conditionalConditionPlan?.blackEclipse;
   if(black&&black.normalState){const n=s.conditionalConditionPlan.normal;s={...s,attackTrue:n.attackTrue,attack:n.attackTrue*(($('useWeaponCoeff')?.checked!==false)?s.weaponCoefficient:1),affinity:n.affinity};}
-  const aff=Math.round(Math.min(100,Math.max(-100,s.affinity))), maxAff=Number.isFinite(s.maxAffinity)?Math.round(s.maxAffinity):'未算出';
+  const aff=Number.isFinite(s.affinity)?Math.round(Math.min(100,Math.max(-100,s.affinity)))+'%':'未算出';
+  const maxAff=!s.artiaRestoreError&&Number.isFinite(s.maxAffinity)?Math.round(s.maxAffinity)+'%':'未算出';
   const one=calcState.realOneHit||{status:'UNAVAILABLE',reason:'REAL_SLICE:NOT_EVALUATED'};
   const channelText=ch=>{const m=one.channels?.[ch]?.metrics?.firstHitReference??one.channels?.[ch]?.metrics?.comboTotalDamage,c=one.channels?.[ch]?.components?.[0],d=one.channels?.[ch]?.diagnostics;const reason=one.channels?.[ch]?.execution?.reason||one.channels?.[ch]?.issues?.[0]?.reason||m?.reason||one.reason||'RESULT_UNAVAILABLE';return m?.status==='available'?`${Number(m.value).toFixed(1)}${c?` [${esc(c.source)} rev.${esc(c.revision)}]`:''}${d?.hhEventModel?' [暫定総計：旋律・響玉回数と成立順序は未検証]':d?.referenceOnly?' [参考値・暫定]':d?.formalStatus==='PROVISIONAL'?' [暫定・資料ベース]':d?.formalStatus==='UNVERIFIED'?' [未検証範囲あり]':''}`:`未算出：${esc(reason)}`;};
   const finalCB=one.channels?.normal?.finalState?.chargeBlade;
@@ -3981,19 +4012,20 @@ function renderSummary(){
     ? '通常 '+oneCompactChannel('normal')+' ／ 最大 '+oneCompactChannel('maximum')
     : '未算出（'+oneUnresolvedSummary(one.reason)+'）';
   $('buildSummary').innerHTML=`<div class="game-status" style="grid-column:1/-1">
-    <div class="gs-row"><span class="gs-label">攻撃力</span><span class="gs-value">${Math.round(s.attack)}<span class="gs-sub">真 ${Math.round(s.attackTrue)}</span></span></div>
-    <div class="gs-row"><span class="gs-label">会心率</span><span class="gs-value gs-percentage">${aff}%</span></div>
-    <div class="gs-row"><span class="gs-label">最大会心率</span><span class="gs-value gs-percentage">${maxAff}%</span></div>
+    <div class="gs-row"><span class="gs-label">攻撃力</span><span class="gs-value">${Number.isFinite(s.attack)&&Number.isFinite(s.attackTrue)?`${Math.round(s.attack)}<span class="gs-sub">真 ${Math.round(s.attackTrue)}</span>`:'未算出'}</span></div>
+    <div class="gs-row"><span class="gs-label">会心率</span><span class="gs-value gs-percentage">${aff}</span></div>
+    <div class="gs-row"><span class="gs-label">最大会心率</span><span class="gs-value gs-percentage">${maxAff}</span></div>
     <div class="gs-row"><span class="gs-label">属性</span><span class="gs-value">${equipmentElementDisplay(s,{detail:false})}</span></div>
     <div class="gs-row"><span class="gs-label">防御力</span><span class="gs-value">${Math.round(s.defense)}</span></div>
     <div class="gs-row gs-one-hit-result"><span class="gs-label">選択技の実計算</span><span class="gs-value"><span class="one-hit-compact">${oneCompactText}</span>${['normal','maximum'].map(ch=>(one.channels?.[ch]?.diagnostics?.ignoredSkillEffects?.length||one.channels?.[ch]?.diagnostics?.unappliedEffects?.length)?'<div class="small" data-ignored-skill-channel="'+ch+'">'+(ch==='normal'?'通常':'最大')+ignoredSkillEffectsDisplay(one.channels[ch].diagnostics)+'</div>':'').join('')}<details class="one-hit-diagnostics"><summary>詳細・保留理由</summary><div class="one-hit-diagnostic-body">${oneText}</div></details></span></div>
   </div>`;
+  if(s.artiaRestoreError)$('buildSummary').innerHTML+=`<p class="small bad" role="status">${esc(artiaRestoreErrorText(s.artiaRestoreError))}</p>`;
   $('buildSummary').innerHTML+=consumerStandardAmmoNote(calcState.realOneHit?.evaluationPlan)+bowBladescalePremiseDisplay(calcState.realOneHit)+lbgBladescalePremiseDisplay(calcState.realOneHit)+hbgBladescalePremiseDisplay(calcState.realOneHit)+bladescaleHoningPremiseDisplay(calcState.realOneHit);
   $('skillOutput').innerHTML=renderBuildSkillBuckets(calcState);
 }
 
 function renderArtiaSkillDetail(){if(!isArtia(selectedWeapon()))return '';let out=[];for(const [label,id,type] of [['シリーズ',build.artia.seriesSkill,'series'],['グループ',build.artia.groupSkill,'group']]){const skill=skillById(id);if(!skill)continue;const a=artiaSkillActivation(skill,type);out.push(`${label}スキル：${esc(skill.name)} ${a.active?`発動（${a.count}/${a.required}）`:`未発動（${a.count}/${a.required}）`}`)}return out.join('<br>')||'シリーズ/グループスキル：なし';}
-function renderDetail(){let w=selectedWeapon(),rows=[];if(w)rows.push(`<tr><th>武器</th><td>${esc(w.name)}<br>攻撃 ${Math.round(calcState.stats.attack)}（真攻撃力 ${Math.round(calcState.stats.attackTrue)} / ${$('useWeaponCoeff')?.checked!==false?`係数×${calcState.stats.weaponCoefficient}`:`係数なし`}） / 会心 ${Math.round(calcState.stats.affinity)}% / 最大会心 ${Number.isFinite(calcState.stats.maxAffinity)?Math.round(calcState.stats.maxAffinity)+'%':'未算出'} / 属性 ${equipmentElementDisplay(calcState.stats,{detail:false})} / スロット ${slotText(w.slots)}${isArtia(w)?`<br>巨戟：${esc({attack:'攻撃激化',affinity:'会心激化',element:'属性激化'}[build.artia.production])}<br>${artiaProductionBreakdown(w)}<br>${artiaRestoreBreakdown(w)}<br>${renderArtiaSkillDetail()}`:''}</td></tr>`);for(let [k,n] of [['head','頭'],['chest','胴'],['arms','腕'],['waist','腰'],['legs','脚']]){let a=build.armor[k];if(a)rows.push(`<tr><th>${n}</th><td>${esc(a.name)}<br>限界突破スロット ${slotText(maxBreakSlots(a))}</td></tr>`)}rows.push(`<tr><th>護石</th><td>${$('charmPreset')?.selectedOptions[0]?.textContent||'自由設定'}<br>スキル ${Object.entries(currentCharmSkills()).map(x=>esc(x[0])+' Lv'+x[1]).join(' / ')||'なし'}<br>スロット ${esc(charmSlotPattern(build.charmCustom))}</td></tr>`);$('buildDetail').innerHTML=`<table>${rows.join('')}</table>`}
+function renderDetail(){let w=selectedWeapon(),rows=[];if(w)rows.push(`<tr><th>武器</th><td>${esc(w.name)}<br>攻撃 ${Number.isFinite(calcState.stats.attack)&&Number.isFinite(calcState.stats.attackTrue)?`${Math.round(calcState.stats.attack)}（真攻撃力 ${Math.round(calcState.stats.attackTrue)} / ${$('useWeaponCoeff')?.checked!==false?`係数×${calcState.stats.weaponCoefficient}`:'係数なし'}）`:'未算出'} / 会心 ${Number.isFinite(calcState.stats.affinity)?Math.round(calcState.stats.affinity)+'%':'未算出'} / 最大会心 ${!calcState.stats.artiaRestoreError&&Number.isFinite(calcState.stats.maxAffinity)?Math.round(calcState.stats.maxAffinity)+'%':'未算出'} / 属性 ${equipmentElementDisplay(calcState.stats,{detail:false})} / スロット ${slotText(w.slots)}${isArtia(w)?`<br>巨戟：${esc({attack:'攻撃激化',affinity:'会心激化',element:'属性激化'}[build.artia.production])}<br>${artiaProductionBreakdown(w)}<br>${artiaRestoreBreakdown(w)}<br>${renderArtiaSkillDetail()}`:''}</td></tr>`);for(let [k,n] of [['head','頭'],['chest','胴'],['arms','腕'],['waist','腰'],['legs','脚']]){let a=build.armor[k];if(a)rows.push(`<tr><th>${n}</th><td>${esc(a.name)}<br>限界突破スロット ${slotText(maxBreakSlots(a))}</td></tr>`)}rows.push(`<tr><th>護石</th><td>${$('charmPreset')?.selectedOptions[0]?.textContent||'自由設定'}<br>スキル ${Object.entries(currentCharmSkills()).map(x=>esc(x[0])+' Lv'+x[1]).join(' / ')||'なし'}<br>スロット ${esc(charmSlotPattern(build.charmCustom))}</td></tr>`);$('buildDetail').innerHTML=`<table>${rows.join('')}</table>`}
 function monsterHZ(){let p=selectedPart(),w=selectedWeapon(),x=p?.multipliers||{};let phys=canonicalWeaponKind(w)==='heavy-bowgun'||canonicalWeaponKind(w)==='light-bowgun'||canonicalWeaponKind(w)==='bow'?x.pierce:x.slash;if(canonicalWeaponKind(w)==='hammer'||canonicalWeaponKind(w)==='hunting-horn')phys=x.blunt;const elem=x[calcState.stats.elementType];return {hz:typeof phys==='number'&&Number.isFinite(phys)?phys*100:null,ehz:typeof elem==='number'&&Number.isFinite(elem)?elem*100:null};}
 function syncDamage(){let s=calcState.stats;if(s.attackTrue!=null)$('dAttack').value=Math.round(s.attackTrue);$('dAff').value=Math.round(s.maxAffinity ?? s.affinity);$('dElem').value=Math.round(s.element);let h=monsterHZ();if(h.hz!=null)$('dHZ').value=Math.round(h.hz);if(h.ehz!=null)$('dEHZ').value=Math.round(h.ehz);invalidateComboResults('装備または対象条件が変わりました。',{syncCombo:false});}
 function roundDamage2(x){return Math.round((Number(x)||0)*100)/100}
@@ -12055,7 +12087,7 @@ function consumerExplicitOpeningState(kind,ids,c,target,{mixedBow=false,swordVer
   if(ids.every(x=>x===id)&&(single||rapid)){
    const baseLevel=rapid?(rapid.baseAmmoLevel||1):Number(single[1]);
    let weapon;try{weapon=realPipelineWeapon(selectedWeapon(),c[key]);}catch{}
-   const ammo=weapon?.ammo?.find(a=>a.kind==='normal'&&a.level===baseLevel&&(!rapid||a.rapid===true));
+   const ammo=weapon?.ammo?.find(a=>a.kind==='normal'&&(rapid?a.level:a.effectiveLevel??a.level)===baseLevel&&(!rapid||a.rapid===true));
    if(ammo){
     const level=rapid?(rapid.effectiveAmmoLevel||1):baseLevel;
     fill(key,{ammoType:'NORMAL',ammoLevel:level,...(light?{shotMode:rapid?'RAPID':'NORMAL'}:{}),normalModeLevel:0,

@@ -108,7 +108,11 @@
   const kind=weapon?.kind,rows=Array.isArray(weapon?.ammo)?weapon.ammo.filter(a=>a?.kind==='normal'):null;
   if(!['heavy-bowgun','light-bowgun'].includes(kind)||!Array.isArray(rows)||rows.length!==1)return {reason:'BOWGUN_STANDARD:UNIQUE_NORMAL_AMMO_REQUIRED'};
   const ammo=rows[0];if(!Number.isInteger(ammo.level)||![1,2,3].includes(ammo.level))return {reason:'BOWGUN_STANDARD:AMMO_LEVEL_UNSUPPORTED'};
-  if(kind==='heavy-bowgun')return {ammoLevel:ammo.level,baseAmmoLevel:ammo.level,techniqueId:'HBG_NORMAL_AMMO_'+ammo.level,shotCount:10,contactCount:30,shotMode:'NORMAL'};
+  if(kind==='heavy-bowgun'){
+   const level=ammo.effectiveLevel??ammo.level;
+   if(level!==ammo.level&&level!==Math.min(ammo.level+1,3))return {reason:'BOWGUN_STANDARD:INVALID_EFFECTIVE_AMMO_LEVEL'};
+   return {ammoLevel:level,baseAmmoLevel:ammo.level,techniqueId:'HBG_NORMAL_AMMO_'+level,shotCount:10,contactCount:30,shotMode:'NORMAL'};
+  }
   if(ammo.rapid===false&&[1,2].includes(ammo.level)&&(!state.normalPowder||state.normalPowder==='NONE'))return {ammoLevel:ammo.level,baseAmmoLevel:ammo.level,techniqueId:'LBG_NORMAL_AMMO_'+ammo.level,shotCount:5,contactCount:15,shotMode:'NORMAL'};
   if(ammo.rapid!==true)return {reason:'BOWGUN_STANDARD:NONRAPID_LEVEL_OR_CAPABILITY_UNSUPPORTED',ammoLevel:ammo.level};
   if(ammo.level===1&&(!state.normalPowder||state.normalPowder==='NONE'))return {ammoLevel:1,baseAmmoLevel:1,techniqueId:'LBG_NORMAL_RAPID_1',shotCount:5,contactCount:25,shotMode:'RAPID'};

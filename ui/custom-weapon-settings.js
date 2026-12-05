@@ -35,7 +35,6 @@
  const spreadNotice='散弾は装填できますが、散弾の火力計算は未対応です。';
  const lbgAmmoCode=k=>(hbgElements[k]||k).toUpperCase();
  const lbgNative=k=>Object.keys(ammoNames).find(a=>lbgAmmoCode(a)===k);
- const lbgPowderKey=k=>k==='normal'?'normalPowder':Object.hasOwn(hbgElements,k)?'elementPowder':null;
  function updateLbgRoundControl(){
   const rounds=ammoField('light-bowgun','loadedRounds'),full=ammoField('light-bowgun','fullMagazine');
   if(rounds&&full)rounds.parentElement.hidden=full.value!=='NO';
@@ -72,6 +71,12 @@
   return p&&validParts(p,w)&&Object.keys(p).length>1?p:undefined;
  }
  function powderMatches(parts,ammo){return parts?.powderAmmo===ammo||parts?.powderAmmo==='element'&&Object.hasOwn(hbgElements,ammo)&&ammo!=='dragon';}
+ function ammoWithEffectiveLevel(a,parts){
+  return Math.min(a.level+(powderMatches(parts,a.kind)?1:0),3);
+ }
+ function ammoEntries(w,parts,kind,level){
+  return bowgunRows(w).filter(a=>a.kind===kind&&(level==null||ammoWithEffectiveLevel(a,parts)===level));
+ }
  function project(w,parts,mode){
   if(!parts||!Array.isArray(w?.ammo))return w;
   return {...w,ammo:w.ammo.map(a=>{
@@ -79,6 +84,10 @@
    const fits=key=>key===a.kind||key==='element'&&Object.hasOwn(hbgElements,a.kind);
    const base=Number(fits(parts.magazineAmmo))+Number(!!parts.modePart&&parts.modePart.startsWith('mag:')&&fits(parts.modePart.slice(4)));
    const rapid=parts.modePart==='rapid'&&mode==='RAPID'&&a.rapid===true?1:0;
+   // Preserve the native row (including rapid capability and original level).
+   // Only the observed level changes; capacity is a separate part effect.
+   const effectiveLevel=ammoWithEffectiveLevel(a,parts);
+   if(a.kind==='normal'&&effectiveLevel!==a.level)return {...a,effectiveLevel,capacity:a.capacity+base+rapid};
    return base+rapid?{...a,capacity:a.capacity+base+rapid}:a;
   })};
  }
@@ -308,16 +317,14 @@
   ammo.replaceChildren(...names.map(k=>new Option(ammoNames[k],typeCode(k))));
   if(!names.length)ammo.add(new Option('使用できる弾がありません',''));
   ammo.value=type?typeCode(type):'';ammo.disabled=!names.length;
-  const nativeRows=rows.filter(a=>a.kind===type);
-  const boost=powderMatches(parts,type);
-  const effective=a=>Math.min(a.level+(boost?1:0),3);
-  const levels=[...new Set(nativeRows.map(effective))].sort((a,b)=>b-a);
+  const nativeRows=ammoEntries(resolved,parts,type);
+  const levels=[...new Set(nativeRows.map(a=>ammoWithEffectiveLevel(a,parts)))].sort((a,b)=>b-a);
   const priorLevel=Number(level.value),resolvedLevel=!resetLevel&&overrides.has(level)&&levels.includes(priorLevel)?priorLevel:
     !resetLevel&&levels.includes(state?.ammoLevel)?state.ammoLevel:levels[0];
   if(overrides.has(level)&&!levels.includes(priorLevel))overrides.delete(level);
   level.replaceChildren(...levels.map(n=>new Option('Lv'+n,String(n))));
   level.disabled=true;level.value=String(resolvedLevel??'');
-  const applicable=nativeRows.filter(a=>effective(a)===resolvedLevel);
+  const applicable=ammoEntries(resolved,parts,type,resolvedLevel);
   const capacities=[...new Set(applicable.map(a=>a.capacity))],max=capacities.length===1?capacities[0]:null;
   if(!overrides.has(capacity))capacity.value=String(max??'');
   if(light){
@@ -374,9 +381,11 @@
   const chosenHbg=kind==='heavy-bowgun'&&overrides.has(ammoField(kind,'ammoType'))?ammoField(kind,'ammoType').value:null;
   if(chosenHbg&&hasMoves){
    const name=ammoNames[chosenHbg],level=Number(ammoField(kind,'ammoLevel').value);
-   if(!bowgunRows(weapon).some(a=>a.kind===chosenHbg&&Math.min(a.level+(powderMatches(equipped(selectedWeapon()),chosenHbg)?1:0),3)===level))
-    return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
+   const parts=equipped(selectedWeapon()),ammo=ammoEntries(weapon,parts,chosenHbg,level);
+   if(!ammo.length)return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
    if(chosenHbg==='spread')return {conditions,fields,error:spreadNotice};
+   if(chosenHbg==='pierce'&&ammo.every(a=>a.level!==level))
+    return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、強化火薬による貫通弾の火力計算は未対応です。'};
    const ids=(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
    const expected=hbgElements[chosenHbg]?'HBG_ELEMENT_FIRST_HIT_REFERENCE':(chosenHbg==='normal'||chosenHbg==='pierce'||chosenHbg==='sticky')?'HBG_'+chosenHbg.toUpperCase()+'_AMMO_'+level:null;
    if(!expected)return {conditions,fields,error:name+'の火力計算は未対応です。'};
@@ -384,13 +393,17 @@
   }
   const chosenLbg=kind==='light-bowgun'&&overrides.has(ammoField(kind,'ammoType'))?lbgNative(ammoField(kind,'ammoType').value):null;
   if(chosenLbg&&hasMoves){
-   const name=ammoNames[chosenLbg],level=Number(ammoField(kind,'ammoLevel').value),powder=lbgPowderKey(chosenLbg);
-   if(chosenLbg==='pierce'&&powderMatches(equipped(selectedWeapon()),chosenLbg)&&!bowgunRows(weapon).some(a=>a.kind===chosenLbg&&a.level===level))
-    return {conditions,fields,error:'貫通弾強化火薬を付けた貫通弾の火力計算は未対応です。'};
-   const added=powder&&existing?.[powder]==='LEVEL_PLUS_ONE'?1:0;
-   if(!bowgunRows(weapon).some(a=>a.kind===chosenLbg&&Math.min(a.level+added,3)===level))
-    return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
+   const name=ammoNames[chosenLbg],level=Number(ammoField(kind,'ammoLevel').value);
+   const parts=equipped(selectedWeapon()),ammo=ammoEntries(weapon,parts,chosenLbg,level);
+   if(!ammo.length)return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
    if(chosenLbg==='spread')return {conditions,fields,error:spreadNotice};
+   if(chosenLbg==='pierce'&&ammo.every(a=>a.level!==level))
+    return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、強化火薬による貫通弾の火力計算は未対応です。'};
+   const ids=(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
+   const ballisticRows=ids.map(id=>/^LBG_(NORMAL|PIERCE|SPREAD)_(AMMO|RAPID(?:_NATIVE)?)_([123])$/.exec(id));
+   if(ballisticRows.some(row=>row&&(row[1]!==chosenLbg.toUpperCase()||Number(row[3])!==level||
+    (row[2]==='AMMO'?'NORMAL':'RAPID')!==ammoField(kind,'shotMode').value)))
+    return {conditions,fields,error:'選択した弾種・弾レベル・射撃モードと、コンボの技を揃えてください。'};
   }
   const applyDefaults=hasMoves&&(!snapshot||saed)&&(saed||['long-sword','dual-blades'].includes(kind)||ballistic&&['light-bowgun','heavy-bowgun'].includes(kind));
   for(const f of config){
