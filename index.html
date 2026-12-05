@@ -3594,8 +3594,9 @@ function artiaRestoreBreakdown(w){
   const vals=(build.artia.restores||[]).map(x=>x==='none'?'なし':esc(artiaRestoreOptionLabel(x,w)!==x?artiaRestoreOptionLabel(x,w):(labels[x]||x)));
   const atk=(build.artia.restores||[]).reduce((n,x)=>x.startsWith('atk:')?n+({'I':5,'II':6,'III':9,'EX':12}[x.split(':')[1]]||0):n,0);
   const aff=(build.artia.restores||[]).reduce((n,x)=>x.startsWith('aff:')?n+({'I':5,'II':6,'III':8,'EX':10}[x.split(':')[1]]||0):n,0);
-  const elem=(build.artia.restores||[]).reduce((n,x)=>x.startsWith('elem:')?n+artiaElementBonus(w.kind,x.split(':')[1]):n,0);
-  return `復元：${vals.join(' / ')}<br>復元加算：攻撃 +${atk} / 会心 +${aff}% / 属性 +${elem}`;
+  const restoredElement=restoreStats(w).element;
+  const elem=Number.isFinite(restoredElement)?'+'+restoredElement:'未算出';
+  return `復元：${vals.join(' / ')}<br>復元加算：攻撃 +${atk} / 会心 +${aff}% / 属性 ${elem}`;
 }
 // r17 regression: 完成固定値へ進化差分を再加算しない。
 function artiaFixedValueRegressionFixtures(){
