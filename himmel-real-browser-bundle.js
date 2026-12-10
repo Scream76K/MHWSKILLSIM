@@ -958,8 +958,9 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
     events.push({type:'consume',contract:'LBG_RAPID_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:rule.consumedRounds,source});
     return Object.freeze({id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events});
    }
+   const heavyNormal=weaponType==='heavy-bowgun'&&record.referenceKind==='heavy-bowgun'&&record.referenceInput?.consumeHeavyNormalRound===true;
    const normalPair=weaponType==='light-bowgun'&&record.referenceKind==='light-bowgun'&&/^LBG_NORMAL_AMMO_[12]$/.test(techniqueId)&&record.referenceInput?.explicitNormalPair!=null;
-   return Object.freeze({id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events:[{type:'hit',components:[{id:techniqueId+':reference:0',kind:'reference',unit:'REFERENCE',source,coefficient:1,parameters:Object.freeze({hitIndex:0,effectTargets:record.referenceKind==='light-bowgun-ballistic'?['physical']:['physical','element'],effectStages:record.referenceKind==='light-bowgun-ballistic'?['attack','affinity']:['attack','affinity','element'],sourceTechniqueId:techniqueId,sourceRecord:Object.freeze({...record}),referenceKind:record.referenceKind,referenceInput:record.referenceInput})}]},...(normalPair?[{type:'consume',contract:'LBG_NORMAL_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:1,source}]:[])]});
+   return Object.freeze({id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events:[{type:'hit',components:[{id:techniqueId+':reference:0',kind:'reference',unit:'REFERENCE',source,coefficient:1,parameters:Object.freeze({hitIndex:0,effectTargets:record.referenceKind==='light-bowgun-ballistic'?['physical']:['physical','element'],effectStages:record.referenceKind==='light-bowgun-ballistic'?['attack','affinity']:['attack','affinity','element'],sourceTechniqueId:techniqueId,sourceRecord:Object.freeze({...record}),referenceKind:record.referenceKind,referenceInput:record.referenceInput})}]},...(normalPair||heavyNormal?[{type:'consume',contract:heavyNormal?'HBG_NORMAL_ROUND':'LBG_NORMAL_ROUND',resourcePath:[heavyNormal?'heavyBowgun':'lightBowgun','loadedRounds'],amount:1,source}]:[])]});
   }
   const cbHPrefix=weaponType==='charge-blade'&&['CB_AXE_TO_SWORD_MORPH','CB_SHIELD_THRUST'].includes(techniqueId)&&record.resourceContract?.id==='CB_H_PREFIX_RESOURCE'&&record.adoption?.approval==='Sentinel_b0338f54b160819183484aed19d41354'&&record.verificationStatus==='OWNER_APPROVED_PROVISIONAL';
   if(!['VERIFIED','PARTIALLY_VERIFIED'].includes(record.verificationStatus)&&!cbHPrefix)throw Error('REAL_SLICE:VERIFICATION_PENDING');
@@ -1138,8 +1139,9 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
     events.push({type:'consume',contract:'LBG_RAPID_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:rule.consumedRounds,source});
     return Object.freeze({id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events});
    }
+   const heavyNormal=weaponType==='heavy-bowgun'&&record.referenceKind==='heavy-bowgun'&&record.referenceInput?.consumeHeavyNormalRound===true;
    const normalPair=weaponType==='light-bowgun'&&record.referenceKind==='light-bowgun'&&/^LBG_NORMAL_AMMO_[12]$/.test(techniqueId)&&record.referenceInput?.explicitNormalPair!=null;
-   return Object.freeze({id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events:[{type:'hit',components:[{id:techniqueId+':reference:0',kind:'reference',unit:'REFERENCE',source,coefficient:1,parameters:Object.freeze({hitIndex:0,effectTargets:record.referenceKind==='light-bowgun-ballistic'?['physical']:['physical','element'],effectStages:record.referenceKind==='light-bowgun-ballistic'?['attack','affinity']:['attack','affinity','element'],sourceTechniqueId:techniqueId,sourceRecord:Object.freeze({...record}),referenceKind:record.referenceKind,referenceInput:record.referenceInput})}]},...(normalPair?[{type:'consume',contract:'LBG_NORMAL_ROUND',resourcePath:['lightBowgun','loadedRounds'],amount:1,source}]:[])]});
+   return Object.freeze({id:techniqueId,revision:String(record.revision),dataVersion:dbVersion,definitionStatus:'defined',events:[{type:'hit',components:[{id:techniqueId+':reference:0',kind:'reference',unit:'REFERENCE',source,coefficient:1,parameters:Object.freeze({hitIndex:0,effectTargets:record.referenceKind==='light-bowgun-ballistic'?['physical']:['physical','element'],effectStages:record.referenceKind==='light-bowgun-ballistic'?['attack','affinity']:['attack','affinity','element'],sourceTechniqueId:techniqueId,sourceRecord:Object.freeze({...record}),referenceKind:record.referenceKind,referenceInput:record.referenceInput})}]},...(normalPair||heavyNormal?[{type:'consume',contract:heavyNormal?'HBG_NORMAL_ROUND':'LBG_NORMAL_ROUND',resourcePath:[heavyNormal?'heavyBowgun':'lightBowgun','loadedRounds'],amount:1,source}]:[])]});
   }
   const cbHPrefix=weaponType==='charge-blade'&&['CB_AXE_TO_SWORD_MORPH','CB_SHIELD_THRUST'].includes(techniqueId)&&record.resourceContract?.id==='CB_H_PREFIX_RESOURCE'&&record.adoption?.approval==='Sentinel_b0338f54b160819183484aed19d41354'&&record.verificationStatus==='OWNER_APPROVED_PROVISIONAL';
   if(!['VERIFIED','PARTIALLY_VERIFIED'].includes(record.verificationStatus)&&!cbHPrefix)throw Error('REAL_SLICE:VERIFICATION_PENDING');
@@ -1471,6 +1473,10 @@ function createRealOneHitPipeline({versions,source,resolveBuild,resolveEffects,r
    if(state.heavyBowgun?.ignitionGauge!==event.amount)throw Error('HBG_IGNITION_MACHINE:FULL_GAUGE_REQUIRED');
    return {nextState:{...state,heavyBowgun:{...state.heavyBowgun,ignitionGauge:0}}};
   }
+  if(event.type==='consume'&&event.contract==='HBG_NORMAL_ROUND'&&weaponType==='heavy-bowgun'){
+   if(event.amount!==1||!Number.isInteger(state.heavyBowgun?.loadedRounds)||state.heavyBowgun.loadedRounds<1)throw Error('HBG_NORMAL:RELOAD_CROSSING_PENDING');
+   return {nextState:{...state,heavyBowgun:{...state.heavyBowgun,loadedRounds:state.heavyBowgun.loadedRounds-1}}};
+  }
   if(event.type==='consume'&&['LBG_RAPID_ROUND','LBG_NORMAL_ROUND'].includes(event.contract)&&weaponType==='light-bowgun'){
    if(!Number.isInteger(event.amount)||event.amount<1||!Number.isInteger(state?.lightBowgun?.loadedRounds)||state.lightBowgun.loadedRounds<event.amount)throw Error(event.contract==='LBG_NORMAL_ROUND'?'LBG_NORMAL_PAIR:RESOURCE_INVALID':'LBG_RAPID:RESOURCE_INVALID');
    return {nextState:{...state,lightBowgun:{...state.lightBowgun,loadedRounds:state.lightBowgun.loadedRounds-event.amount}}};
@@ -1678,6 +1684,10 @@ function createRealOneHitPipeline({versions,source,resolveBuild,resolveEffects,r
   if(event.type==='consume'&&event.contract==='HBG_IGNITION_FULL'&&weaponType==='heavy-bowgun'){
    if(state.heavyBowgun?.ignitionGauge!==event.amount)throw Error('HBG_IGNITION_MACHINE:FULL_GAUGE_REQUIRED');
    return {nextState:{...state,heavyBowgun:{...state.heavyBowgun,ignitionGauge:0}}};
+  }
+  if(event.type==='consume'&&event.contract==='HBG_NORMAL_ROUND'&&weaponType==='heavy-bowgun'){
+   if(event.amount!==1||!Number.isInteger(state.heavyBowgun?.loadedRounds)||state.heavyBowgun.loadedRounds<1)throw Error('HBG_NORMAL:RELOAD_CROSSING_PENDING');
+   return {nextState:{...state,heavyBowgun:{...state.heavyBowgun,loadedRounds:state.heavyBowgun.loadedRounds-1}}};
   }
   if(event.type==='consume'&&['LBG_RAPID_ROUND','LBG_NORMAL_ROUND'].includes(event.contract)&&weaponType==='light-bowgun'){
    if(!Number.isInteger(event.amount)||event.amount<1||!Number.isInteger(state?.lightBowgun?.loadedRounds)||state.lightBowgun.loadedRounds<event.amount)throw Error(event.contract==='LBG_NORMAL_ROUND'?'LBG_NORMAL_PAIR:RESOURCE_INVALID':'LBG_RAPID:RESOURCE_INVALID');

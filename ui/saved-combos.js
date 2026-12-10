@@ -60,16 +60,27 @@ function render(){
 function sync(){
  $('loadSavedCombo').disabled=$('deleteSavedCombo').disabled=!$('savedComboSelect').value;
 }
-function run(action){try{action();}catch{notice('保存コンボを更新できませんでした。元のデータは保持しています。');}}
+function run(action,status=notice){try{action();}catch{status('保存コンボを更新できませんでした。元のデータは保持しています。');}}
+function saveCombo(kind,name,moves,status,refresh){
+ run(()=>{
+  if(!kind||!name){status('武器とコンボ名を指定してください。');return;}
+  if([...name].length>40||!validMoves(moves)){status('コンボ名は40文字以内で、技を1つ以上追加してください。');return;}
+  const box=recover(),i=box.entries.findIndex(e=>e.kind===kind&&e.name===name);
+  if(i>=0&&!confirm('コンボ「'+name+'」を上書きしますか？'))return;
+  const entry={kind,name,moves};if(i>=0)box.entries[i]=entry;else box.entries.push(entry);
+  write(box);render();refresh(name);status('コンボ「'+name+'」を保存しました。');
+ },status);
+}
+function deleteCombo(kind,name,status){
+ run(()=>{
+  if(!kind||!name||!confirm('保存コンボ「'+name+'」を削除しますか？'))return;
+  const box=recover();box.entries=box.entries.filter(e=>e.kind!==kind||e.name!==name);
+  write(box);render();syncCombatCalculationScope();status('保存コンボを削除しました。編集中の技はそのままです。');
+ },status);
+}
 $('savedComboSelect').onchange=sync;
-$('saveNamedCombo').onclick=()=>run(()=>{
- const kind=comboKind(),name=$('savedComboName').value.trim(),moves=comboEditorMoves();
- if(!kind||!name){notice('武器とコンボ名を指定してください。');return;}
- if([...name].length>40||!validMoves(moves)){notice('コンボ名は40文字以内で、技を1つ以上追加してください。');return;}
- const box=recover(),i=box.entries.findIndex(e=>e.kind===kind&&e.name===name);
- if(i>=0&&!confirm('コンボ「'+name+'」を上書きしますか？'))return;
- const entry={kind,name,moves};if(i>=0)box.entries[i]=entry;else box.entries.push(entry);
- write(box);render();$('savedComboSelect').value=name;sync();notice('コンボ「'+name+'」を保存しました。');
+$('saveNamedCombo').onclick=()=>saveCombo(comboKind(),$('savedComboName').value.trim(),comboEditorMoves(),notice,name=>{
+ $('savedComboSelect').value=name;sync();
 });
 $('loadSavedCombo').onclick=()=>run(()=>{
  const kind=comboKind(),name=$('savedComboSelect').value,entry=recover().entries.find(e=>e.kind===kind&&e.name===name);
@@ -77,12 +88,12 @@ $('loadSavedCombo').onclick=()=>run(()=>{
  setComboModePreference('custom');App.combo.syncFromDOM();App.state.combo.moves=entry.moves;restoreComboRows();
  $('savedComboName').value=name;syncCombatCalculationScope();updateComparisonSelectedSummary();notice('コンボ「'+name+'」を読み込みました。');
 });
-$('deleteSavedCombo').onclick=()=>run(()=>{
- const kind=comboKind(),name=$('savedComboSelect').value;
- if(!kind||!name||!confirm('保存コンボ「'+name+'」を削除しますか？'))return;
- const box=recover();box.entries=box.entries.filter(e=>e.kind!==kind||e.name!==name);
- write(box);render();notice('保存コンボを削除しました。編集中の技はそのままです。');
+$('deleteSavedCombo').onclick=()=>deleteCombo(comboKind(),$('savedComboSelect').value,notice);
+const comparisonNotice=text=>{$('comparisonComboStatus').textContent=text;};
+if($('saveComparisonCombo'))$('saveComparisonCombo').onclick=()=>saveCombo(savedCombatCombo.kind,$('comparisonComboName').value.trim(),savedCombatCombo.moves,comparisonNotice,name=>{
+ syncCombatCalculationScope();$('comparisonComboTemplate').value=name;syncCombatCalculationScope();
 });
+if($('deleteComparisonCombo'))$('deleteComparisonCombo').onclick=()=>deleteCombo(savedCombatCombo.kind,$('comparisonComboTemplate').value,comparisonNotice);
 // Do not allow a named-build overwrite/delete to discard unmigrated rows on storage failure.
 function preserveLegacyBuild(builds,name){
  const build=builds[name],c=build?.combo;if(!c?.moves?.length)return true;
@@ -97,6 +108,10 @@ $('clearEditorCombo').onclick=()=>{
  setComboModePreference('auto');App.combo.syncFromDOM();App.state.combo.moves=[];restoreComboRows();
  $('savedComboSelect').value='';$('savedComboName').value='';sync();syncCombatCalculationScope();updateComparisonSelectedSummary();notice('標準コンボに戻しました。');
 };
-window.MHNamedCombos={render,preserveLegacyBuild};
+function forWeapon(kind){
+ try{return recover().entries.filter(e=>e.kind===kind);}
+ catch{notice('保存したコンボを読み込めませんでした。元のデータは保持しています。');return [];}
+}
+window.MHNamedCombos={render,preserveLegacyBuild,forWeapon};
 render();
 })();

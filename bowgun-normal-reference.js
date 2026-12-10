@@ -50,11 +50,17 @@
   const level=o.bladescaleLoading??0;
   if(!Number.isInteger(level)||![0,1].includes(level)||(level&&typeof o.bladescaleLoadingActive!=='boolean')||(!level&&o.bladescaleLoadingActive===true))throw Error('HBG_BLADESCALE:LEVEL_OR_ACTIVATION_INVALID');
   if(!level)return shotSkillBonuses(o,s,rule.shotSkills,ordinal);
-  if(kind!=='heavy-bowgun'||!Number.isInteger(ordinal)||ordinal<1||ordinal>10)throw Error('HBG_BLADESCALE:FIXED_TEN_NORMAL_SCOPE_PENDING');
+  const magazine=o.bladescaleMagazine===true;
+  if(magazine){
+   if(ordinal!==null||o.bladescaleLoadingActive!==true||s.magazineCapacity!==3||s.normalModeLevel!==0||
+      s.loadedRounds!==4-s.shotOrdinal||s.fullMagazine!==(s.shotOrdinal===1))throw Error('HBG_BLADESCALE:MAGAZINE_SCOPE_INVALID');
+   ordinal=s.shotOrdinal;
+  }
+  if(kind!=='heavy-bowgun'||!Number.isInteger(ordinal)||ordinal<1||ordinal>(magazine?3:10))throw Error('HBG_BLADESCALE:FIXED_TEN_NORMAL_SCOPE_PENDING');
   const b=rule.bladescaleLoading;
   if(b?.skillId!==160||b.level!==1||b.enhancedRounds!==3||b.physicalMultiplier!==1.4||b.scope!=='HBG_FIXED_TEN_NORMAL_ONLY'||b.status!=='SOURCE_BACKED_PROVISIONAL')throw Error('HBG_BLADESCALE:SOURCE_RULE_UNRESOLVED');
   const active=o.bladescaleLoadingActive,enhanced=active&&ordinal<=3,magazineOrdinal=active&&ordinal>3?ordinal-3:ordinal;
-  return {...shotSkillBonuses({...o,forceShot:enhanced?0:o.forceShot},s,rule.shotSkills,magazineOrdinal),bladescale:{...b,active,segment:enhanced?'BLADESCALE':'ORDINARY',magazineOrdinal,remainingEnhancedRounds:active?Math.max(0,3-ordinal):0,physicalMultiplier:enhanced?b.physicalMultiplier:1,elementMultiplier:1,activationAssumption:active?'PREACTIVATED_THREE_THEN_ORDINARY_SEVEN':'INACTIVE_ORDINARY_TEN'}};
+  return {...shotSkillBonuses({...o,forceShot:enhanced?0:o.forceShot},s,rule.shotSkills,magazineOrdinal),bladescale:{...b,...(magazine?{scope:'HBG_PREACTIVATED_THREE_MAGAZINE'}:{}),active,segment:enhanced?'BLADESCALE':'ORDINARY',magazineOrdinal,remainingEnhancedRounds:active?Math.max(0,3-ordinal):0,physicalMultiplier:enhanced?b.physicalMultiplier:1,elementMultiplier:1,activationAssumption:magazine?'PREACTIVATED_THREE_ONLY':active?'PREACTIVATED_THREE_THEN_ORDINARY_SEVEN':'INACTIVE_ORDINARY_TEN'}};
  }
  function normalSequence(o,engine,shotCount=10){
   const kind=o?.weaponKind,s=o?.state;
@@ -89,7 +95,7 @@
   return {comparisonPower:physical,physical,element:0,scope:rule.scope,state:{...s},trace:[{hit:o.hitIndex+1,mv,attack,affinity:aff,criticalExpectation:crit,physical,element:0,rapidModifier:rule.physicalModifier,rapidUp:up,normalUp,rangeModifier:rule.rangeModifier,...(shotSkills?{shotOrdinal:o.sequenceOrdinal,roundOrdinal:o.sequenceOrdinal,triggerOrdinal:o.sequenceOrdinal,shotAttackAdd:shotSkills.shotAttackAdd,shotAffinityAdd:shotSkills.shotAffinityAdd,effectiveAffinity:aff,...(shotSkills.bladescale?{bladescale:shotSkills.bladescale}:{})}:{})}],liveGameVerification:'PENDING'};
  }
  function rapidSequenceShotSkills(o,engine){
-  if(!Number.isInteger(o.sequenceOrdinal)||o.sequenceOrdinal<1||o.sequenceOrdinal>5)throw Error('LBG_RAPID_FIVE:SHOT_ORDINAL_INVALID');
+  if(!Number.isInteger(o.sequenceOrdinal)||o.sequenceOrdinal<1||o.sequenceOrdinal>(o.magazineCapacity??5))throw Error('LBG_RAPID_FIVE:SHOT_ORDINAL_INVALID');
   const source=engine.get('heavy-bowgun','HBG_NORMAL_REFERENCE_RULES')?.specialSourceValues,rules=source?.shotSkills;
   // Reuse the existing HBG source and evaluator. Only the consumed-round unit is
   // newly adopted; no magazine state or user-entered shot position is required.
@@ -97,7 +103,8 @@
   if(source?.status!=='SOURCE_CONFIRMED'||source.scope!=='EXPLICIT_COMMON_NORMAL_AMMO_SCENARIO'||!['firstAttack','forceAttack','forceAffinity'].every(key=>ranks(key,0,100))||!['firstElement','forceElement'].every(key=>ranks(key,1,2))||!Array.isArray(rules.forceAttackOrdinals)||rules.forceAttackOrdinals.length!==2||rules.forceAttackOrdinals[0]!==4||rules.forceAttackOrdinals[1]!==6||rules.forceAffinityStart!==4)throw Error('LBG_RAPID_FIVE:SHOT_SKILL_SOURCE_UNRESOLVED');
   const level=o.bladescaleLoading??0;
   if(!Number.isInteger(level)||![0,1].includes(level)||(level&&typeof o.bladescaleLoadingActive!=='boolean')||(!level&&o.bladescaleLoadingActive===true))throw Error('LBG_BLADESCALE:LEVEL_OR_ACTIVATION_INVALID');
-  if(!level)return shotSkillBonuses(o,o.state,rules,o.sequenceOrdinal);
+  if(!level)return o.magazineCapacity==null?shotSkillBonuses(o,o.state,rules,o.sequenceOrdinal):
+   shotSkillBonuses(o,{...o.state,magazineCapacity:o.magazineCapacity,shotOrdinal:o.sequenceOrdinal,fullMagazine:o.sequenceOrdinal===1},rules);
   const bladescaleRule=engine.get('light-bowgun',o.techniqueId)?.rapidRule?.bladescaleLoading;
   if(bladescaleRule?.skillId!==160||bladescaleRule.level!==1||bladescaleRule.enhancedRounds!==3||bladescaleRule.physicalMultiplier!==1.4||bladescaleRule.scope!=='LBG_FIXED_FIVE_NORMAL_RAPID_ONLY'||bladescaleRule.status!=='SOURCE_BACKED_PROVISIONAL')throw Error('LBG_BLADESCALE:SOURCE_RULE_UNRESOLVED');
   const active=o.bladescaleLoadingActive,enhanced=active&&o.sequenceOrdinal<=3,magazineOrdinal=active&&o.sequenceOrdinal>3?o.sequenceOrdinal-3:o.sequenceOrdinal;

@@ -40,6 +40,12 @@ function validate(s,legacy){
   validateBuild(s.currentBuild,{current:true});
   const map=savedBuildMap();for(const n of s.selectedNames){check(Object.hasOwn(map,n),'SAVED_BUILD_MISSING');validateBuild(map[n]);}
   if(s.comparisonRequested)check(s.selectedNames.length>0&&s.selectedNames.length<=3&&s.selectedNames.every(n=>map[n].weaponKind)&&new Set(s.selectedNames.map(n=>map[n].weaponKind)).size===1,'COMPARISON_KINDS');
+  if(s.savedCombat!==undefined){
+    check(s.savedCombat&&typeof s.savedCombat==='object'&&Array.isArray(s.savedCombat.moves)&&s.savedCombat.moves.length<=1000&&
+      s.savedCombat.moves.every(m=>m&&typeof m.techniqueId==='string')&&typeof s.savedCombat.kind==='string'&&
+      (s.savedCombat.mode==null||['standard','custom'].includes(s.savedCombat.mode)),'SAVED_COMBAT');
+  }
+  check(s.currentCombatRequested===undefined||typeof s.currentCombatRequested==='boolean','CURRENT_COMBAT');
   check(s.comboMode===undefined||['auto','standard','custom'].includes(s.comboMode),'COMBO_MODE');
   const c=s.conditions;for(const k of ['attack','aff','elem','mv','hz','ehz','sharp','esharp','cb','eCrit','dragonHz','uptime'])check(c[k]===''||c[k]==null&&legacy||['string','number'].includes(typeof c[k])&&Number.isFinite(Number(c[k])),'NUMBER:'+k);
   const source=c.dragonHitzoneSource;check(source&&['UNSET','MANUAL','MHDB_PART','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),'DRAGON_SOURCE');
@@ -63,6 +69,7 @@ function restore(s,legacy){
   // Named build loads are separate and leave the current calculation conditions alone.
   s={...s,currentBuild:{...s.currentBuild,selectedHp:'FULL_HP'},conditions:{...s.conditions,selectedHp:'FULL_HP'}};
   const before={comboMode:comboModePreference(),model:copy(build),calc:copy(calcState),combo:copy(App.state.combo),controls:captureDataControls(),kind:$('weaponKind').value,rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,output:$('compareOut').innerHTML,resultMode:$('compareOut').dataset.resultMode};
+  const comparisonBefore={names:compareSelectedNames(),kind:savedCombatCombo.kind,mode:savedCombatCombo.mode,moves:savedCombatCombo.moves,settings:window.MHCustomWeaponSettings?.captureComparisonSettings()};
   const defaults=compareStep5Snapshot();restoring=true;
   try{
     if(legacy){s.conditions=fillAbsent(s.conditions,defaults);s.conditions.cb=s.conditions.cb==null?'':String(s.conditions.cb);if(!s.currentBuild.target)s.currentBuild.target={monsterId:s.target.monster,partId:s.target.part};}
@@ -73,10 +80,20 @@ function restore(s,legacy){
     check(equal(compareStep5Snapshot(),s.conditions),'CONDITION_ROUNDTRIP');
     if(!legacy)check(sameBuild(s.currentBuild,buildSnapshot()),'BUILD_ROUNDTRIP');
     calcBuild();restoreConditions(s.conditions);
-    renderSavedBuilds();document.querySelectorAll('#compareBuilds input[data-compare-name]').forEach(e=>{e.checked=s.selectedNames.includes(e.dataset.compareName);});
-    if(typeof updateComparisonSelectedSummary==='function')updateComparisonSelectedSummary();
-    if(s.comparisonRequested){runBuildCompare({independentCombo:true,useEditorCombo:wantsSharedEditorCombo()});check(lastBuildComparisonRows?.length===s.selectedNames.length,'COMPARISON');lastBuildComparisonBaselineIndex=s.baselineIndex;renderCachedBuildComparison();}
-    // runBuildCompare already recalculates/restores the current build. A further calcBuild would invalidate its new table.
+    renderSavedBuilds();
+    if(s.currentCombatSettings)window.MHCustomWeaponSettings?.restoreCurrentSettings(comboKind(),s.currentCombatSettings);
+    if(s.currentCombatRequested)calculateCurrentComparisonRow(resolveCombatContext());
+    document.querySelectorAll('#compareBuilds input[data-compare-name]').forEach(e=>{e.checked=s.selectedNames.includes(e.dataset.compareName);});
+    const selected=syncCombatCalculationScope();
+    if(selected?.selected&&s.savedCombat?.kind===selected.kind){
+      savedCombatCombo.moves=s.savedCombat.moves;
+      savedCombatCombo.mode=s.savedCombat.mode??null;
+      window.MHCustomWeaponSettings?.restoreComparisonSettings(s.savedCombat.settings);
+      syncCombatCalculationScope();
+    }
+    updateComparisonSelectedSummary();
+    if(s.comparisonRequested){runCombatCalculation();check(lastBuildComparisonRows?.length===s.selectedNames.length,'COMPARISON');lastBuildComparisonBaselineIndex=s.baselineIndex;renderCachedBuildComparison();}
+    // Recalculation below would invalidate the restored comparison table.
     check(equal(compareStep5Snapshot(),s.conditions),'FINAL_CONDITIONS');
     if(!legacy)check(sameBuild(s.currentBuild,buildSnapshot()),'FINAL_BUILD');
     return true;
@@ -84,7 +101,10 @@ function restore(s,legacy){
     build=copy(before.model);calcState=copy(before.calc);App.state.build=build;App.state.calc=calcState;App.state.combo=copy(before.combo);
     $('weaponKind').value=before.kind;refreshWeaponListForCurrentKind();renderAll();restoreDataControls(before.controls,{restoreOptions:true});App.state.combo=copy(before.combo);restoreComboRows();
     build=before.model;App.state.build=build;App.state.combo=before.combo;calcState=before.calc;App.state.calc=calcState;lastBuildComparisonRows=before.rows;lastBuildComparisonContext=before.context;lastBuildComparisonBaselineIndex=before.baseline;$('compareOut').innerHTML=before.output;
+    document.querySelectorAll('#compareBuilds input[data-compare-name]').forEach(input=>{input.checked=comparisonBefore.names.includes(input.dataset.compareName);});
+    savedCombatCombo.kind=comparisonBefore.kind;savedCombatCombo.mode=comparisonBefore.mode;savedCombatCombo.moves=comparisonBefore.moves;
     setComboModePreference(before.comboMode);
+    window.MHCustomWeaponSettings?.restoreComparisonSettings(comparisonBefore.settings);
     if(before.resultMode===undefined)delete $('compareOut').dataset.resultMode;else $('compareOut').dataset.resultMode=before.resultMode;
     throw error;
   }finally{restoring=false;}
@@ -104,7 +124,10 @@ function save(){
   try{
     const names=compareSelectedNames(),rows=lastBuildComparisonRows;
     const requested=!!rows&&equal(rows.map(r=>r.name),names);
-    const session={schemaVersion:2,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:0,comparisonRequested:requested};
+    const savedCombat=names.length&&savedCombatCombo.kind?{kind:savedCombatCombo.kind,mode:savedCombatCombo.mode,moves:savedCombatCombo.moves,settings:window.MHCustomWeaponSettings?.captureComparisonSettings()}:undefined;
+    const currentCombatRequested=!!calcState.publicCombatResult&&calcState.publicCombatResult.key===consumerCurrentInputKey();
+    const currentCombatSettings=window.MHCustomWeaponSettings?.captureCurrentSettings(comboKind());
+    const session={schemaVersion:2,savedCombat,currentCombatRequested,currentCombatSettings,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:0,comparisonRequested:requested};
     const raw=JSON.stringify(session);check(raw.length<=2000000,'SIZE');localStorage.setItem(KEY,raw);clearDiagnostic();
   }catch(error){notice(String(error?.message||error),{saving:true});}
 }
