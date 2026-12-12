@@ -35,7 +35,7 @@
  const hbgElements={flaming:'fire',water:'water',thunder:'thunder',freeze:'ice',dragon:'dragon'};
  const elementAmmo=new Set(Object.keys(hbgElements));
  const lbgElementId='LBG_ELEMENT_FIRST_HIT_REFERENCE',hbgElementId='HBG_ELEMENT_FIRST_HIT_REFERENCE';
- const bowgunRows=w=>(w?.ammo||[]).filter(a=>Object.hasOwn(ammoNames,a.kind)&&Number.isInteger(a.level)&&a.level>0&&a.level<=3&&(a.capacity==null||Number.isInteger(a.capacity)&&a.capacity>0));
+ const bowgunRows=w=>(w?.ammo||[]).filter(a=>Object.hasOwn(ammoNames,a.kind)&&((Number.isInteger(a.level)&&a.level>0&&a.level<=3)||a.completionEvidence?.levelUnconfirmed===true)&&(a.capacity==null||Number.isInteger(a.capacity)&&a.capacity>0));
  const hbgDefaultOnly=new Set(['magazineCapacity','range','shotOrdinal','fullMagazine']);
  const lbgDefaultOnly=new Set(['loadedRounds','range','shotOrdinal','fullMagazine']);
  const bowgunKind=k=>k==='heavy-bowgun'||k==='light-bowgun';
@@ -80,6 +80,7 @@
  }
  function powderMatches(parts,ammo){return parts?.powderAmmo===ammo||parts?.powderAmmo==='element'&&Object.hasOwn(hbgElements,ammo)&&ammo!=='dragon';}
  function ammoWithEffectiveLevel(a,parts){
+  if(a.completionEvidence?.levelUnconfirmed)return null;
   return a.effectiveLevel??Math.min(a.level+(powderMatches(parts,a.kind)&&a.completionEvidence?.powder!=='LEVEL_PLUS_ONE'?1:0),3);
  }
  function ammoEntries(w,parts,kind,level){
@@ -390,7 +391,7 @@
    const matching=rows.filter(row=>row.kind===type);
    const levels=[...new Set(matching.map(row=>row.effectiveLevel))];
    const row=matching.length===1?matching[0]:null;
-   return {type,label:ammoNames[type],level:levels.length===1?levels[0]:null,capacity:row?.capacity??null,rapid:row?.rapid===true,
+   return {type,label:ammoNames[type],levelUnconfirmed:row?.completionEvidence?.levelUnconfirmed===true,level:levels.length===1?levels[0]:null,capacity:row?.capacity??null,rapid:row?.rapid===true,
     nativeLevel:row&&!row.completionEvidence?row.level:null,
     ...(kind==='heavy-bowgun'&&type==='thunder'&&row?.level===1&&row.effectiveLevel===2&&parts?.powderAmmo==='element'?{elementPowderRaised:true}:{})};
   });
@@ -489,11 +490,11 @@
    const mode=ammoField(kind,'shotMode'),rapid=mode.querySelector('[value=RAPID]');
    rapid.disabled=!applicable.length||!applicable.every(a=>a.rapid===true);
    const standard=comparison?savedCombatComboMode()==='standard':defaultComboSelected();
-   mode.parentElement.hidden=!editor||!elementAmmo.has(type)||!standard;
+   mode.parentElement.hidden=!editor||(!elementAmmo.has(type)&&type!=='spread')||!standard;
   }
   const contacts=ammoField(kind,'contactCount');
   if(contacts)contacts.parentElement.hidden=!elementAmmo.has(type)||type==='dragon';
-  ammoNotice(kind).textContent=(elementAmmo.has(type)&&resolvedLevel>2?'この弾Lvは装填できますが、初段の計算に必要な係数は未確認です。':type==='spread'&&!standardLevel?spreadNotice:type==='dragon'?(light&&!rows.some(a=>a.kind==='dragon'&&a.completionEvidence?.scope==='GOGMA_DRAGON_AMMO')?'滅龍弾の火力計算は現在未対応です。':'滅龍弾は適正距離で、弾1発につき初回命中のみの参考値を計算します。'):elementAmmo.has(type)?
+  ammoNotice(kind).textContent=(elementAmmo.has(type)&&resolvedLevel>2?'この弾Lvは装填できますが、初段の計算に必要な係数は未確認です。':type==='spread'?'散弾の標準比較は、各射の全弾が選択部位に命中する条件です。':type==='dragon'?'通常射撃Lv1は選択部位に1発6ヒット固定、物理・龍属性とも順序減衰なしの比較です。速射対応ライトのLv1は比較用の共通仮定として物理・龍とも0.70、1消費で2投射×各6ヒットです。撮影構成以外への適用と比較基準版での成分別倍率は未実測です。':elementAmmo.has(type)?
    light?'火・水・雷・氷の標準比較は、適正距離で選択部位に投射体ごとに6ヒット固定です。速射は消費1発で2投射体。命中数の入力は指定コンボに使います。':'ヘビィ火・水・雷・氷の標準比較は、適正距離で選択した部位に各射6ヒット固定です。命中数の入力は指定コンボに使います。':'');
  }
  function refresh(){
@@ -571,13 +572,15 @@
     const ammo=ammoEntries(resolved,parts,type,level);
     actionAmmo=ammo.length===1?ammo[0]:null;
     if(!ammo.length)return {conditions,fields,error:'この武器では選択した弾種・弾Lvを装填できません。'};
-    if(light&&type==='dragon'&&!ammo.some(a=>a.completionEvidence?.scope==='GOGMA_DRAGON_AMMO'))return {conditions,fields,error:'ライトボウガンの滅龍弾は火力計算に未対応です。'};
-    if(light&&type==='dragon'&&actionMode!=='RAPID')return {conditions,fields,error:'この滅龍弾の初段参考は速射に対応しています。'};
+    const legacyLightDragon=light&&type==='dragon'&&!(['NORMAL','RAPID'].includes(actionMode)&&level===1&&fixedContacts!==1);
+    if(legacyLightDragon&&!ammo.some(a=>a.completionEvidence?.scope==='GOGMA_DRAGON_AMMO'))return {conditions,fields,error:'ライトボウガンの滅龍弾は火力計算に未対応です。'};
+    if(legacyLightDragon&&actionMode!=='RAPID')return {conditions,fields,error:'この滅龍弾の初段参考は速射に対応しています。'};
     if(actionMode==='RAPID'&&(!light||!ammo.every(a=>a.rapid===true)))return {conditions,fields,error:'この弾は速射に対応していません。'};
     const prefix=light?'LBG':'HBG';
     let id=elementAmmo.has(type)?(light?lbgElementId:hbgElementId):null;
     if(!id&&['normal','pierce','spread','sticky'].includes(type))id=prefix+'_'+type.toUpperCase()+'_'+(actionMode==='RAPID'?'RAPID':'AMMO')+'_'+level;
     if(light&&type==='normal'&&actionMode==='RAPID'&&level===3&&ammo.every(a=>a.level===3))id='LBG_NORMAL_RAPID_NATIVE_3';
+    if(type==='spread')id=prefix+'_SPREAD_AMMO_'+level;
     if(!id||!TechniqueDBEngine.get(kind,id))return {conditions,fields,error:(ammoNames[type]||'この弾種')+'の'+(actionMode==='RAPID'?'速射':'通常射撃')+'は火力計算に未対応です。'};
     const profiles=window.MHComparisonBallisticWeapons;
     if(type==='pierce'&&level===2&&actionMode==='NORMAL'&&rows.length===1&&
@@ -604,11 +607,10 @@
    const name=ammoNames[chosenHbg],level=Number(ammoField(kind,'ammoLevel').value);
    const ammo=ammoEntries(weapon,parts,chosenHbg,level);
    if(!ammo.length)return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
-   if(chosenHbg==='spread')return {conditions,fields,error:spreadNotice};
    if(chosenHbg==='pierce'&&ammo.every(a=>a.level!==level))
     return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、強化火薬による貫通弾の火力計算は未対応です。'};
    const ids=(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
-   const expected=hbgElements[chosenHbg]?'HBG_ELEMENT_FIRST_HIT_REFERENCE':(chosenHbg==='normal'||chosenHbg==='pierce'||chosenHbg==='sticky')?'HBG_'+chosenHbg.toUpperCase()+'_AMMO_'+level:null;
+   const expected=hbgElements[chosenHbg]?'HBG_ELEMENT_FIRST_HIT_REFERENCE':(['normal','pierce','sticky','spread'].includes(chosenHbg))?'HBG_'+chosenHbg.toUpperCase()+'_AMMO_'+level:null;
    if(!expected)return {conditions,fields,error:name+'の火力計算は未対応です。'};
    if(!ids.every(id=>id===expected))return {conditions,fields,error:'選択した弾種・弾レベルと、コンボの技を揃えてください。'};
   }
@@ -621,7 +623,8 @@
   let capacityIndependentElement=false;
   if(lbgElement||hbgElement){
    const ammoType=lbgElement?lbgNative(ammoField(kind,'ammoType').value):chosenHbg,ammoLevel=Number(ammoField(kind,'ammoLevel').value);
-   if(ammoType==='dragon'&&lbgElement&&!bowgunRows(weapon).some(a=>a.kind==='dragon'&&a.completionEvidence?.scope==='GOGMA_DRAGON_AMMO'))return {conditions,fields,error:'ライトボウガンの滅龍弾は火力計算に未対応です。'};
+   const dragonComparison=ammoType==='dragon'&&ammoLevel===1&&['NORMAL','RAPID'].includes(actionMode)&&fixedContacts!==1;
+   if(!dragonComparison&&ammoType==='dragon'&&lbgElement&&!bowgunRows(weapon).some(a=>a.kind==='dragon'&&a.completionEvidence?.scope==='GOGMA_DRAGON_AMMO'))return {conditions,fields,error:'ライトボウガンの滅龍弾は火力計算に未対応です。'};
    if(!elementAmmo.has(ammoType))return {conditions,fields,error:'武器の設定で属性弾を選んでください。'};
    const rows=moves??comboEditorMoves();
    const expected=lbgElement?lbgElementId:hbgElementId;
@@ -636,12 +639,13 @@
     return {conditions,fields,error:'このアーティアの装填数は未確認です。装填順・満装填の指定を解除してから計算してください。'};
 
    if(![1,2].includes(ammoLevel))return {conditions,fields,error:'この条件の属性弾Lvは火力計算に未対応です。'};
-   const countControl=ammoField(kind,'contactCount'),contactCount=ammoType==='dragon'?1:fixedContacts??Number(countControl.value);
+   const countControl=ammoField(kind,'contactCount'),contactCount=dragonComparison?6:fixedContacts??(ammoType==='dragon'?1:Number(countControl.value));
    if(!Number.isInteger(contactCount)||contactCount<1||contactCount>6)return {conditions,fields,error:'1発あたりの命中数を1〜6で指定してください。'};
    const fullMagazine=fixedMagazine||ammoField(kind,'fullMagazine').value==='YES';
    const shotOrdinal=Number(ammoField(kind,'shotOrdinal').value);
    if(!fixedMagazine&&ammoField(kind,'range').value!=='CRITICAL')return {conditions,fields,error:'属性弾の参考計算は適正距離に対応しています。'};
-   if(mode==='RAPID'&&!fullMagazine)return {conditions,fields,error:'属性弾の速射は満装填からの参考計算に対応しています。'};
+   if(mode==='RAPID'&&!fullMagazine&&!dragonComparison)return {conditions,fields,error:'属性弾の速射は満装填からの参考計算に対応しています。'};
+   if(dragonComparison)Object.assign(entries,{contactModelId:window.BowgunElementReference.fixedComparison(kind,'dragon').id,shotMode:mode,magazineCapacity:ammo[0].capacity});
    Object.assign(entries,{ammoLevel,range:'CRITICAL',contactPolicy:'EXPLICIT_CONTACTS',contactTargetPolicy:'CURRENT_TARGET',contactCount,
     ...(capacityIndependentElement?{magazineCapacity:null,shotOrdinal:null,fullMagazine:null,loadedRounds:null}:{shotOrdinal,fullMagazine}),...(lbgElement?{ammoType:lbgAmmoCode(ammoType),shotMode:mode,normalModeLevel:0,rapidReady:mode==='RAPID'}:
      {ammoType:'ELEMENT',elementType:hbgElements[ammoType],normalModeLevel:conditions.hbgState?.normalModeLevel??0})});
@@ -652,7 +656,6 @@
    const name=ammoNames[chosenLbg],level=Number(ammoField(kind,'ammoLevel').value);
    const ammo=ammoEntries(weapon,parts,chosenLbg,level);
    if(!ammo.length)return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
-   if(chosenLbg==='spread')return {conditions,fields,error:spreadNotice};
    const ids=(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
    const shotMode=actionMode||ammoField(kind,'shotMode').value;
    const rapidMeasured=chosenLbg==='pierce'&&shotMode==='RAPID'&&level===2&&weapon?.id===792&&weapon?.gameId===32&&
@@ -666,7 +669,7 @@
     return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、この条件での強化貫通弾の火力計算は未対応です。'};
    const ballisticRows=lbgIds.map(id=>/^LBG_(NORMAL|PIERCE|SPREAD)_(AMMO|RAPID(?:_NATIVE)?)_([123])$/.exec(id));
    if(ballisticRows.some(row=>row&&(row[1]!==chosenLbg.toUpperCase()||Number(row[3])!==level||
-    (row[2]==='AMMO'?'NORMAL':'RAPID')!==shotMode)))
+    (chosenLbg!=='spread'&&(row[2]==='AMMO'?'NORMAL':'RAPID')!==shotMode))))
     return {conditions,fields,error:'選択した弾種・弾レベル・射撃モードと、コンボの技を揃えてください。'};
    if(rapidMeasured||measured&&ids.length===1&&ids[0]==='LBG_PIERCE_AMMO_'+level){
     if(ammoField(kind,'range').value!==(rapidMeasured?'CRITICAL':'NEAR'))
@@ -682,23 +685,23 @@
     Object.assign(entries,{shotMode,ammoType:'PIERCE',ammoLevel:level});
    }
   }
-  // The existing two-trigger reference uses a proven native magazine. On
-  // that route the displayed default is full, so the evaluator can derive
-  // remaining rounds from the native capacity and explicitly chosen ordinal.
-  // Do not copy the hidden loaded-rounds control into a full-magazine opening.
-  const pairIds=kind==='light-bowgun'?(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,'')):[];
-  const ordinaryPair=!snapshot&&pairIds.length===2&&pairIds[0]===pairIds[1]&&
-   /^LBG_NORMAL_AMMO_[12]$/.test(pairIds[0])&&(actionMode||ammoField(kind,'shotMode')?.value)==='NORMAL'&&
-   [null,undefined,'NONE'].includes(existing?.normalPowder)&&[null,undefined,'NONE'].includes(existing?.rapidMagazine)&&
-   [null,undefined,'NONE'].includes(existing?.specialMagazine);
-  if(ordinaryPair&&missing(existing?.fullMagazine)&&!overrides.has(ammoField(kind,'fullMagazine'))&&ammoField(kind,'fullMagazine').value==='YES')
-   entries.fullMagazine=true;
+  // The specified ordinary sequence uses the opening shown in the editor.
+  // Keep explicit saved openings and ignore hidden remaining rounds when full.
+  const ordinarySequence=!snapshot&&lbgIds.length>=1&&lbgIds.every(id=>id===lbgIds[0])&&
+   /^LBG_NORMAL_AMMO_[12]$/.test(lbgIds[0])&&(actionMode||ammoField(kind,'shotMode')?.value)==='NORMAL'&&
+   [null,undefined,'NONE'].includes(existing?.normalPowder);
+  const singleRapidTwo=!snapshot&&lbgIds.length===1&&lbgIds[0]==='LBG_NORMAL_RAPID_2';
+  if(ordinarySequence||singleRapidTwo){
+   const full=ammoField(kind,'fullMagazine'),ordinal=ammoField(kind,'shotOrdinal');
+   if(missing(existing?.fullMagazine)&&!overrides.has(full))entries.fullMagazine=full.value==='YES';
+   if(missing(existing?.shotOrdinal)&&!overrides.has(ordinal)&&ordinal.value==='1')entries.shotOrdinal=1;
+  }
   const applyDefaults=hasMoves&&(!snapshot||saed)&&(saed||['long-sword','dual-blades'].includes(kind)||ballistic&&['light-bowgun','heavy-bowgun'].includes(kind));
   for(const f of config){
    const input=group.querySelector('[data-weapon-field="'+f.key+'"]');
    if(!input)continue;
    if(fixedMagazine&&['range','shotOrdinal','loadedRounds','fullMagazine','magazineCapacity'].includes(f.key))continue;
-   if(f.key==='contactCount'&&(fixedContacts!==null||lbgElement&&chosenLbg==='dragon'||hbgElement&&chosenHbg==='dragon'))continue;
+   if(f.key==='contactCount'&&(entries.contactModelId||fixedContacts!==null||lbgElement&&chosenLbg==='dragon'||hbgElement&&chosenHbg==='dragon'))continue;
    const edited=overrides.has(input);
    if(edited&&!input.validity.valid)return {conditions,fields:[],error:f.label+'を入力範囲内で指定してください。'};
    if(kind==='heavy-bowgun'){

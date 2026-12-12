@@ -86,13 +86,15 @@
   if(rule?.status!=='OWNER_APPROVED_PROVISIONAL'||!Number.isInteger(o.hitIndex)||o.hitIndex<0||o.hitIndex>=rule.hitCount)throw Error('LBG_RAPID:HIT_CONTRACT_INVALID');
   if(s?.shotMode!=='RAPID'||s.rapidReady!==true||s.range!=='CRITICAL'||s.contactPolicy!=='ALL_FIVE'||s.weaponAmmoEntry?.rapid!==true)throw Error('LBG_RAPID:STATE_INVALID');
   if(o.rapidUp!==0&&o.rapidUp!==rule.skillLevel)throw Error('LBG_RAPID:SKILL_LEVEL_INVALID');
-  const shotSkills=o.sequenceOrdinal===undefined?null:rapidSequenceShotSkills(o,engine);
+  const shotSkills=o.sequenceOrdinal!==undefined?rapidSequenceShotSkills(o,engine):
+   (o.firstShot||o.forceShot)?shotSkillBonuses(o,s,engine.get('heavy-bowgun','HBG_NORMAL_REFERENCE_RULES')?.specialSourceValues?.shotSkills):null;
+  const ordinal=o.sequenceOrdinal??s.shotOrdinal;
   const mv=valid(engine.get('light-bowgun',rule.sourceTechniqueId)?.specialSourceValues?.mvPerHit,0,100),attack=valid(o.attack,0,10000)+(shotSkills?.shotAttackAdd??0),hz=valid(o.physicalHitzone,0,100),aff=Math.min(100,valid(o.affinity,-100,100)+(shotSkills?.shotAffinityAdd??0)),critMult=valid(o.criticalMultiplier,1,2),crit=aff>=0?1+aff/100*(critMult-1):1+aff/100*.25,up=o.rapidUp?rule.skillMultiplier:1;
   const normalUpRules=engine.get('light-bowgun','LBG_NORMAL_REFERENCE_RULES')?.specialSourceValues?.normalUp,normalUpLevel=o.normalUp??0;
   if(!Number.isInteger(normalUpLevel)||!Object.hasOwn(normalUpRules||{},normalUpLevel))throw Error('LBG_RAPID:NORMAL_UP_LEVEL_INVALID');
   const normalUp=valid(normalUpRules[normalUpLevel],1,2);
   const physical=physicalHit(attack,mv,hz,crit,rule.physicalModifier*rule.rangeModifier*up*normalUp*(shotSkills?.bladescale?.physicalMultiplier??1));
-  return {comparisonPower:physical,physical,element:0,scope:rule.scope,state:{...s},trace:[{hit:o.hitIndex+1,mv,attack,affinity:aff,criticalExpectation:crit,physical,element:0,rapidModifier:rule.physicalModifier,rapidUp:up,normalUp,rangeModifier:rule.rangeModifier,...(shotSkills?{shotOrdinal:o.sequenceOrdinal,roundOrdinal:o.sequenceOrdinal,triggerOrdinal:o.sequenceOrdinal,shotAttackAdd:shotSkills.shotAttackAdd,shotAffinityAdd:shotSkills.shotAffinityAdd,effectiveAffinity:aff,...(shotSkills.bladescale?{bladescale:shotSkills.bladescale}:{})}:{})}],liveGameVerification:'PENDING'};
+  return {comparisonPower:physical,physical,element:0,scope:rule.scope,state:{...s},trace:[{hit:o.hitIndex+1,mv,attack,affinity:aff,criticalExpectation:crit,physical,element:0,rapidModifier:rule.physicalModifier,rapidUp:up,normalUp,rangeModifier:rule.rangeModifier,...(shotSkills?{shotOrdinal:ordinal,roundOrdinal:ordinal,triggerOrdinal:ordinal,shotAttackAdd:shotSkills.shotAttackAdd,shotAffinityAdd:shotSkills.shotAffinityAdd,effectiveAffinity:aff,...(shotSkills.bladescale?{bladescale:shotSkills.bladescale}:{})}:{})}],liveGameVerification:'PENDING'};
  }
  function rapidSequenceShotSkills(o,engine){
   if(!Number.isInteger(o.sequenceOrdinal)||o.sequenceOrdinal<1||o.sequenceOrdinal>(o.magazineCapacity??5))throw Error('LBG_RAPID_FIVE:SHOT_ORDINAL_INVALID');

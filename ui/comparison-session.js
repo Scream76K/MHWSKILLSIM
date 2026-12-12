@@ -48,8 +48,8 @@ function validate(s,legacy){
   check(s.currentCombatRequested===undefined||typeof s.currentCombatRequested==='boolean','CURRENT_COMBAT');
   check(s.comboMode===undefined||['auto','standard','custom'].includes(s.comboMode),'COMBO_MODE');
   const c=s.conditions;for(const k of ['attack','aff','elem','mv','hz','ehz','sharp','esharp','cb','eCrit','dragonHz','uptime'])check(c[k]===''||c[k]==null&&legacy||['string','number'].includes(typeof c[k])&&Number.isFinite(Number(c[k])),'NUMBER:'+k);
-  const source=c.dragonHitzoneSource;check(source&&['UNSET','MANUAL','MHDB_PART','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),'DRAGON_SOURCE');
-  const receipt=['MHDB_PART','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),keys=receipt?['kind','monsterId','partId','state','dragonHz']:['kind'];
+  const source=c.dragonHitzoneSource;check(source&&['UNSET','MANUAL','MHDB_PART','ARKVELD_CHAIN_REFERENCE','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),'DRAGON_SOURCE');
+  const receipt=['MHDB_PART','ARKVELD_CHAIN_REFERENCE','TRAINING_REFERENCE','KING_REFERENCE'].includes(source.kind),keys=receipt?['kind','monsterId','partId','state','dragonHz']:['kind'];
   check(equal(Object.keys(source).sort(),keys.sort()),'DRAGON_SHAPE');
   if(receipt)check(source.monsterId===s.target.monster&&source.partId===s.target.part&&Number.isFinite(source.dragonHz)&&source.dragonHz>=0&&source.dragonHz<=100&&source.state===(source.kind==='KING_REFERENCE'?s.target.state:null),'DRAGON_RECEIPT');
 }
