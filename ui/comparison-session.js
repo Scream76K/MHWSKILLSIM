@@ -2,15 +2,53 @@
 (function(){
 'use strict';
 const KEY='mhwilds-comparison-session-v2',LEGACY_KEY='mhwilds-comparison-session-v1';
-let initialized=false,attempted=false,restoring=false,blocked=false,timer=null;
+let initialized=false,attempted=false,restoring=false,blocked=false,targetPending=false,timer=null;
+let deferredLegacyBaseline=null;
+const targetNotice="前回の対象部位を確認できません。対象と部位を選び直してください。";
+window.pendingComparisonTargetMessage=()=>targetPending?targetNotice:"";
+function holdTarget(){
+  targetPending=true;
+  $('status').dataset.sessionRestoreDiagnostic='SESSION_TARGET_SOURCE_UNVERIFIED';
+  stat(targetNotice,'warn');
+  $('compareOut').textContent=targetNotice;
+}
+window.MHComparisonSessionTargetHold=holdTarget;
 const copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>backupEqual(a,b);
-const sameBuild=(a,b)=>equal(buildSnapshotComparable(a),buildSnapshotComparable(b));
+function deferredBaselineIndex(names){
+  const saved=deferredLegacyBaseline;
+  if(!saved||names.length!==saved.names.length||!names.every(name=>saved.names.includes(name)))return null;
+  return names.indexOf(saved.name);
+}
+window.MHComparisonSessionTakeBaseline=names=>{
+  if(targetPending)return null;
+  const index=deferredBaselineIndex(names);
+  if(index!==null)deferredLegacyBaseline=null;
+  return index;
+};
+
+function sameBuild(saved,actual){
+  const weapon=DB.weapons.find(w=>String(w.id)===String(saved?.weaponId));
+  const kind=weapon&&canonicalWeaponKind(weapon);
+  if(kind==='light-bowgun'||kind==='heavy-bowgun'){
+    // Older sessions omit unselected slots. Resolve only those defaults
+    // on the comparison copy, after validation of the stored choices.
+    if(saved.bowgunParts===null)return false;
+    const parts=window.MHBowgunLoadout?.equipped(weapon,saved.bowgunParts??{weaponId:String(weapon.id)});
+    if(parts)saved={...saved,bowgunParts:parts};
+  }
+  return equal(buildSnapshotComparable(saved),buildSnapshotComparable(actual));
+}
 const check=(ok,reason)=>{if(!ok)throw Error('SESSION_'+reason);};
 function clearDiagnostic(){const status=$('status');if(status)delete status.dataset.sessionRestoreDiagnostic;}
 function notice(reason,{saving=false}={}){
   const status=$('status');
   if(status)status.dataset.sessionRestoreDiagnostic=String(reason);
   stat(saving?'編集中の条件を端末に保存できませんでした。':'前回の編集・比較条件を復元できませんでした。保存済み装備と元の記録は保持しています。','warn');
+}
+function targetUsesMHDB(record){
+  // Training and King Arkveld's explicit reference parts are defined by the app.
+  const kingReference=record.monster.endsWith(':king')&&/^king-alsh:[0-8]$/.test(record.part);
+  return Boolean(record.monster&&record.monster!=='training-room'&&!kingReference);
 }
 function target(){return {monster:$('monster').value,part:$('monsterPart').value,state:selectedKingChainState()};}
 function restoreConditions(c){
@@ -36,7 +74,7 @@ function validate(s,legacy){
   check(Array.isArray(s.selectedNames)&&s.selectedNames.length<=1000&&s.selectedNames.every(n=>typeof n==='string')&&new Set(s.selectedNames).size===s.selectedNames.length,'NAMES');
   check(typeof s.comparisonRequested==='boolean'&&Number.isInteger(s.baselineIndex)&&s.baselineIndex>=0&&s.baselineIndex<Math.max(1,s.selectedNames.length),'BASELINE');
   check(typeof s.target.monster==='string'&&typeof s.target.part==='string'&&['released','releasedOff'].includes(s.target.state),'TARGET');
-  const m=selectableMonsters().find(m=>String(m.id)===s.target.monster);check(!s.target.monster||m,'TARGET_MISSING');check(!s.target.part||m?.parts?.some(p=>String(p.id)===s.target.part),'TARGET_PART_MISSING');
+  check(s.targetDataHash===undefined||typeof s.targetDataHash==='string'&&/^[0-9a-f]{64}$/.test(s.targetDataHash),'TARGET_DATA_HASH');
   validateBuild(s.currentBuild,{current:true});
   const map=savedBuildMap();for(const n of s.selectedNames){check(Object.hasOwn(map,n),'SAVED_BUILD_MISSING');validateBuild(map[n]);}
   if(s.comparisonRequested)check(s.selectedNames.length>0&&s.selectedNames.length<=3&&s.selectedNames.every(n=>map[n].weaponKind)&&new Set(s.selectedNames.map(n=>map[n].weaponKind)).size===1,'COMPARISON_KINDS');
@@ -62,6 +100,30 @@ function fillAbsent(value,defaults){
 }
 function restore(s,legacy){
   validate(s,legacy);
+  const bridge=activeMonsterRekey;
+  if(bridge?.sourceHash===s.targetDataHash&&bridge?.targetHash===activeDataPack?.sha256&&bridge?.targets){
+    const {monster,part}=s.target,newPart=bridge.targets[monster]?.[part];
+    const current=s.currentBuild.target;
+    if(newPart&&current?.monsterId===monster&&current.partId===part){
+      const dragon=s.conditions.dragonHitzoneSource;
+      s={...s,targetDataHash:bridge.targetHash,target:{...s.target,part:newPart},
+        currentBuild:{...s.currentBuild,target:{...current,partId:newPart}},
+        conditions:dragon.kind==='MHDB_PART'?{...s.conditions,dragonHitzoneSource:{...dragon,partId:newPart}}:s.conditions};
+    }
+  }
+  const resolvedMonster=selectableMonsters().find(m=>String(m.id)===s.target.monster);
+  const missingPart=s.target.part&&!resolvedMonster?.parts?.some(p=>String(p.id)===s.target.part);
+  const unverifiedSource=targetUsesMHDB(s.target)&&(!s.targetDataHash||s.targetDataHash!==activeDataPack?.sha256);
+  if(!unverifiedSource){
+    check(!s.target.monster||resolvedMonster,'TARGET_MISSING');
+    check(!missingPart,'TARGET_PART_MISSING');
+  }
+  const needsTarget=unverifiedSource;
+  if(needsTarget){
+    s={...s,target:{monster:'',part:'',state:'released'},
+      currentBuild:{...s.currentBuild,target:{monsterId:'',partId:''}},
+      conditions:{...s.conditions,hz:'',ehz:'',dragonHz:'',dragonHitzoneSource:{kind:'UNSET'}}};
+  }
   const buildHp=normalizeSelectedHp(s.currentBuild.selectedHp),conditionHp=normalizeSelectedHp(s.conditions.selectedHp);
   check(buildHp&&conditionHp,'SELECTED_HP_INVALID');
   if(!legacy)check(buildHp===conditionHp,'SELECTED_HP_MISMATCH');
@@ -69,6 +131,7 @@ function restore(s,legacy){
   // Named build loads are separate and leave the current calculation conditions alone.
   s={...s,currentBuild:{...s.currentBuild,selectedHp:'FULL_HP'},conditions:{...s.conditions,selectedHp:'FULL_HP'}};
   const before={comboMode:comboModePreference(),model:copy(build),calc:copy(calcState),combo:copy(App.state.combo),controls:captureDataControls(),kind:$('weaponKind').value,rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,output:$('compareOut').innerHTML,resultMode:$('compareOut').dataset.resultMode};
+  const ammoBefore={...comparisonCurrentAmmo};
   const comparisonBefore={names:compareSelectedNames(),kind:savedCombatCombo.kind,mode:savedCombatCombo.mode,moves:savedCombatCombo.moves,settings:window.MHCustomWeaponSettings?.captureComparisonSettings()};
   const defaults=compareStep5Snapshot();restoring=true;
   try{
@@ -82,7 +145,16 @@ function restore(s,legacy){
     calcBuild();restoreConditions(s.conditions);
     renderSavedBuilds();
     if(s.currentCombatSettings)window.MHCustomWeaponSettings?.restoreCurrentSettings(comboKind(),s.currentCombatSettings);
-    if(s.currentCombatRequested)calculateCurrentComparisonRow(resolveCombatContext());
+    if(comboKind()==='heavy-bowgun'){
+      const legacyAmmo=legacySpecialAmmoSelection(s.currentBuild,s.currentCombatSettings);
+      const selection=s.currentCombatSettings?.comparisonRowAmmo;
+      if(legacyAmmo||typeof selection==='string'){
+        comparisonCurrentAmmo.selection=typeof selection==='string'?selection:legacyAmmo;
+        comparisonCurrentAmmo.fromLegacy=true;
+        syncCombatCalculationScope();
+      }
+    }
+    if(!needsTarget&&s.currentCombatRequested)calculateCurrentComparisonRow(resolveCombatContext());
     document.querySelectorAll('#compareBuilds input[data-compare-name]').forEach(e=>{e.checked=s.selectedNames.includes(e.dataset.compareName);});
     const selected=syncCombatCalculationScope();
     if(selected?.selected&&s.savedCombat?.kind===selected.kind){
@@ -92,12 +164,19 @@ function restore(s,legacy){
       syncCombatCalculationScope();
     }
     updateComparisonSelectedSummary();
-    if(s.comparisonRequested){runCombatCalculation();check(lastBuildComparisonRows?.length===s.selectedNames.length,'COMPARISON');lastBuildComparisonBaselineIndex=s.baselineIndex;renderCachedBuildComparison();}
+    if(!needsTarget&&s.comparisonRequested){runCombatCalculation();check(lastBuildComparisonRows?.length===s.selectedNames.length,'COMPARISON');lastBuildComparisonBaselineIndex=s.baselineIndex;renderCachedBuildComparison();}
     // Recalculation below would invalidate the restored comparison table.
     check(equal(compareStep5Snapshot(),s.conditions),'FINAL_CONDITIONS');
     if(!legacy)check(sameBuild(s.currentBuild,buildSnapshot()),'FINAL_BUILD');
+    // Keep the reference independently of the target and of result invalidation.
+    // A non-default reference can also be saved before running the new comparison.
+    if((needsTarget&&s.comparisonRequested)||(!legacy&&!s.comparisonRequested&&s.baselineIndex>0)){
+      deferredLegacyBaseline={names:s.selectedNames,name:s.selectedNames[s.baselineIndex]};
+    }
+    if(needsTarget)holdTarget();
     return true;
   }catch(error){
+    Object.assign(comparisonCurrentAmmo,ammoBefore);
     build=copy(before.model);calcState=copy(before.calc);App.state.build=build;App.state.calc=calcState;App.state.combo=copy(before.combo);
     $('weaponKind').value=before.kind;refreshWeaponListForCurrentKind();renderAll();restoreDataControls(before.controls,{restoreOptions:true});App.state.combo=copy(before.combo);restoreComboRows();
     build=before.model;App.state.build=build;App.state.combo=before.combo;calcState=before.calc;App.state.calc=calcState;lastBuildComparisonRows=before.rows;lastBuildComparisonContext=before.context;lastBuildComparisonBaselineIndex=before.baseline;$('compareOut').innerHTML=before.output;
@@ -115,23 +194,36 @@ function initialize(){
   try{
     let raw=localStorage.getItem(KEY),legacy=false;if(raw===null){raw=localStorage.getItem(LEGACY_KEY);legacy=raw!==null;}
     if(raw===null){clearDiagnostic();return true;}
-    check(raw.length<=2000000,'SIZE');restore(JSON.parse(raw),legacy);clearDiagnostic();return true;
+    check(raw.length<=2000000,'SIZE');restore(JSON.parse(raw),legacy);if(!targetPending)clearDiagnostic();return true;
   }catch(error){blocked=true;notice(String(error?.message||error));return false;}
 }
 function save(){
-  if(!initialized||restoring||blocked||dataLoadBusy||!DB.weapons.length||!selectedWeapon())return;
+  if(!initialized||restoring||blocked||targetPending||dataLoadBusy||!DB.weapons.length||!selectedWeapon())return;
   if(!attempted&&!initialize())return;
   try{
     const names=compareSelectedNames(),rows=lastBuildComparisonRows;
     const requested=!!rows&&equal(rows.map(r=>r.name),names);
+    const deferredIndex=deferredBaselineIndex(names);
+    if(deferredIndex===null)deferredLegacyBaseline=null;
     const savedCombat=names.length&&savedCombatCombo.kind?{kind:savedCombatCombo.kind,mode:savedCombatCombo.mode,moves:savedCombatCombo.moves,settings:window.MHCustomWeaponSettings?.captureComparisonSettings()}:undefined;
     const currentCombatRequested=!!calcState.publicCombatResult&&calcState.publicCombatResult.key===consumerCurrentInputKey();
     const currentCombatSettings=window.MHCustomWeaponSettings?.captureCurrentSettings(comboKind());
-    const session={schemaVersion:2,savedCombat,currentCombatRequested,currentCombatSettings,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:0,comparisonRequested:requested};
+    if(currentCombatSettings&&comboKind()==='heavy-bowgun'&&comparisonCurrentAmmo.fromLegacy&&comparisonCurrentAmmo.selection)currentCombatSettings.comparisonRowAmmo=comparisonCurrentAmmo.selection;
+    const session={schemaVersion:2,savedCombat,currentCombatRequested,currentCombatSettings,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:deferredIndex??0,comparisonRequested:requested};
+    if(targetUsesMHDB(session.target)&&activeDataPack?.sha256)session.targetDataHash=activeDataPack.sha256;
     const raw=JSON.stringify(session);check(raw.length<=2000000,'SIZE');localStorage.setItem(KEY,raw);clearDiagnostic();
   }catch(error){notice(String(error?.message||error),{saving:true});}
 }
-for(const event of ['input','change','click'])document.addEventListener(event,()=>{if(!initialized||restoring||blocked)return;clearTimeout(timer);timer=setTimeout(save,0);});
+for(const event of ['input','change','click'])document.addEventListener(event,e=>{
+  if(!initialized||restoring||blocked)return;
+  if(targetPending){
+    if(event!=='change'||!['monster','monsterPart','kingTargetPicker'].includes(e.target.id)||!selectedPart())return;
+    targetPending=false;
+    clearDiagnostic();
+    stat("対象部位を選択しました。","ok");
+  }
+  clearTimeout(timer);timer=setTimeout(save,0);
+});
 window.addEventListener('pagehide',()=>{clearTimeout(timer);save();});
 window.addEventListener('mhwilds-data-ready',()=>{if(initialized&&!restoring)initialize();});
 window.__comparisonSessionReady=Promise.resolve(window.__localDBReady).then(loaded=>{initialized=true;return DB.weapons.length?initialize():loaded;}).catch(error=>{initialized=true;blocked=true;notice(String(error?.message||error));return false;});

@@ -1,4 +1,5 @@
 (function(root){'use strict';
+ const machineComparisonModel = null; // No verified profile for the target game version.
  // Identity constraints for the adopted single-shot ballistic profiles.
  // Used by comparison selection and by the execution checks below.
  const ballisticWeapons=Object.freeze({
@@ -654,6 +655,17 @@
   if(entry?.skillId!==FLAYER_FIXED_REFERENCE.skillId||entry.skill!=='鎖刃刺撃'||!Number.isInteger(entry.level)||entry.level<1||entry.level>5||entry.additionalDamage?.includedInPower!==false)return null;
   const {lower,upper,...evidence}=FLAYER_FIXED_REFERENCE,i=entry.level-1;
   return {scope:'PER_PROC_NOT_COMBO',fixedByRank:{lower:lower[i],upper:upper[i]},evidence};
+ }
+ function fixedDamageSkillNote(x,part,{whiteFlame=false,fireAttack=0}={}){
+    const note={...x,additionalDamage:{status:'unavailable',reason:'ANNOTATION_FORMULA_OR_INPUT_UNRESOLVED',includedInPower:false}};
+    if(['灼熱化Ⅰ','灼熱化Ⅱ'].includes(x.skill))try{
+      if(whiteFlame)throw Error('WHITE_FLAME_SCORCH_ANNOTATION_INTERACTION_UNRESOLVED');
+      const fireHitzone=part?.multipliers?.fire;
+      if(!Number.isFinite(fireHitzone))throw Error('FIRE_HITZONE_UNRESOLVED');
+      const result=root.ScorchReference.damage({rank:'upper',level:x.skill==='灼熱化Ⅰ'?1:2,fireAttack,fireHitzone:fireHitzone*100});
+      note.additionalDamage={status:'available',fixed:result.fixed,element:result.element,total:result.total,fireHitzone:result.fireHitzone,fireAttack:result.fireAttack,scope:result.scope,evidence:result.evidence,includedInPower:false};
+    }catch(error){note.additionalDamage={status:'unavailable',reason:String(error?.message||error),includedInPower:false};}
+    return note;
  }
  function annotationPolicy(entry){const p=root.MHSkillExtraDamagePolicies?.[entry.skillId];return p&&entry.name===p.name&&Number.isInteger(entry.level)&&entry.level>=1&&entry.level<=p.maxLevel?p:null;}
  function confirmedNonDamage(entry){const rule=INTERNAL_SKILL_ADOPTION[entry.name];return !!rule&&rule.effectDisposition==='non_damage'&&rule.requiredSkillId!==undefined&&Number(entry.skillId)===rule.requiredSkillId&&Number.isInteger(entry.level)&&entry.level>=1&&entry.level<=rule.maxLevel;}
@@ -1941,7 +1953,7 @@
      technique=techniqueDb?.get?.('bow',baseId);
     }
     if(conditions.standardEvaluation!==false||(!full&&conditions.arcContactSingle!==true)||resolvedTechniqueIds.length!==1||
-       weapon.id!==1||weapon.damage?.raw!==90||weapon.affinity!==0||weapon.skills?.length!==0||equippedSkills.length||activeBonusEffects.length||
+       weapon.id!==1||weapon.damage?.raw!==90||weapon.affinity!==0||weapon.skills?.length!==0||(equippedSkills.length&&!modelMight)||activeBonusEffects.length||
        conditions.mounted||conditions.drawAttack||part.wounded===true||!Number.isFinite(hz?.pierce)||hz.pierce<0||hz.pierce>1||hz.slash!==hz.pierce||
        bowState?.chargeLevel!==1||bowState.coating!=='NONE'||bowState.range!=='CRITICAL'||bowState.guided!==false||
        ![null,undefined,'NONE'].includes(conditions.combatBuffs?.meal)||![null,undefined,'NO'].includes(conditions.combatBuffs?.charm)||
@@ -2042,8 +2054,11 @@
    }
    if(['HBG_IGNITION_MACHINE','HBG_IGNITION_COUNTER','HBG_IGNITION_GRENADE'].includes(id)&&weapon.kind==='heavy-bowgun'){
     const counter=id==='HBG_IGNITION_COUNTER',grenade=id==='HBG_IGNITION_GRENADE';
+    const modelMight=machineComparisonModel&&!counter&&!grenade&&equippedSkills.length===1&&
+     Number(equippedSkills[0].skillId)===99&&CONDITIONAL_AFFINITY_SKILLS[equippedSkills[0].name]?.id===99&&equippedSkills[0].level===1;
     const rule=technique?.ignitionReference;
     const neutralAmmo={ammoType:'NORMAL',contactTargetPolicy:'CURRENT_TARGET'};
+    if(machineComparisonModel&&!counter&&!grenade)neutralAmmo.normalModeLevel=0;
     const unusedAmmo=['ammoLevel','contactPolicy','contactCount','elementType','normalModeLevel','magazineCapacity','shotOrdinal','fullMagazine'];
     const conflictingAmmo=Object.entries(hbgState||{}).some(([key,value])=>{
      if(key==='range')return grenade&&value!=null; // The split profile owns the grenade's distance premise.
@@ -2057,7 +2072,7 @@
        JSON.stringify(technique)!==JSON.stringify(root.TechniqueDBEngine?.get(weapon.kind,id))||
        !rule||conditions.ignitionProfile!==rule.profile||weapon.id!==rule.weaponId||weapon.gameId!==rule.gameId||
        conditions.standardEvaluation!==false||resolvedTechniqueIds.length!==1||normalAmmoSequence||rapidAmmoSequence||part.wounded===true||
-       weapon.damage?.raw!==90||weapon.affinity!==0||weapon.skills?.length!==0||equippedSkills.length||activeBonusEffects.length||
+       ((!machineComparisonModel||counter||grenade)&&(weapon.damage?.raw!==90||weapon.affinity!==0))||weapon.skills?.length!==0||(equippedSkills.length&&!modelMight)||activeBonusEffects.length||
        conditions.mounted||conditions.drawAttack||
        (grenade&&(!Number.isFinite(part.multipliers?.fire)||part.multipliers.fire<0||part.multipliers.fire>1))||
        (counter||grenade?(rule.startGauge<rule.minimumGauge||conditions.offsetSuccess||conditions.counterSuccess||conditions.followUp||conditions.chargeLevel>0):
@@ -3867,10 +3882,13 @@ const powerPhial=root.MHWeaponEffectDB?.switchAxe?.powerPhialSword,elementPhial=
   details:{startGauge:rule.startGauge,endingGauge:rule.endingGauge,scope:'UNCHARGED_NO_OFFSET_SINGLE_FIXED_HP'}};
 }else if(kind==='hbg-ignition'){
  const record=parameters.sourceRecord,rule=record.ignitionReference,i=parameters.hitIndex;
- if(stats.attack!==90||stats.affinity!==0||executionState?.heavyBowgun?.ignitionGauge!==rule.gauge)
+ if((!machineComparisonModel&&(stats.attack!==90||stats.affinity!==0))||executionState?.heavyBowgun?.ignitionGauge!==rule.gauge)
   return {status:'unavailable',reason:'HBG_IGNITION_MACHINE:UNMODIFIED_STATS_REQUIRED'};
- const mv=record.specialSourceValues.sourceMotionValues[i],rate=rule.hitRates[Math.min(i,rule.hitRates.length-1)];
- return {status:'available',value:stats.attack*mv/100*rate*part.multipliers.pierce,details:{hit:i+1,mv,rate}};
+ const hit=ignitionMachineHit(record,i,stats.attack,part.multipliers.pierce);
+ if(!machineComparisonModel||hit.status!=='available')return hit;
+ const affinity=Math.min(100,channel==='maximum'?maximumAffinity:Number(stats.affinity));
+ const expected=1+affinity/100*(affinity<0?0.25:criticalMultiplier-1);
+ return {...hit,value:hit.value*expected};
 }else if(kind==='light-bowgun-ballistic'){
  if(!ballisticSelection||parameters.sourceTechniqueId!==ballisticSelection.techniqueId)return {status:'unavailable',reason:'LBG_STANDARD:REFERENCE_ID_MISMATCH'};
  const level=id=>Math.max(0,...allSkills.filter(x=>Number(x.skillId)===id).map(x=>x.level));
@@ -4153,17 +4171,11 @@ r=root.BowReference[bowLowerCharged(parameters.sourceTechniqueId)?'explicitCharg
    if(cornpopperEntries.length)for(const [channel,result] of Object.entries(evaluated.channels||{}))result.diagnostics={...result.diagnostics,formalStatus:'PROVISIONAL',cornpopper:{...cornpopperRule,active:channel==='maximum'}};
    if(blackEclipse)for(const result of Object.values(evaluated.channels||{}))result.diagnostics={...result.diagnostics,blackEclipse,formalStatus:'PROVISIONAL'};
    const normalSkillAnnotations=[...allSkills,...equippedSkills.filter(x=>x.skillId===152&&excludedCalculationPolicy(x))].filter(x=>annotationPolicy(x)&&![71,149,162].includes(x.skillId)).map(x=>({skill:x.name,skillId:x.skillId,level:x.level,policy:'FIXED_DAMAGE_SKILL_ANNOTATION_ONLY',excludedComponents:annotationPolicy(x).components,bodyEffect:annotationPolicy(x).bodyEffect,...(annotationPolicy(x).durationMultiplier?{durationMultiplier:annotationPolicy(x).durationMultiplier}:{}),evidenceRef:'MHDB_JA_SKILLS_20261026:'+x.skillId}));
-   const excludedSkillDamage=[...(conditionPlan?.groupPlan?.applied||[]).filter(x=>x.annotationOnly),...normalSkillAnnotations].map(x=>{
-    const note={...x,additionalDamage:{status:'unavailable',reason:'ANNOTATION_FORMULA_OR_INPUT_UNRESOLVED',includedInPower:false}};
-    if(['灼熱化Ⅰ','灼熱化Ⅱ'].includes(x.skill))try{
-      if(allSkills.some(s=>s.skillId===96))throw Error('WHITE_FLAME_SCORCH_ANNOTATION_INTERACTION_UNRESOLVED');
-      const fireHitzone=part?.multipliers?.fire,fireAttack=Math.max(0,...allSkills.filter(s=>s.skillKey==='fire').map(s=>s.level));
-      if(!Number.isFinite(fireHitzone))throw Error('FIRE_HITZONE_UNRESOLVED');
-      const result=root.ScorchReference.damage({rank:'upper',level:x.skill==='灼熱化Ⅰ'?1:2,fireAttack,fireHitzone:fireHitzone*100});
-      note.additionalDamage={status:'available',fixed:result.fixed,element:result.element,total:result.total,fireHitzone:result.fireHitzone,fireAttack:result.fireAttack,scope:result.scope,evidence:result.evidence,includedInPower:false};
-    }catch(error){note.additionalDamage={status:'unavailable',reason:String(error?.message||error),includedInPower:false};}
-    return note;
-   });
+   const excludedSkillDamage=[...(conditionPlan?.groupPlan?.applied||[]).filter(x=>x.annotationOnly),...normalSkillAnnotations]
+    .map(entry=>fixedDamageSkillNote(entry,part,{
+      whiteFlame:allSkills.some(s=>s.skillId===96),
+      fireAttack:Math.max(0,...allSkills.filter(s=>s.skillKey==='fire').map(s=>s.level))
+    }));
    const excludedConditionalBuffs=[...new Map([
     ...([...new Map(equippedSkills.filter(x=>[67,75].includes(x.skillId)&&excludedCalculationPolicy(x)).sort((a,b)=>a.level-b.level).map(x=>[x.skillId,x])).values()]).map(x=>root.ownerExcludedConditionalBuffNote(x.skillId,x.level)),
     ...activeBonusEffects.filter(x=>x.bonusSkillId===25&&ownerExcludedBonus(x)).map(x=>root.ownerExcludedConditionalBuffNote(25,x.rankLevel))
@@ -4477,5 +4489,13 @@ if(weapon.artiaCalculationEvidence)for(const result of Object.values(evaluated.c
   original.channels.maximum.diagnostics={...original.channels.maximum.diagnostics,healthBranchComparison:{policy:'WHOLE_ROUTE_TOTAL_NOT_COMPONENT_MAXIMA',status:ready?'RESOLVED':'PENDING',selectedState:selected?.state??null,branches:branches.map(b=>({state:b.state,value:b.value,execution:b.maximum?.execution,effectPlan:b.maximum?.effectPlan}))}};
   return original;
  }
- root.MHWRealOneHitBrowserAdapter=Object.freeze({heavyPierceStateAllowed,pierceSevenStateAllowed,swordVerticalOpeningMode:STANDARD_NORMAL_HIT_CONTRACT.SA_SWORD_VERTICAL.stateRequirement.mode,evaluateCurrent,evaluateNormalTenShot,evaluateNormalFiveShot,evaluateRapidFiveShot,normalizeTechniqueIds,resolveTarget,kingArkveldMultipliers,arkveldReleasedChainPart,gogmaziosSoftenedPart,usedComboSteps,flayerFixedReference,hhAvailableOpeningFamilies,hhOpeningFamilies,hhOpeningBodyIds});
+ // The caller retains the weapon, stats and gauge eligibility checks.
+ function ignitionMachineHit(record,index,attack,shotHitzone){
+  if(!Number.isInteger(index)||index<0||index>=40)return {status:'unavailable',reason:'HBG_IGNITION_MACHINE:HIT_INDEX_OUT_OF_RANGE'};
+  const mv=machineComparisonModel?.motionValue??record.specialSourceValues.sourceMotionValues[index];
+  const rates=machineComparisonModel?.hitRates??record.ignitionReference.hitRates;
+  const rate=rates[Math.min(index,rates.length-1)];
+  return {status:'available',value:attack*mv/100*rate*shotHitzone,details:{hit:index+1,mv,rate}};
+ }
+ root.MHWRealOneHitBrowserAdapter=Object.freeze({hasMachineComparisonModel:!!machineComparisonModel,ignitionMachineHit,heavyPierceStateAllowed,pierceSevenStateAllowed,swordVerticalOpeningMode:STANDARD_NORMAL_HIT_CONTRACT.SA_SWORD_VERTICAL.stateRequirement.mode,evaluateCurrent,evaluateNormalTenShot,evaluateNormalFiveShot,evaluateRapidFiveShot,normalizeTechniqueIds,resolveTarget,kingArkveldMultipliers,arkveldReleasedChainPart,gogmaziosSoftenedPart,usedComboSteps,flayerFixedReference,fixedDamageSkillNote,hhAvailableOpeningFamilies,hhOpeningFamilies,hhOpeningBodyIds});
 })(typeof window!=='undefined'?window:globalThis);

@@ -76,7 +76,21 @@
   return !(parts.magazineAmmo&&parts.powderAmmo)&&(!upperValue(parts)||upper.includes(upperValue(parts))||legacyUpper.includes(upperValue(parts)));
  }
  function equipped(w,p=build.bowgunParts){
-  return p&&validParts(p,w)&&Object.keys(p).length>1?p:undefined;
+  if(!w||!validParts(p,w))return undefined;
+  const [upper,lower]=partChoices(w);
+  if(!upper.length&&!lower.length)return p&&Object.keys(p).length>1?p:undefined;
+  const result={weaponId:String(w.id),...p};
+  if(!upperValue(result)&&upper.length){
+   const [group,ammo]=upper[0].split(':');
+   if(group==='mag')result.magazineAmmo=ammo;
+   if(group==='powder')result.powderAmmo=ammo;
+  }
+  if(!result.modePart&&lower.length)result.modePart=lower[0];
+  for(const key of Object.keys(specialOptions)){
+   const choices=specialPartChoices(w,key);
+   if(!result[key]&&choices.length)result[key]=choices[0][0];
+  }
+  return result;
  }
  function powderMatches(parts,ammo){return parts?.powderAmmo===ammo||parts?.powderAmmo==='element'&&Object.hasOwn(hbgElements,ammo)&&ammo!=='dragon';}
  function ammoWithEffectiveLevel(a,parts){
@@ -114,6 +128,13 @@
   specialPrimary:[['machine','竜熱機関竜弾'],['piercing','竜熱穿甲弾']],
   specialShot:[['counter','竜熱相殺弾'],['grenade','竜熱擲弾']]
  };
+ function specialPartChoices(w,key){
+  const kind=canonicalWeaponKind(w);
+  if(!weaponPartPatterns[kind]?.[w?.gameId])return [];
+  if(kind==='light-bowgun')return key==='lightSpecial'?specialOptions[key]:[];
+  if(key==='lightSpecial')return [];
+  return Number(w.id)===1157&&w.gameId===80?[...specialOptions[key]].reverse():specialOptions[key];
+ }
  const specialLabels=Object.fromEntries(Object.values(specialOptions).flat());
  const specialMoves={HBG_IGNITION_COUNTER:['specialShot','counter'],HBG_IGNITION_GRENADE:['specialShot','grenade'],
   HBG_IGNITION_MACHINE:['specialPrimary','machine'],LBG_WYVERN_BLAST:['lightSpecial','blast'],'action:special-lbg-blast':['lightSpecial','blast'],
@@ -125,6 +146,15 @@
   // The pinned ignition reference confirms these defaults for Hope Cannon I only.
   if(canonicalWeaponKind(w)==='heavy-bowgun'&&w.id===464&&w.gameId===1)
    return {specialPrimary:'machine',specialShot:'counter'}[key];
+ }
+ // A missing record cannot prove that a different special was equipped.
+ function specialNotEquipped(move,w,parts){
+  const route=specialMove(move.techniqueId);
+  if(!route||!w||!validParts(parts,w))return false;
+  const [slot,required]=route;
+  if(canonicalWeaponKind(w)!==(slot==='lightSpecial'?'light-bowgun':'heavy-bowgun'))return false;
+  const actual=confirmedSpecial(w,slot,parts);
+  return actual!==required&&specialOptions[slot].some(([value])=>value===actual);
  }
  function specialPickerAllows(id,w=selectedWeapon(),parts=build.bowgunParts){
   const route=specialMove(id);
@@ -145,6 +175,17 @@
     if(!specialPickerAllows(id,w,parts))return '③ 武器登録でコンボに使う特殊弾を設定してください。';
     return specialLabels[route[1]]+'の火力計算は未対応です。';
    }
+   if(kind==='heavy-bowgun'&&w?.id===464&&w.gameId===1&&route[1]==='counter'&&
+      moves.length===1&&m.ignitionProfile==='HOPE_BASE_COUNTER_30_NO_OFFSET'&&(m.count??1)===1&&(m.repeat??1)===1&&
+      p?.magazineAmmo==='normal'&&!p.powderAmmo&&p.modePart==='mag:normal'&&
+      p.specialPrimary==='machine'&&p.specialShot==='counter')
+    return 'この比較基準での竜熱相殺弾の威力は未確認です。';
+   // Historical Hope profile only: its two default parts are now explicit in the UI.
+   if(window.MHWRealOneHitBrowserAdapter?.hasMachineComparisonModel&&kind==='heavy-bowgun'&&
+      w?.id===464&&w.gameId===1&&String(id).replace(/^canonical:/,'')==='HBG_IGNITION_MACHINE'&&
+      moves.length===1&&m.ignitionProfile==='HOPE_BASE_FULL_40'&&(m.count??1)===1&&(m.repeat??1)===1&&
+      p?.magazineAmmo==='normal'&&!p.powderAmmo&&p.modePart==='mag:normal'&&
+      p.specialPrimary==='machine'&&p.specialShot==='counter')continue;
    if(kind==='heavy-bowgun'&&(p?.magazineAmmo||p?.powderAmmo||p?.modePart))
     return 'この特殊射撃の参考計算は、強化パーツ未変更の条件に限ります。';
   }
@@ -170,7 +211,7 @@
   return {...conditions,[key]:state};
  }
  const loadout=document.createElement('details');loadout.id='bowgunLoadout';loadout.className='comparison-setting-fold';loadout.hidden=true;
- loadout.innerHTML='<summary>ボウガンカスタム</summary><div id="bowgunPartFields"></div><p class="small">パーツは装備と一緒に保存されます。特殊弾・回復強化など、一部の効果は火力計算に反映されません。</p>';
+ loadout.innerHTML='<summary>ボウガンカスタム</summary><div id="bowgunPartFields"></div><p class="small"><span id="bowgunLegacyParts"></span>パーツは装備と一緒に保存されます。特殊弾・回復強化など、一部の効果は火力計算に反映されません。</p>';
  $('weaponSlotPreview').after(loadout);
  function renderLoadout(w=selectedWeapon()){
   const k=canonicalWeaponKind(w),spec=bowgunKind(k),fields=loadout.querySelector('#bowgunPartFields');
@@ -184,7 +225,7 @@
     const wrap=document.createElement('div'),label=document.createElement('label');control=document.createElement('select');
     label.htmlFor=elId;label.textContent=title;control.id=elId;control.dataset.partKey=key;wrap.append(label,control);fields.append(wrap);
    }
-   control.replaceChildren(new Option(Object.hasOwn(specialOptions,key)?'武器の初期設定':'登録なし',''),...items.map(([v,label])=>new Option(label,v)));control.value=p[key]||'';
+   control.replaceChildren(...items.map(([v,label])=>new Option(label,v)));control.value=p[key]||'';
   };
   const [upper,lower]=partChoices(w);
   const labels={normal1:'通常モード特化型Ⅰ',normal2:'通常モード特化型Ⅱ',ignition1:'竜熱モード特化型Ⅰ',ignition2:'竜熱モード特化型Ⅱ',
@@ -194,13 +235,22 @@
   const format=(v)=>v.startsWith('mag:')?ammoLabel(v.slice(4),'追加弾倉'):labels[v];
   const options=(keys,prefix,suffix)=>keys.filter(x=>x.startsWith(prefix)).map(x=>x.slice(prefix.length))
    .map(x=>[x,ammoLabel(x,suffix)]);
-  const legacy=(rows,value,label)=>value&&!rows.some(x=>x[0]===value)?[...rows,[value,'旧設定：'+label]]:rows;
-  add('magazineAmmo','bowgunAddedMagazine','強化パーツ①',legacy(options(upper,'mag:','追加弾倉'),p.magazineAmmo,ammoLabel(p.magazineAmmo,'追加弾倉')));
-  add('powderAmmo','bowgunAmmoPowder','強化パーツ①',legacy(options(upper,'powder:','強化火薬'),p.powderAmmo,ammoLabel(p.powderAmmo,'強化火薬')));
-  add('modePart','bowgunModePart','強化パーツ②',legacy(lower.map(x=>[x,format(x)]),p.modePart,p.modePart&&format(p.modePart)));
-  add('specialPrimary','bowgunSpecialPrimary','特殊弾①',k==='heavy-bowgun'?specialOptions.specialPrimary:[]);
-  add('specialShot','bowgunSpecialShot','特殊弾②',k==='heavy-bowgun'?specialOptions.specialShot:[]);
-  add('lightSpecial','bowgunLightSpecial','特殊弾',k==='light-bowgun'?specialOptions.lightSpecial:[]);
+  const notes=[];
+  const upperPart=upperValue(p);
+  if(upperPart&&!upper.includes(upperPart)){
+   const name=p.magazineAmmo?ammoLabel(p.magazineAmmo,'追加弾倉'):ammoLabel(p.powderAmmo,'強化火薬');
+   notes.push('① '+name);
+  }
+  if(p.modePart&&!lower.includes(p.modePart))notes.push('② '+format(p.modePart));
+  $('bowgunLegacyParts').textContent=notes.length?'旧設定（適用中）：'+notes.join('、')+'。 ':'';
+  add('magazineAmmo','bowgunAddedMagazine','強化パーツ①',options(upper,'mag:','追加弾倉'));
+  add('powderAmmo','bowgunAmmoPowder','強化パーツ①',options(upper,'powder:','強化火薬'));
+  const installedModeLabels={normal1:'増強パーツ・通常モード',normal2:'増強パーツ・通常モード',ignition1:'増強パーツ・竜熱モード',ignition2:'増強パーツ・竜熱モード'};
+  add('modePart','bowgunModePart','強化パーツ②',lower.map(x=>[x,installedModeLabels[x]??format(x)]));
+  // Photographed Hellshafen selector order. Keep the stored values and all other weapons' ordering.
+  add('specialPrimary','bowgunSpecialPrimary','特殊弾①',specialPartChoices(w,'specialPrimary'));
+  add('specialShot','bowgunSpecialShot','特殊弾②',specialPartChoices(w,'specialShot'));
+  add('lightSpecial','bowgunLightSpecial','特殊弾',specialPartChoices(w,'lightSpecial'));
  }
  loadout.addEventListener('change',event=>{
   const key=event.target.dataset.partKey,w=selectedWeapon();if(!key||!w)return;
@@ -217,7 +267,7 @@
   }
   renderLoadout(w);refresh();renderComboForWeapon();calcBuild();invalidateComboResults('ボウガンカスタムが変わりました。');
  });
- window.MHBowgunLoadout=Object.freeze({validParts,equipped,project,applyPartsConditions,renderLoadout,specialShotError,syncSpecialRows,specialMove,specialPickerAllows,syncSpecialComboOptions});
+ window.MHBowgunLoadout=Object.freeze({validParts,equipped,project,applyPartsConditions,renderLoadout,specialShotError,syncSpecialRows,specialMove,specialNotEquipped,specialPickerAllows,syncSpecialComboOptions});
  const controlId=field=>'customWeapon'+field.key[0].toUpperCase()+field.key.slice(1)+'_'+field.source;
  for(const [kind,[state,...fields]] of Object.entries(byKind)){
   const group=document.createElement('div');group.hidden=true;group.dataset.weaponKind=kind;
@@ -375,7 +425,7 @@
   try{return window.LBGStandardBallistic?.select(realPipelineWeapon(w,{nativeStandard:true},equipment));}catch{return null;}
  }
  function projectedAmmoRows(equipment,mode){
-  const w=equipment.weapon,parts=equipped(w,equipment.bowgunParts);
+  const w=equipment.weapon,parts=equipped(w,equipment.bowgunParts??null);
   let resolved=w;
   try{resolved=realPipelineWeapon(w,mode?{shotMode:mode}:undefined,equipment)||w;}catch{}
   return bowgunRows(resolved).map(row=>({...row,effectiveLevel:ammoWithEffectiveLevel(row,parts)}));
@@ -384,7 +434,7 @@
   let weapon;
   try{weapon=realPipelineWeapon(equipment.weapon,shotMode?{shotMode}:undefined,equipment);}
   catch{weapon=comparisonLoadableWeapon(equipment,shotMode);}
-  const parts=equipped(equipment.weapon,equipment.bowgunParts);
+  const parts=equipped(equipment.weapon,equipment.bowgunParts??null);
   const rows=bowgunRows(weapon).map(row=>({...row,effectiveLevel:ammoWithEffectiveLevel(row,parts)}));
   const unloadable=(weapon?.ammo||[]).filter(row=>row.capacity===0).map(row=>row.kind);
   const options=[...new Set(rows.map(row=>row.kind))].map(type=>{
@@ -549,13 +599,13 @@
   if(kind==='light-bowgun')updateLbgRoundControl();
   return resolved;
  }
- function prepare(kind,conditions,{snapshot=false,moves,equipment=build,calculation=calcState,target,fixedContacts=null,fixedMagazine=false,rowAmmo=null}={}){
+ function prepare(kind,conditions,{snapshot=false,moves,equipment=build,calculation=calcState,target,fixedContacts=null,fixedMagazine=false,fixedGrenadePowerOnly=false,rowAmmo=null}={}){
   const group=groups.get(kind);
   if(!group||!byKind[kind]||equipment===build&&rawGroups.has(kind))return {conditions,fields:[]};
   const [state,...config]=byKind[kind],entries={},fields=[];
   const sourceWeapon=equipment===build?selectedWeapon():equipment.weapon;
-  const parts=equipped(sourceWeapon,equipment.bowgunParts);
-  if(bowgunKind(kind))conditions=applyPartsConditions(kind,conditions,sourceWeapon,equipment.bowgunParts);
+  const parts=equipped(sourceWeapon,equipment.bowgunParts??null);
+  if(bowgunKind(kind))conditions=applyPartsConditions(kind,conditions,sourceWeapon,equipment.bowgunParts??null);
   let actionMode=null,actionMoves=null,actionAmmo=null;
   if(bowgunKind(kind)){
    const rows=moves??comboEditorMoves(),isAction=row=>String(row?.techniqueId).startsWith('action:bowgun-');
@@ -592,7 +642,7 @@
    }
   }
   if(bowgunKind(kind)){
-   const rows=moves??comboEditorMoves(),error=specialShotError(kind,rows,sourceWeapon,equipment.bowgunParts);
+   const rows=moves??comboEditorMoves(),error=specialShotError(kind,rows,sourceWeapon,equipment.bowgunParts??null);
    if(error)return {conditions,fields,error};
    if(parts?.specialShot&&rows.some(row=>specialMove(row.techniqueId)?.[0]==='specialShot'))return {conditions,fields:[]};
   }
@@ -733,8 +783,14 @@
   if(kind==='heavy-bowgun'&&hasMoves&&!fixedMagazine&&!capacityIndependentElement){
    const capacity=rowAmmo?.capacity??actionAmmo?.capacity??entries.magazineCapacity;
    const ordinal=entries.shotOrdinal??existing?.shotOrdinal;
-   if(Number.isInteger(capacity)&&capacity>0&&ordinal>capacity)
-    return {conditions,fields,error:'射撃順がこのビルドの選択弾の装填数（'+capacity+'発）を超えています。'};
+   if(Number.isInteger(capacity)&&capacity>0&&ordinal>capacity){
+    // The fixed grenade comparison rejects ordinal-dependent damage before
+    // evaluating this one ordinary shot. Keep the shared editor untouched.
+    if(fixedGrenadePowerOnly&&chosenHbg==='normal'){
+     entries.shotOrdinal=1;
+     entries.fullMagazine=true;
+    }else return {conditions,fields,error:'射撃順がこのビルドの選択弾の装填数（'+capacity+'発）を超えています。'};
+   }
   }
   // The split/bonus is owned by the existing five-phial SAED reference.
   // Derive the weapon's phial type, never make an impact weapon elemental.

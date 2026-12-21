@@ -140,5 +140,16 @@
   const physical=trace.reduce((a,t)=>a+t.physical,0);
   return {status:unappliedEffects.length?'PARTIAL_REFERENCE':'SOURCE_REFERENCE',physical,comparisonPower:physical,element:0,trace,unappliedEffects,sequence:{consumedRounds:5,triggerCount:5,contactCount:25,magazinePolicy:'IGNORED_NO_RELOAD',scope:'NORMAL_RAPID_FIVE_CONSUMED_ROUNDS'},liveGameVerification:'PENDING',sourceGameVersion:'NOT_ESTABLISHED'};
  }
- const api=Object.freeze({shot:(o,engine)=>shot(o,engine),shotSkillBonuses:(o,s,rules)=>shotSkillBonuses(o,s,rules),tenShot,fiveShot,rapidHit,rapidFiveShot,selectStandardAmmo});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.BowgunNormalReference=api;
+ // Owner observation, 12/14 12:24: the ordinary magazine is unchanged by
+ // the grenade. Weapon and game version were not specified. This trace
+ // describes magazine availability only, not gauge, shot skills or damage.
+ function grenadeComboMagazine(opening){
+  if(!opening||!['normal','flaming'].includes(opening.type))return null;
+  const {capacity,remaining}=opening;
+  if(!Number.isSafeInteger(capacity)||capacity<1||!Number.isSafeInteger(remaining)||remaining<0||remaining>capacity)return null;
+  const ordinary=before=>({move:'action:bowgun-normal',before,after:Math.max(0,before-1),fired:before>0});
+  const first=ordinary(remaining);
+  return [first,{move:'HBG_IGNITION_GRENADE',before:first.after,after:first.after},ordinary(first.after)];
+ }
+ const api=Object.freeze({grenadeComboMagazine,shot:(o,engine)=>shot(o,engine),shotSkillBonuses:(o,s,rules)=>shotSkillBonuses(o,s,rules),tenShot,fiveShot,rapidHit,rapidFiveShot,selectStandardAmmo});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.BowgunNormalReference=api;
 })(typeof window!=='undefined'?window:globalThis);
