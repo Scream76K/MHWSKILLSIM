@@ -36,6 +36,15 @@ function sameBuild(saved,actual){
     const parts=window.MHBowgunLoadout?.equipped(weapon,saved.bowgunParts??{weaponId:String(weapon.id)});
     if(parts)saved={...saved,bowgunParts:parts};
   }
+  if(singleLegacyWyvernMove(saved.combo?.moves??[])&&!Object.hasOwn(saved.combo,'legacyWyvernOpening')){
+    // The old session wire shape stored the archived conditions in live fields.
+    // Verify the migrated receipt against those original fields without changing the live editor.
+    const opening=actual.combo?.legacyWyvernOpening;
+    if(!opening)return false;
+    const comparison={...actual.combo,hbgReferenceState:opening.position,hbgWyvernState:opening.mode};
+    delete comparison.legacyWyvernOpening;
+    actual={...actual,combatBuffs:opening.combatBuffs,combo:comparison};
+  }
   return equal(buildSnapshotComparable(saved),buildSnapshotComparable(actual));
 }
 const check=(ok,reason)=>{if(!ok)throw Error('SESSION_'+reason);};
@@ -64,7 +73,19 @@ function validateBuild(b,{current=false}={}){
   check(!current||b.armor&&b.combo,'BUILD_SHAPE');
   check(!Object.keys(b.armor||{}).some(k=>!['head','chest','arms','waist','legs'].includes(k)),'ARMOR_SHAPE');
   for(const id of Object.values(b.armor||{}))check(!id||DB.armor.some(a=>String(a.id)===String(id)),'ARMOR_MISSING');
-  if(b.combo){check(Array.isArray(b.combo.moves)&&b.combo.moves.length<=1000,'COMBO');let count=0;for(const m of b.combo.moves){check(m&&typeof m.techniqueId==='string'&&(!('repeat'in m)||Number.isInteger(m.repeat)&&m.repeat>0&&m.repeat<=1000),'COMBO_MOVE');count+=m.repeat??1;}check(count<=1000,'COMBO_LIMIT');}
+  if(b.combo){
+    check(Array.isArray(b.combo.moves)&&b.combo.moves.length<=1000,'COMBO');
+    let count=0;
+    for(const m of b.combo.moves){
+      check(m&&typeof m.techniqueId==='string','COMBO_MOVE');
+      // Retain an invalid archived grenade as one inert editor row. A rejected
+      // repeat must neither expand nor invalidate the rest of the session.
+      const preserveRejectedGrenade=current&&canonicalWeaponKind(weapon)==='heavy-bowgun'&&invalidGrenadeRow(m);
+      check(preserveRejectedGrenade||!('repeat'in m)||Number.isInteger(m.repeat)&&m.repeat>0&&m.repeat<=1000,'COMBO_MOVE');
+      count+=preserveRejectedGrenade?1:m.repeat??1;
+    }
+    check(count<=1000,'COMBO_LIMIT');
+  }
   for(const key of ['armor','decos','artia','charmCustom'])check(b[key]==null||typeof b[key]==='object'&&!Array.isArray(b[key]),'BUILD_CONTAINER:'+key);
   // Named-load compatibility includes numeric-string levels. Preserve those bytes; current calculation owns skill validity.
   if(b.charmCustom?.skills!=null)check(Array.isArray(b.charmCustom.skills)&&b.charmCustom.skills.length<=100&&b.charmCustom.skills.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.name==='string'),'CHARM_SHAPE');
@@ -82,6 +103,21 @@ function validate(s,legacy){
     check(s.savedCombat&&typeof s.savedCombat==='object'&&Array.isArray(s.savedCombat.moves)&&s.savedCombat.moves.length<=1000&&
       s.savedCombat.moves.every(m=>m&&typeof m.techniqueId==='string')&&typeof s.savedCombat.kind==='string'&&
       (s.savedCombat.mode==null||['standard','custom'].includes(s.savedCombat.mode)),'SAVED_COMBAT');
+    const ammo=s.savedCombat.rowAmmo;
+    if(ammo!==undefined){
+      check(comparisonBowgun(s.savedCombat.kind)&&Array.isArray(ammo)&&ammo.length<=s.selectedNames.length&&
+        ammo.every(row=>row&&s.selectedNames.includes(row.name)&&/^[0-9]{1,16}$/.test(row.weaponId)&&
+          typeof row.weaponId==='string'&&typeof row.selection==='string'&&/^[a-z]+(?:-[a-z]+)*$/.test(row.selection)&&
+          row.selection.length<=32&&(row.shotMode===undefined||
+            (s.savedCombat.kind==='light-bowgun'&&['NORMAL','RAPID'].includes(row.shotMode))))&&
+        new Set(ammo.map(row=>row.name)).size===ammo.length,'SAVED_ROW_AMMO');
+    }
+  }
+  if(s.currentRowAmmo!==undefined){
+    const row=s.currentRowAmmo,kind=s.currentBuild.weaponKind;
+    check(comparisonBowgun(kind)&&row&&typeof row.weaponId==='string'&&/^[0-9]{1,16}$/.test(row.weaponId)&&
+      typeof row.selection==='string'&&row.selection.length<=32&&/^[a-z]+(?:-[a-z]+)*$/.test(row.selection)&&
+      (row.shotMode===undefined||(kind==='light-bowgun'&&['NORMAL','RAPID'].includes(row.shotMode))),'CURRENT_ROW_AMMO');
   }
   check(s.currentCombatRequested===undefined||typeof s.currentCombatRequested==='boolean','CURRENT_COMBAT');
   check(s.comboMode===undefined||['auto','standard','custom'].includes(s.comboMode),'COMBO_MODE');
@@ -132,6 +168,7 @@ function restore(s,legacy){
   s={...s,currentBuild:{...s.currentBuild,selectedHp:'FULL_HP'},conditions:{...s.conditions,selectedHp:'FULL_HP'}};
   const before={comboMode:comboModePreference(),model:copy(build),calc:copy(calcState),combo:copy(App.state.combo),controls:captureDataControls(),kind:$('weaponKind').value,rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,output:$('compareOut').innerHTML,resultMode:$('compareOut').dataset.resultMode};
   const ammoBefore={...comparisonCurrentAmmo};
+  const savedAmmoBefore=new Map(comparisonAmmoIdentities);
   const comparisonBefore={names:compareSelectedNames(),kind:savedCombatCombo.kind,mode:savedCombatCombo.mode,moves:savedCombatCombo.moves,settings:window.MHCustomWeaponSettings?.captureComparisonSettings()};
   const defaults=compareStep5Snapshot();restoring=true;
   try{
@@ -145,7 +182,13 @@ function restore(s,legacy){
     calcBuild();restoreConditions(s.conditions);
     renderSavedBuilds();
     if(s.currentCombatSettings)window.MHCustomWeaponSettings?.restoreCurrentSettings(comboKind(),s.currentCombatSettings);
-    if(comboKind()==='heavy-bowgun'){
+    const currentAmmo=s.currentRowAmmo;
+    if(currentAmmo&&currentAmmo.weaponId===String(s.currentBuild.weaponId)){
+      Object.assign(comparisonCurrentAmmo,{selection:currentAmmo.selection,shotMode:currentAmmo.shotMode,fromLegacy:false,latestRequest:null});
+      revalidateCurrentRapidMode();
+      syncCombatCalculationScope();
+      refreshDecorationSelects(true);
+    }else if(comboKind()==='heavy-bowgun'){
       const legacyAmmo=legacySpecialAmmoSelection(s.currentBuild,s.currentCombatSettings);
       const selection=s.currentCombatSettings?.comparisonRowAmmo;
       if(legacyAmmo||typeof selection==='string'){
@@ -161,6 +204,11 @@ function restore(s,legacy){
       savedCombatCombo.moves=s.savedCombat.moves;
       savedCombatCombo.mode=s.savedCombat.mode??null;
       window.MHCustomWeaponSettings?.restoreComparisonSettings(s.savedCombat.settings);
+      const saved=savedBuildMap();
+      for(const {name,weaponId,selection,shotMode} of s.savedCombat.rowAmmo??[]){
+        if(String(saved[name]?.weaponId)!==weaponId)continue;
+        comparisonAmmoIdentities.set(name,shotMode===undefined?{selection}:{selection,shotMode});
+      }
       syncCombatCalculationScope();
     }
     updateComparisonSelectedSummary();
@@ -176,7 +224,12 @@ function restore(s,legacy){
     if(needsTarget)holdTarget();
     return true;
   }catch(error){
+    for(const key of Reflect.ownKeys(comparisonCurrentAmmo)){
+      if(!Object.hasOwn(ammoBefore,key))delete comparisonCurrentAmmo[key];
+    }
     Object.assign(comparisonCurrentAmmo,ammoBefore);
+    comparisonAmmoIdentities.clear();
+    for(const [name,row] of savedAmmoBefore)comparisonAmmoIdentities.set(name,row);
     build=copy(before.model);calcState=copy(before.calc);App.state.build=build;App.state.calc=calcState;App.state.combo=copy(before.combo);
     $('weaponKind').value=before.kind;refreshWeaponListForCurrentKind();renderAll();restoreDataControls(before.controls,{restoreOptions:true});App.state.combo=copy(before.combo);restoreComboRows();
     build=before.model;App.state.build=build;App.state.combo=before.combo;calcState=before.calc;App.state.calc=calcState;lastBuildComparisonRows=before.rows;lastBuildComparisonContext=before.context;lastBuildComparisonBaselineIndex=before.baseline;$('compareOut').innerHTML=before.output;
@@ -206,10 +259,27 @@ function save(){
     const deferredIndex=deferredBaselineIndex(names);
     if(deferredIndex===null)deferredLegacyBaseline=null;
     const savedCombat=names.length&&savedCombatCombo.kind?{kind:savedCombatCombo.kind,mode:savedCombatCombo.mode,moves:savedCombatCombo.moves,settings:window.MHCustomWeaponSettings?.captureComparisonSettings()}:undefined;
+    if(savedCombat&&comparisonBowgun(savedCombat.kind)){
+      const saved=savedBuildMap();
+      const rowAmmo=names.flatMap(name=>{
+        const {selection,shotMode}=comparisonAmmoIdentities.get(name)??{};
+        if(!selection)return [];
+        const row={name,weaponId:String(saved[name].weaponId),selection};
+        if(savedCombat.kind==='light-bowgun'&&['NORMAL','RAPID'].includes(shotMode))row.shotMode=shotMode;
+        return [row];
+      });
+      if(rowAmmo.length)savedCombat.rowAmmo=rowAmmo;
+    }
     const currentCombatRequested=!!calcState.publicCombatResult&&calcState.publicCombatResult.key===consumerCurrentInputKey();
     const currentCombatSettings=window.MHCustomWeaponSettings?.captureCurrentSettings(comboKind());
     if(currentCombatSettings&&comboKind()==='heavy-bowgun'&&comparisonCurrentAmmo.fromLegacy&&comparisonCurrentAmmo.selection)currentCombatSettings.comparisonRowAmmo=comparisonCurrentAmmo.selection;
-    const session={schemaVersion:2,savedCombat,currentCombatRequested,currentCombatSettings,comboMode:comboModePreference(),currentBuild:buildSnapshot(),conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:deferredIndex??0,comparisonRequested:requested};
+    const currentBuild=buildSnapshot();
+    const {selection,shotMode,fromLegacy}=comparisonCurrentAmmo;
+    const currentRowAmmo=comparisonBowgun(currentBuild.weaponKind)&&selection&&!fromLegacy
+      ?{weaponId:String(currentBuild.weaponId),selection,
+        ...(currentBuild.weaponKind==='light-bowgun'&&['NORMAL','RAPID'].includes(shotMode)?{shotMode}:{})}
+      :undefined;
+    const session={schemaVersion:2,savedCombat,currentCombatRequested,currentCombatSettings,currentRowAmmo,comboMode:comboModePreference(),currentBuild,conditions:compareStep5Snapshot(),target:target(),selectedNames:names,baselineIndex:requested?lastBuildComparisonBaselineIndex:deferredIndex??0,comparisonRequested:requested};
     if(targetUsesMHDB(session.target)&&activeDataPack?.sha256)session.targetDataHash=activeDataPack.sha256;
     const raw=JSON.stringify(session);check(raw.length<=2000000,'SIZE');localStorage.setItem(KEY,raw);clearDiagnostic();
   }catch(error){notice(String(error?.message||error),{saving:true});}

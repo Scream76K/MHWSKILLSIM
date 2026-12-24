@@ -260,6 +260,7 @@
   if(key==='powderAmmo'&&parts.powderAmmo)delete parts.magazineAmmo;
   if(!validParts(parts,w))return;
   if(Object.keys(parts).length>1)build.bowgunParts=parts;else delete build.bowgunParts;
+  revalidateCurrentRapidMode();
   syncSpecialRows(w);
   if(!comparison&&bowgunKind(active)){
    overrides.delete(ammoField(active,'ammoLevel'));
@@ -637,7 +638,14 @@
        (rows[0].count??1)===1&&(rows[0].repeat??1)===1&&
        (profiles.heavyPierce(weapon)||profiles.lightPierce(weapon)))
      conditions={...conditions,comparisonFirstSeven:true};
-    actionMoves=rows.map(row=>({...row,techniqueId:'canonical:'+id}));
+    if(type==='normal'&&actionMode==='NORMAL'){
+     // Backup schema v1 uses repeat as the number of executions. Count is not a shot multiplier.
+     if(!explicitNormalTriggerCount(rows))
+      return {conditions,fields,error:'通常射撃の保存回数を確認できません。'};
+     actionMoves=rows.flatMap(row=>Array.from({length:row.repeat??1},()=>({...row,repeat:1,techniqueId:'canonical:'+id})));
+     conditions={...conditions,explicitNormalAutoReload:true,
+      ...(kind==='heavy-bowgun'?{explicitNormalBladescaleActive:$('hbgMagazineBladescaleMaximum')?.checked===true}:{})};
+    }else actionMoves=rows.map(row=>({...row,techniqueId:'canonical:'+id}));
     moves=actionMoves;
    }
   }
@@ -659,7 +667,10 @@
    if(!ammo.length)return {conditions,fields,error:'この武器は'+name+' Lv'+level+'を装填できません。'};
    if(chosenHbg==='pierce'&&ammo.every(a=>a.level!==level))
     return {conditions,fields,error:'貫通弾 Lv'+level+'は装填できますが、強化火薬による貫通弾の火力計算は未対応です。'};
-   const ids=(moves??comboEditorMoves()).map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
+   const rows=moves??comboEditorMoves();
+   const legacyHeavyPierce=chosenHbg==='pierce'&&level===2&&rows.length===1&&
+    rows[0].techniqueId===heavyPierceRow&&exactPierceRow(rows[0])&&window.MHComparisonBallisticWeapons.heavyPierce(weapon);
+   const ids=legacyHeavyPierce?['HBG_PIERCE_AMMO_2']:rows.map(row=>String(resolveAdoptedLegacyComboId(kind,row.techniqueId)||'').replace(/^canonical:/,''));
    const expected=hbgElements[chosenHbg]?'HBG_ELEMENT_FIRST_HIT_REFERENCE':(['normal','pierce','sticky','spread'].includes(chosenHbg))?'HBG_'+chosenHbg.toUpperCase()+'_AMMO_'+level:null;
    if(!expected)return {conditions,fields,error:name+'の火力計算は未対応です。'};
    if(!ids.every(id=>id===expected))return {conditions,fields,error:'選択した弾種・弾レベルと、コンボの技を揃えてください。'};
@@ -738,8 +749,9 @@
   // The specified ordinary sequence uses the opening shown in the editor.
   // Keep explicit saved openings and ignore hidden remaining rounds when full.
   const ordinarySequence=!snapshot&&lbgIds.length>=1&&lbgIds.every(id=>id===lbgIds[0])&&
-   /^LBG_NORMAL_AMMO_[12]$/.test(lbgIds[0])&&(actionMode||ammoField(kind,'shotMode')?.value)==='NORMAL'&&
-   [null,undefined,'NONE'].includes(existing?.normalPowder);
+   (actionMode||ammoField(kind,'shotMode')?.value)==='NORMAL'&&
+   (/^LBG_NORMAL_AMMO_[12]$/.test(lbgIds[0])&&[null,undefined,'NONE'].includes(existing?.normalPowder)||
+    lbgIds[0]==='LBG_NORMAL_AMMO_3'&&existing?.normalPowder==='LEVEL_PLUS_ONE');
   const singleRapidTwo=!snapshot&&lbgIds.length===1&&lbgIds[0]==='LBG_NORMAL_RAPID_2';
   if(ordinarySequence||singleRapidTwo){
    const full=ammoField(kind,'fullMagazine'),ordinal=ammoField(kind,'shotOrdinal');

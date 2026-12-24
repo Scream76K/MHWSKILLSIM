@@ -78,6 +78,19 @@ textarea:focus,select:focus,input:focus,button:focus{outline:2px solid #3b82f6;o
 #charmSkills .charm-skill-editor .chLv{min-height:32px;height:32px;padding:3px 7px;margin:0;font-size:12px}
 #buildTemplateConfirm{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));max-height:90vh;overflow:auto;overflow-wrap:anywhere;border-radius:.65rem;padding:1rem;background:Canvas;color:CanvasText}
 #buildTemplateConfirm::backdrop{background:rgba(0,0,0,.55)}
+.comboRow,.comparisonComboRow{display:grid;grid-template-columns:minmax(0,1fr) 46px 44px;grid-template-rows:max-content minmax(max-content,auto) auto;gap:2px 6px;align-items:center}
+.combo-row-fields,.combo-row-actions{display:contents}
+.combo-row-fields>label{grid-area:1/1;align-self:end;margin:0}
+.combo-row-fields>.cmove{grid-area:2/1;align-self:stretch}
+.combo-row-details{grid-area:3/1;min-width:0;overflow-wrap:anywhere}
+.combo-row-details .comboMeta{margin-top:7px}
+.combo-row-actions button{min-height:44px;padding-inline:4px}
+.combo-row-actions .del{grid-area:2/2;font-size:14px}
+.combo-row-arrows{grid-area:1/3/4/4;display:grid;gap:4px}
+.combo-row-arrows button{min-height:32px;padding-block:0;font-size:12px;border:0;border-radius:0}
+:is(#combo,#comparisonComboRows) .combo-row-arrows button{background:none!important;box-shadow:none!important}
+.combo-row-arrows button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.combo-row-actions button:disabled{opacity:.48;cursor:default}
 </style><style>/* r1.1.19 fix8: armor cards compacted to approximately one-third of previous inter-card spacing */
 #armorSelectors{gap:1px!important}
 #armorSelectors .equip-inline{padding:1px 2px!important;margin:0!important}
@@ -637,6 +650,7 @@ footer.card.development-support{border:1px solid #a98236}
   white-space:normal;
   vertical-align:middle;
 }
+#compareOut .compare-build-name-tail {display:inline-block;max-inline-size:100%;}
 #compareOut .compare-note,
 #compareOut [data-comparison-pending] {
   max-width:100%;
@@ -1176,7 +1190,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.5">ベータ版 9.05</span> / 基準 1.042.00.02 / 一部対応 1.043.00.00</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.6">ベータ版 9.06</span> / 基準 1.042.00.02 / 一部対応 1.043.00.00</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -1209,7 +1223,7 @@ select :is(option,optgroup){
 </div><button id="daCalculate" type="button">衝撃波の参考値を計算</button><div id="daOut" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></div>
 <p class="small">資料値の未丸め計算です。実機の丸め・最低ダメージは未照合です。龍肉質0は計算保留です。</p><p class="small"><a href="https://kuroyonhon.com/mhwilds/program/skill.php" target="_blank" rel="noopener noreferrer">スキル数値の資料</a></p></details></section>
 <main class="wrap"><div class="grid" id="betaWorkspaceGrid"><aside id="betaBuildPanel">
-<section class="card"><details id="hbgElementReferenceDetails"><summary>ヘビィ属性弾・最初の1Hit参考計算</summary><p>属性弾Lv1・Lv2の最初の1Hitだけを資料の式で確認します。多段Hitを含む1発全体の火力指数・DPSには使用しません。属性倍率と加算は手入力で、装備スキルから自動取得しません。会心撃【属性】や特殊射撃状態は未適用です。</p><form id="hbgElementReferenceForm"><label for="hbgRefLevel">弾レベル（火炎・水冷・電撃・氷結）</label><select id="hbgRefLevel"><option value="1">Lv1</option><option value="2" selected>Lv2</option></select><label for="hbgRefRange">距離</label><select id="hbgRefRange"><option value="CRITICAL">適正距離</option><option value="NEAR">近距離</option><option value="FAR">遠距離</option></select><label for="hbgRefAttack">攻撃力（真）</label><input id="hbgRefAttack" type="number" value="205" min="0" max="10000" step="any" required/><label for="hbgRefAffinity">会心率（%）</label><input id="hbgRefAffinity" type="number" value="0" min="-100" max="100" step="any" required/><label for="hbgRefCrit">物理会心倍率</label><input id="hbgRefCrit" type="number" value="1.25" min="1" max="2" step="any" required/><label for="hbgRefHz">弾肉質（%）</label><input id="hbgRefHz" type="number" value="80" min="0" max="100" step="any" required/><label for="hbgRefEhz">使用する属性の肉質（%）</label><input id="hbgRefEhz" type="number" value="30" min="0" max="100" step="any" required/><label for="hbgRefMultiplier">属性スキルの乗算補正</label><input id="hbgRefMultiplier" type="number" value="1.2" min="1" max="10" step="any" required/><label for="hbgRefFlat">表示属性値への加算補正</label><input id="hbgRefFlat" type="number" value="60" min="0" max="10000" step="any" required/><button type="submit">1Hitの参考値を計算</button></form><div id="hbgElementReferenceOut" role="status">全項目を確認して計算してください。</div><p class="small">資料例を初期値にしています。ゲーム内の表示丸め・対象版・多段の属性補正は実機未照合です。</p></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">① データ取得</summary><div class="card-details-body"><div class="muted">ゲームデータの取得・検証・保存は装備セット計算とは独立して管理します。取得済みデータがあれば、APIへ再接続できない場合でも利用できます。</div><div style="margin-top:8px"><button class="primary" id="load" onclick="window.__startDataLoad &amp;&amp; window.__startDataLoad()" type="button">最新データを取得 / 更新</button></div><div id="localDataVersion" class="muted small" role="status"></div><button type="button" id="restorePreviousData" hidden>確認済みの旧データを使う</button><progress id="prog" max="100" style="display:none;margin-top:8px" value="0"></progress><div class="muted" id="status" style="margin-top:7px">未取得</div><div class="game-status hidden-ui-below-status" id="dataStatus" style="margin-top:8px"></div><div class="notice small hidden-ui-below-status" id="architectureStatus" style="margin-top:8px">V6構造チェック待機中</div><div class="notice small hidden-ui-below-status" id="diag"></div></div></details></section><section class="card hidden-ui-section"><details><summary class="small"><b>スキル最大Lv監査</b></summary><div class="notice small" id="skillMaxAudit">データ取得後に監査します。</div></details></section><section class="card" id="buildLoadCard"><details class="card-details" open="True"><summary class="card-summary">② ビルド読込</summary><div class="card-details-body"><div class="muted">保存済みのビルドを呼び出します。初めて使う場合は、③「武器登録」から新しいビルドを作成できます。</div><div class="saved-build-list" id="savedBuilds"></div><section class="card card-details" id="buildTemplateCard"><details><summary class="card-summary">📚 ビルドテンプレート</summary><div class="card-details-body"><div class="muted">登録済みのビルドテンプレートを選択し、現在の装備セットへ読み込みます。テンプレートはMHDBの実データへ照合してBuild Stateへ反映します。</div><div class="two" style="margin-top:8px"><div><label>武器種</label><select id="buildTemplateWeaponKind"><option value="">武器種を選択</option></select></div><div><label>テンプレート</label><select disabled="" id="buildTemplateSelect"><option value="">武器種を選択してください</option></select></div></div><div class="notice small" id="buildTemplateInfo" style="margin-top:8px">テンプレートを選択してください。</div><div class="two" style="margin-top:8px"><button class="primary" disabled="" id="loadBuildTemplate" type="button">このビルドを読込•反映</button><button id="clearBuildTemplate" type="button">選択解除</button></div><div class="notice small hidden" id="buildTemplateStatus" style="margin-top:8px"></div></div></details></section><section class="card card-details" id="ocrImportCard"><details><summary class="card-summary">📷 スクショからビルドを取り込む</summary><div class="card-details-body"><div class="muted" style="margin-bottom:8px">ゲーム内スクショから武器・防具・装飾品を読み取り、現在の装備セットへ直接反映できます。β版と同じDBを使用します。</div><div id="ocrEmbeddedHost"></div></div></details></section></div></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">③ 武器登録</summary><div class="card-details-body"><div class="muted">武器を選び、装飾品を設定できます。</div><div id="weaponKindSelectionBlock"><div aria-label="武器種を選択" class="weapon-kind-icons" id="weaponKindIcons"></div><label for="weaponKind">武器種</label><select id="weaponKind"></select><div class="muted small" style="margin-top:5px">アイコンをタップして武器種を選択できます。</div></div><label>武器</label><select id="weapon"></select><div class="muted small" id="weaponDataState"></div><div class="muted small" id="weaponKindDiag"></div><div class="equip-skill-preview hidden" id="weaponSkillPreview"></div><div class="equip-skill-preview hidden" id="weaponSlotPreview"></div><div class="notice hidden" id="artiaBox"></div></div></details></section><section class="armor-build-workspace" id="armorBuildWorkspace"><div class="armor-workspace-left" id="armorWorkspaceLeft"><section class="card armor-editor-card"><details class="card-details" open=""><summary class="card-summary">④ 防具・護石登録</summary><div class="card-details-body armor-editor-body"><div class="muted small armor-workspace-note">装備の変更は⑤「スキル構成」に反映されます。防具は限界突破後として扱います。</div><div class="section-title">防具</div><div class="armor-equip-grid" id="armorSelectors"></div><div class="section-title charm-section-heading">護石</div><div id="charmEditor"></div>
+<section class="card"><details id="hbgElementReferenceDetails"><summary>ヘビィ属性弾・最初の1Hit参考計算</summary><p>属性弾Lv1・Lv2の最初の1Hitだけを資料の式で確認します。多段Hitを含む1発全体の火力指数・DPSには使用しません。属性倍率と加算は手入力で、装備スキルから自動取得しません。会心撃【属性】や特殊射撃状態は未適用です。</p><form id="hbgElementReferenceForm"><label for="hbgRefLevel">弾レベル（火炎・水冷・電撃・氷結）</label><select id="hbgRefLevel"><option value="1">Lv1</option><option value="2" selected>Lv2</option></select><label for="hbgRefRange">距離</label><select id="hbgRefRange"><option value="CRITICAL">適正距離</option><option value="NEAR">近距離</option><option value="FAR">遠距離</option></select><label for="hbgRefAttack">攻撃力（真）</label><input id="hbgRefAttack" type="number" value="205" min="0" max="10000" step="any" required/><label for="hbgRefAffinity">会心率（%）</label><input id="hbgRefAffinity" type="number" value="0" min="-100" max="100" step="any" required/><label for="hbgRefCrit">物理会心倍率</label><input id="hbgRefCrit" type="number" value="1.25" min="1" max="2" step="any" required/><label for="hbgRefHz">弾肉質（%）</label><input id="hbgRefHz" type="number" value="80" min="0" max="100" step="any" required/><label for="hbgRefEhz">使用する属性の肉質（%）</label><input id="hbgRefEhz" type="number" value="30" min="0" max="100" step="any" required/><label for="hbgRefMultiplier">属性スキルの乗算補正</label><input id="hbgRefMultiplier" type="number" value="1.2" min="1" max="10" step="any" required/><label for="hbgRefFlat">表示属性値への加算補正</label><input id="hbgRefFlat" type="number" value="60" min="0" max="10000" step="any" required/><button type="submit">1Hitの参考値を計算</button></form><div id="hbgElementReferenceOut" role="status">全項目を確認して計算してください。</div><p class="small">資料例を初期値にしています。ゲーム内の表示丸め・対象版・多段の属性補正は実機未照合です。</p></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">① データ取得</summary><div class="card-details-body"><div class="muted">ゲームデータの取得・検証・保存は装備セット計算とは独立して管理します。取得済みデータがあれば、APIへ再接続できない場合でも利用できます。</div><div style="margin-top:8px"><button class="primary" id="load" onclick="window.__startDataLoad &amp;&amp; window.__startDataLoad()" type="button">最新データを取得 / 更新</button></div><div id="localDataVersion" class="muted small" role="status"></div><button type="button" id="restorePreviousData" hidden>確認済みの旧データを使う</button><progress id="prog" max="100" style="display:none;margin-top:8px" value="0"></progress><div class="muted" id="status" style="margin-top:7px">未取得</div><div class="game-status hidden-ui-below-status" id="dataStatus" style="margin-top:8px"></div><div class="notice small hidden-ui-below-status" id="architectureStatus" style="margin-top:8px">V6構造チェック待機中</div><div class="notice small hidden-ui-below-status" id="diag"></div></div></details></section><section class="card hidden-ui-section"><details><summary class="small"><b>スキル最大Lv監査</b></summary><div class="notice small" id="skillMaxAudit">データ取得後に監査します。</div></details></section><section class="card" id="buildLoadCard"><details class="card-details" open="True"><summary class="card-summary">② ビルド読込</summary><div class="card-details-body"><div class="muted">保存済みのビルドを呼び出します。初めて使う場合は、③「武器登録」から新しいビルドを作成できます。</div><div class="saved-build-list" id="savedBuilds"></div><section class="card card-details" id="buildTemplateCard"><details><summary class="card-summary">📚 ビルドテンプレート</summary><div class="card-details-body"><div class="muted">登録済みのビルドテンプレートを選択し、現在の装備セットへ読み込みます。テンプレートはMHDBの実データへ照合してBuild Stateへ反映します。</div><div class="two" style="margin-top:8px"><div><label>武器種</label><select id="buildTemplateWeaponKind"><option value="">武器種を選択</option></select></div><div><label>テンプレート</label><select disabled="" id="buildTemplateSelect"><option value="">武器種を選択してください</option></select></div></div><div class="notice small" id="buildTemplateInfo" style="margin-top:8px">テンプレートを選択してください。</div><div class="two" style="margin-top:8px"><button class="primary" disabled="" id="loadBuildTemplate" type="button">このビルドを読込•反映</button><button id="clearBuildTemplate" type="button">選択解除</button></div><div class="notice small hidden" id="buildTemplateStatus" style="margin-top:8px"></div></div></details></section><section class="card card-details" id="ocrImportCard"><details><summary class="card-summary">📷 スクショからビルドを取り込む</summary><div class="card-details-body"><div class="muted" style="margin-bottom:8px">ゲーム内スクショから武器・防具・装飾品を読み取り、現在の装備セットへ直接反映できます。β版と同じDBを使用します。</div><div id="ocrEmbeddedHost"></div></div></details></section></div></details></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">③ 武器登録</summary><div class="card-details-body"><div class="muted">武器を選び、装飾品を設定できます。</div><div id="weaponKindSelectionBlock"><div aria-label="武器種を選択" class="weapon-kind-icons" id="weaponKindIcons"></div><label for="weaponKind">武器種</label><select id="weaponKind"></select><div class="muted small" style="margin-top:5px">アイコンをタップして武器種を選択できます。</div></div><label>武器</label><select id="weapon"></select><div class="muted small" id="weaponDataState"></div><div class="muted small" id="weaponKindDiag"></div><div class="equip-skill-preview hidden" id="weaponSkillPreview"></div><div class="muted small hidden" id="gunlanceShellSummary" data-gunlance-shell-summary></div><div class="equip-skill-preview hidden" id="weaponSlotPreview"></div><div class="notice hidden" id="artiaBox"></div></div></details></section><section class="armor-build-workspace" id="armorBuildWorkspace"><div class="armor-workspace-left" id="armorWorkspaceLeft"><section class="card armor-editor-card"><details class="card-details" open=""><summary class="card-summary">④ 防具・護石登録</summary><div class="card-details-body armor-editor-body"><div class="muted small armor-workspace-note">装備の変更は⑤「スキル構成」に反映されます。防具は限界突破後として扱います。</div><div class="section-title">防具</div><div class="armor-equip-grid" id="armorSelectors"></div><div class="section-title charm-section-heading">護石</div><div id="charmEditor"></div>
 <details id="favoriteCharms" style="min-width:0;overflow-wrap:anywhere">
   <summary><strong>MY護石登録/呼出</strong></summary>
   <div style="display:grid;gap:6px;margin-top:8px">
@@ -1565,6 +1579,8 @@ const App={
   build:{
     setWeapon(w){
       const artia=build.artia;
+      const archived=App.state.combo.legacyWyvernOpening;
+      if(archived&&String(w?.id)!==archived.weaponId)delete App.state.combo.legacyWyvernOpening;
       if(artia&&w?.id!==build.weapon?.id)legacyDragonCrafts.delete(artia);
       if(artia&&(!w||String(artia.attributeProductionBonusWeaponId??'')!==String(w.id)))clearTemplateArtiaProductionBonus(artia);
       build.weapon=w||null; App.state.build.weapon=build.weapon;
@@ -1575,7 +1591,7 @@ const App={
   },
   combo:{
     reset(){App.state.combo.moves=[];},
-    syncFromDOM(){App.state.combo.explicitAffinityState=explicitAffinityState();if(canonicalWeaponKind(selectedWeapon())==='bow')App.state.combo.bowState=comboBowStoredState();else delete App.state.combo.bowState;App.state.combo.hbgReferenceState=compareStep5Snapshot().hbgState;App.state.combo.attributeConversionState=attributeConversionState();App.state.combo.blackEclipseState=$('powerBlackEclipseState')?.value||null;App.state.combo.hbgWyvernState=wyvernStoredState();App.state.combo.chargeBladeState=comboCBStoredState();App.state.combo.insectGlaiveState=comboIGStoredState();App.state.combo.huntingHornState=comboHHStoredState();if(canonicalWeaponKind(selectedWeapon())==='hunting-horn'&&hhOpeningStored!==undefined)App.state.combo.hhOpeningMelody=hhOpeningStored;else delete App.state.combo.hhOpeningMelody;App.state.combo.lightBowgunState=comboLBGStoredState();App.state.combo.gunlanceState=comboGLStoredState();App.state.combo.dualBladesState=comboDBStoredState();App.state.combo.longSwordState=comboLSStoredState();App.state.combo.lanceState=comboLANStoredState();App.state.combo.switchAxeState=comboSAStoredState();App.state.combo.moves=comboEditorMoves(); App.state.combo.uptime=Number($('uptime')?.value)||85; App.state.combo.uptimeMode=$('uptimeMode')?.value||'1';},
+    syncFromDOM(){App.state.combo.explicitAffinityState=explicitAffinityState();if(canonicalWeaponKind(selectedWeapon())==='bow')App.state.combo.bowState=comboBowStoredState();else delete App.state.combo.bowState;App.state.combo.hbgReferenceState=compareStep5Snapshot().hbgState;App.state.combo.attributeConversionState=attributeConversionState();App.state.combo.blackEclipseState=$('powerBlackEclipseState')?.value||null;App.state.combo.hbgWyvernState=wyvernStoredState();App.state.combo.chargeBladeState=comboCBStoredState();App.state.combo.insectGlaiveState=comboIGStoredState();App.state.combo.huntingHornState=comboHHStoredState();if(canonicalWeaponKind(selectedWeapon())==='hunting-horn'&&hhOpeningStored!==undefined)App.state.combo.hhOpeningMelody=hhOpeningStored;else delete App.state.combo.hhOpeningMelody;App.state.combo.lightBowgunState=comboLBGStoredState();App.state.combo.gunlanceState=comboGLStoredState();App.state.combo.dualBladesState=comboDBStoredState();App.state.combo.longSwordState=comboLSStoredState();App.state.combo.lanceState=comboLANStoredState();App.state.combo.switchAxeState=comboSAStoredState();App.state.combo.moves=comboEditorMoves(); if(App.state.combo.legacyWyvernOpening&&!App.state.combo.moves.some(move=>move.techniqueId===legacyWyvernComparisonMove))delete App.state.combo.legacyWyvernOpening; App.state.combo.uptime=Number($('uptime')?.value)||85; App.state.combo.uptimeMode=$('uptimeMode')?.value||'1';},
     get(){return App.state.combo}
   },
   normalize(){App.state.db=normalizeDB(App.state.db);DB=App.state.db;App.state.build=build;App.state.calc=calcState;},
@@ -1913,6 +1929,8 @@ async function fetchDataset(ds){
       if(foreign) console.warn('武器一覧に未定義kindが含まれています',foreign);
       const seen=new Set();
       rows=rows.filter(w=>{const key=String(w?.kind||'')+'\u0000'+String(w?.id??'');if(seen.has(key))return false;seen.add(key);return true;});
+      // Validate source values before Artia consolidation can coerce missing or non-numeric affinity.
+      if(rows.some(w=>!Number.isFinite(w.affinity)))throw Error('CACHE_WEAPON_SCHEMA');
       // r18: MHDB は巨戟アーティアを同名3レコード（攻撃/属性/会心激化の完成値）で保持する。
       // UI/計算では1武器へ束ね、完成値を artiaFixedVariants に固定保持する。
       rows=consolidateArtiaFixedVariantRows(rows);
@@ -2511,7 +2529,13 @@ function refreshWeaponListForCurrentKind(){
   }
   renderWeapon();
 }
-function inlineDecoRows(slots,prefix){const a=slotLevels(slots);if(!a.length)return '<div class="muted small">スロットなし</div>';return `<div class="slot-lines">${a.map((lv,i)=>{const key=prefix+i;const kind=(prefix==='w' || prefix==='cw')?'weapon':'armor'; const opts=decorationCandidates(lv,kind);return `<div class="slot-line"><span class="slot-size">${lv?'['+lv+']':'－'}</span><select class="decoSel" data-slot="${key}" data-deco-kind="${kind}"><option value="">空き</option>${opts.map(d=>{const score=decorationRecommendationScore(d,(prefix==='w'||prefix==='cw')?(canonicalWeaponKind(selectedWeapon())||''):'');return `<option value="${d.id}">${score>0?'★ ':''}${esc(d.name)}</option>`}).join('')}</select></div>`}).join('')}</div>`}
+function inlineDecoRows(slots,prefix){
+  const levels=slotLevels(slots);
+  if(!levels.length)return '<div class="muted small">スロットなし</div>';
+  const kind=(prefix==='w'||prefix==='cw')?'weapon':'armor';
+  const context=kind==='weapon'?weaponDecorationContext():null;
+  return `<div class="slot-lines">${levels.map((lv,i)=>`<div class="slot-line"><span class="slot-size">${lv?'['+lv+']':'－'}</span><select class="decoSel" data-slot="${prefix+i}" data-deco-kind="${kind}">${decorationOptionsHtml(decorationCandidates(lv,kind,context),context)}</select></div>`).join('')}</div>`;
+}
 function bindInlineDecos(root){
   (root||document).querySelectorAll('.decoSel').forEach(sel=>{
     const key=String(sel.dataset.slot||'');
@@ -2527,7 +2551,27 @@ function bindInlineDecos(root){
     };
   });
 }
-function renderCharmDecos(){const box=$('charmDecos');if(!box)return;const slots=charmSlotEntries(build.charmCustom);if(!slots.length){box.innerHTML='';return}box.innerHTML='<div class="equip-title" style="margin-top:10px">護石装飾品</div><div class="charm-deco-list">'+slots.map(x=>`<div class="charm-deco-row"><span class="slot-badge">${x.kind==='weapon'?'攻':'防'}[${x.level}]</span><select class="decoSel" data-slot="${x.key}" data-deco-kind="${x.kind}"><option value="">空き</option>${decorationCandidates(x.level,x.kind).map(d=>{const score=decorationRecommendationScore(d,x.kind==='weapon'?(canonicalWeaponKind(selectedWeapon())||''):'');return `<option value="${d.id}">${score>0?'★ ':''}${esc(d.name)}</option>`}).join('')}</select></div>`).join('')+'</div>';bindInlineDecos(box)}
+function renderCharmDecos(){
+  const box=$('charmDecos');
+  if(!box)return;
+  const slots=charmSlotEntries(build.charmCustom);
+  const weaponContext=slots.some(slot=>slot.kind==='weapon')?weaponDecorationContext():null;
+  box.innerHTML=slots.length?'<div class="equip-title" style="margin-top:10px">護石装飾品</div><div class="charm-deco-list">'+slots.map(slot=>{
+    const context=slot.kind==='weapon'?weaponContext:null;
+    return `<div class="charm-deco-row"><span class="slot-badge">${slot.kind==='weapon'?'攻':'防'}[${slot.level}]</span><select class="decoSel" data-slot="${slot.key}" data-deco-kind="${slot.kind}">${decorationOptionsHtml(decorationCandidates(slot.level,slot.kind,context),context)}</select></div>`;
+  }).join('')+'</div>':'';
+  bindInlineDecos(box);
+}
+// Call after the editor has installed the weapon, Artia settings and parts.
+function revalidateCurrentRapidMode(){
+  const weapon=build.weapon;
+  if(!weapon||comparisonCurrentAmmo.shotMode!=='RAPID')return;
+  const rapid=canonicalWeaponKind(weapon)==='light-bowgun'&&
+    window.MHCustomWeaponSettings?.rowAmmoOptions('light-bowgun',build,'RAPID').options.some(
+      ammo=>ammo.type===comparisonCurrentAmmo.selection&&ammo.rapid
+    );
+  if(!rapid)delete comparisonCurrentAmmo.shotMode;
+}
 function syncWeaponStateFromUI(){
   const id=$('weapon')?.value||'';
   const k=normalizeWeaponKindValue($('weaponKind')?.value||'');
@@ -2585,6 +2629,7 @@ function setWeaponSelectionById(id){
   const sameKind=canonicalWeaponKind(build.weapon)===canonicalWeaponKind(w);
   setArtiaEditorWeapon(build.weapon,w);
   syncWeaponStateFromUI();
+  revalidateCurrentRapidMode();
   // Technique IDs are scoped to weapon type, not the weapon record. Preserve
   // same-kind inputs and let the evaluator diagnose incompatible weapon states.
   if(!sameKind)restoreCurrentComboDraft(canonicalWeaponKind(w),comboModePreference());
@@ -2601,6 +2646,30 @@ function renderWeapon(){
   if(old&&arr.some(w=>String(w.id)===String(old)))sel.value=String(old);
   const state=$('weaponDataState');if(state){const k=normalizeWeaponKindValue($('weaponKind')?.value||'');const apiKind=API_WEAPON_KIND[k]||k;const exact=arr.length>0&&arr.every(w=>String(w?.kind||'')===apiKind);const counts=KINDS.map(([ui,n])=>`${n}:${Array.isArray(weaponIndexByKind[API_WEAPON_KIND[ui]])?weaponIndexByKind[API_WEAPON_KIND[ui]].length:0}`).join(' / ');state.textContent=`取得済み武器 ${weaponRows.length}件 / ${JP_KIND[k]||k}:${arr.length}件 / kind一致=${exact?'OK':'NG'} / 再取得なし`;state.title=counts;state.className=exact?'muted small':'muted small bad';}
   updateWeaponInfo();renderArtia();
+}
+function updateGunlanceShellSummary(weapon){
+  const summary=$('gunlanceShellSummary');
+  if(!summary)return;
+  const show=canonicalWeaponKind(weapon)==='gunlance'&&!argenesisCraftedPremise(weapon,build.artia);
+  summary.classList.toggle('hidden',!show);
+  if(!show){summary.textContent='';return;}
+
+  const artia=build.artia;
+  const mutation=artia?.production;
+  const gogma=weapon.id===1151&&isGogmaArtia(weapon);
+  const shell=gogma
+    ? (Object.hasOwn(GOGMA_GL_MUTATION_SOURCE.shellByMutation,mutation)&&GOGMA_GL_MUTATION_SOURCE.shellByMutation[mutation])
+    : weapon.shell;
+  const names={normal:'通常型',long:'放射型',wide:'拡散型'};
+  const type=Object.hasOwn(names,shell)?names[shell]:null;
+  // The 1.043 GunLance extraction has LV3 for all three 1151 mutation rows.
+  // The completed-attribute and damage guards remain independent.
+  const level=gogma?(type?3:null):weapon.shellLevel;
+  const strengths={1:'やや弱い',2:'普通',3:'やや強い'};
+  const strength=Number.isInteger(level)&&Object.hasOwn(strengths,level)
+    ? 'Lv'+level+'（'+strengths[level]+'）'
+    : null;
+  summary.textContent='砲撃：'+(type&&strength?type+' '+strength:(type?type+'・強さ未確認':(strength?'型未確認・'+strength:'型・強さ未確認')));
 }
 function updateWeaponInfo(){const w=selectedWeapon(),sk=$('weaponSkillPreview'),sl=$('weaponSlotPreview');if(!sk||!sl)return;const skills=w?sortedSkills(weaponSkills(w)):[];sk.innerHTML=skills.length?`<div class="equip-inline"><div class="equip-title">武器スキル</div><div class="inline-skill">${skills.map(x=>`${esc(x[0])} Lv${x[1]}`).join(' / ')}</div></div>`:'';sk.classList.toggle('hidden',!skills.length);if(!w){sl.innerHTML='';sl.classList.add('hidden');return;}if(isArtia(w)){sl.innerHTML='';sl.classList.add('hidden');renderArtia();return;}renderArtia();const slots=slotLevels(w.slots);sl.innerHTML=`<div class="equip-inline"><div class="equip-title">武器スロット</div>${inlineDecoRows(slots,'w')}</div>`;sl.classList.remove('hidden');bindInlineDecos(sl);}
 function armorDesiredSkillGroups(skillNames) {
@@ -3093,6 +3162,7 @@ function selectedWeapon(){
 function renderArtia(){
   normalizeArtiaProduction();
   let w=selectedWeapon(),box=$('artiaBox');
+  updateGunlanceShellSummary(w);
   if(!isArtiaWeapon(w)){box.classList.add('hidden');return;}
   box.classList.remove('hidden');
   if(isBaseArtia(w)){
@@ -3116,14 +3186,15 @@ function renderArtia(){
     const stageEditor=stage?`<label for="aBaseStage">アーティアの段階</label><select id="aBaseStage"><option value="I">アーティアⅠ（復元なし）</option><option value="II">アーティアⅡ（復元あり）</option></select>`:'';
     box.innerHTML=`<b>${esc(w.name)}（レア${esc(w.rarity)}）</b>${stageEditor}<div class="muted">生産素材：${isArtiaBowgun(w)&&build.artia.sameElementPartCount!==3?'攻撃素材3個、同属性'+esc(build.artia.sameElementPartCount)+'個':'同一属性の攻撃素材3個固定'}（暫定採用・現行版未検証）</div><label for="aElem">武器属性</label><select id="aElem">${Object.entries(elements).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select>${arNote}${saNote}${stage==='I'?'':`<label>復元ボーナス（最大5枠）</label><div id="aRestore">${restoration}</div>${restoreError?`<p id="aRestoreError" class="small bad" role="status">${esc(artiaRestoreErrorText(restoreError))}</p>`:''}`}`;
     const stageSelect=$('aBaseStage');
-    if(stageSelect){stageSelect.value=stage;stageSelect.onchange=()=>{build.artia.baseStage=stageSelect.value;renderArtia();calcBuild()};}
-    $('aElem').value=element;$('aElem').onchange=()=>{build.artia.element=$('aElem').value;renderArtia();calcBuild()};
+    if(stageSelect){stageSelect.value=stage;stageSelect.onchange=()=>{build.artia.baseStage=stageSelect.value;revalidateCurrentRapidMode();renderArtia();calcBuild()};}
+    $('aElem').value=element;$('aElem').onchange=()=>{build.artia.element=$('aElem').value;revalidateCurrentRapidMode();renderArtia();calcBuild()};
     box.querySelectorAll('.aR').forEach((el,i)=>{el.value=build.artia.restores[i];el.onchange=()=>{
       const key=el.value;
       if(!choices.some(([value])=>value===key)||!normalArtiaRestoreChoiceAllowed(w,build.artia.restores,i,key)){
         el.value=build.artia.restores[i];return;
       }
       build.artia.restores[i]=key;
+      revalidateCurrentRapidMode();
       if(stage==='II'){
         renderArtia();$('aRestore').querySelectorAll('.aR')[i]?.focus({preventScroll:true});
       }
@@ -3151,9 +3222,10 @@ function renderArtia(){
   const updateSkillStatus=()=>{const ss=skillById($('aSeries').value),gg=skillById($('aGroup').value);let lines=[];for(const [label,skill,type] of [['シリーズ',ss,'series'],['グループ',gg,'group']]){if(!skill)continue;const a=artiaSkillActivation(skill,type);const req=a.required?`必要${a.required}部位`:'条件未定義';lines.push(`${label}：${esc(skill.name)} → ${a.active?`発動（${a.count}/${req}）`:`未発動（${a.count}/${req}）`}`);} $('aSkillStatus').innerHTML=lines.length?lines.join('<br>'):'シリーズ/グループスキル未選択';};
   const choices=[['none','なし'],['atk:I','基礎攻撃力強化Ⅰ +5'],['atk:II','基礎攻撃力強化Ⅱ +6'],['atk:III','基礎攻撃力強化Ⅲ +9'],['atk:EX','基礎攻撃力強化EX +12'],['aff:I','会心強化Ⅰ +5%'],['aff:II','会心強化Ⅱ +6%'],['aff:III','会心強化Ⅲ +8%'],['aff:EX','会心強化EX +10%'],['elem:I','属性強化Ⅰ'],['elem:II','属性強化Ⅱ'],['elem:EX','属性強化EX'],...(!['bow','light-bowgun','heavy-bowgun'].includes(canonicalWeaponKind(w))?['sharp:I','sharp:EX'].map(x=>[x,artiaRestoreOptionLabel(x,w)]):[]),...(artiaCapacityRestoreEligible(w)?['capacity:I','capacity:EX'].map(x=>[x,artiaRestoreOptionLabel(x,w)]):[])];
   const r=$('aRestore');r.innerHTML=build.artia.restores.map((v,i)=>`<select class="aR" data-i="${i}">${(choices.some(c=>c[0]===v)?choices:[...choices,[v,artiaRestoreOptionLabel(v,w)]]).map(c=>`<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select>`).join('');
-  document.querySelectorAll('.aR').forEach((el,i)=>{el.value=build.artia.restores[i];el.onchange=()=>{build.artia.restores[i]=el.value;calcBuild()}});
+  document.querySelectorAll('.aR').forEach((el,i)=>{el.value=build.artia.restores[i];el.onchange=()=>{build.artia.restores[i]=el.value;revalidateCurrentRapidMode();calcBuild()}});
   const artiaSlot=$('aWeaponSlotPreview');if(artiaSlot){const slots=slotLevels(w.slots);artiaSlot.innerHTML=slots.length?inlineDecoRows(slots,'w'):'';bindInlineDecos(artiaSlot);}
-  $('aProd').onchange=()=>{build.artia.production=$('aProd').value;calcBuild()};$('aElem').onchange=()=>{build.artia.element=$('aElem').value;calcBuild();const kind=canonicalWeaponKind(selectedWeapon());if(kind==='light-bowgun'||kind==='heavy-bowgun')window.MHCustomWeaponSettings?.sync(kind);};
+  $('aProd').onchange=()=>{build.artia.production=$('aProd').value;revalidateCurrentRapidMode();updateGunlanceShellSummary(w);calcBuild()};
+  $('aElem').onchange=()=>{build.artia.element=$('aElem').value;revalidateCurrentRapidMode();updateGunlanceShellSummary(w);calcBuild();const kind=canonicalWeaponKind(selectedWeapon());if(kind==='light-bowgun'||kind==='heavy-bowgun')window.MHCustomWeaponSettings?.sync(kind);};
   $('aSeries').onchange=()=>{build.artia.seriesSkill=$('aSeries').value;calcBuild();updateSkillStatus()};$('aGroup').onchange=()=>{build.artia.groupSkill=$('aGroup').value;calcBuild();updateSkillStatus()};updateSkillStatus();
 }
 
@@ -3168,12 +3240,7 @@ const decorationNameCollator=new Intl.Collator('ja-JP',{numeric:true,sensitivity
 function compareDecorationName(a,b){
   return decorationNameCollator.compare(String(a?.name??''),String(b?.name??''));
 }
-// 【重要】珠選択欄の最終表示順をここで確定する。
-// 1. 装飾品Lv（slot）の降順：Lv3 → Lv2 → Lv1
-// 2. 同Lvなら珠の名称の50音順
-// 付与スキルLv・レア度・IDなどはソート条件にしない。
-// 装飾品おすすめ順位：武器種との相性を最優先し、同じスロットLv内でおすすめを上位表示。
-// 既存の「Lv3 → Lv2 → Lv1」の並びは維持する。
+// 武器珠の系列順と、おすすめ印の判定を分ける。防具珠は従来の評価を使う。
 const WEAPON_DECO_RELEVANCE={
   '*':[['弱点特効',34],['超会心',32],['見切り',30],['攻撃',28],['挑戦者',22],['連撃',20],['力の解放',18],['渾身',16]],
   'great-sword':[['集中',34],['抜刀術',30],['破壊王',18],['納刀術',16]],
@@ -3217,17 +3284,117 @@ function decorationRecommendationScore(d,kind){
   }
   return score;
 }
-function sortDecorationCandidates(arr,kind){
-  return [...arr].sort((a,b)=>{
-    // 1. 装着可能スロットLvの降順：Lv3 → Lv2 → Lv1
-    const lv=decorationSortLevel(b)-decorationSortLevel(a);
-    if(lv!==0)return lv;
-    // 2. 同Lvなら武器種との関係性が高い珠を上位へ
-    const rb=decorationRecommendationScore(b,kind),ra=decorationRecommendationScore(a,kind);
-    if(rb!==ra)return rb-ra;
-    // 3. 同順位なら50音順
-    return compareDecorationName(a,b);
+const priorityWeaponDecorationSkills=[22,3,72]; // 超会心・見切り・攻撃
+const decorationSkillElements={
+  50:'fire',91:'water',127:'thunder',121:'ice',41:'dragon',
+  12:'poison',21:'poison',9:'paralysis',78:'sleep',40:'blast'
+};
+const decorationAmmoElements={flaming:'fire',water:'water',thunder:'thunder',freeze:'ice',dragon:'dragon'};
+// User-approved order for each weapon kind. The values are MHDB skill IDs.
+const weaponDecorationSkillOrder={
+  'great-sword':[60,117,103,8],
+  'long-sword':[117,124,103],
+  'sword-and-shield':[117,124,66,59],
+  'dual-blades':[117,124,82,104],
+  hammer:[60,83,36,117],
+  'hunting-horn':[29,36,117,124],
+  lance:[66,59,16,117,124],
+  gunlance:[47,109,59,16,117,66],
+  'switch-axe':[7,104,60,117,124],
+  'charge-blade':[47,109,7,60,104,59,66,117],
+  'insect-glaive':[104,86,117,124],
+  'light-bowgun':[23,140,137,53,69],
+  'heavy-bowgun':[140,137,53,69,59,16],
+  bow:[53,2]
+};
+const bowgunAmmoDecorationSkill={normal:6,pierce:94,spread:2};
+function weaponDecorationContext(){
+  const weapon=selectedWeapon();
+  const kind=canonicalWeaponKind(weapon)||'';
+  const base=calcState.combatBaseStats;
+  let element=weapon&&base?.weaponId===weapon.id&&base.elementKnown&&base.typeKnown&&base.element>0
+    ?base.elementType:'';
+  let ammoSkillId=null;
+  if(comparisonBowgun(kind)){
+    element='';
+    const selected=comparisonAmmoRow(null).selection;
+    if(Object.hasOwn(decorationAmmoElements,selected)||Object.hasOwn(bowgunAmmoDecorationSkill,selected)){
+      const ammo=comparisonRowAmmo(kind,{name:null,equipment:{...build,weapon}},false,true);
+      const choice=ammo?.choice;
+      if(choice?.type===selected&&!ammo.reason&&!ammo.shotModeReason){
+        if(Object.hasOwn(decorationAmmoElements,selected)&&!comparisonRowAmmoReason(ammo)){
+          element=decorationAmmoElements[selected];
+        }
+        if(Number.isInteger(choice.level)&&choice.level>0&&Number.isInteger(choice.capacity)&&choice.capacity>0){
+          ammoSkillId=bowgunAmmoDecorationSkill[selected]??null;
+        }
+      }
+    }
+  }
+  let impactPhial=false;
+  if(kind==='charge-blade'){
+    try{
+      const phial=realPipelineWeapon(weapon,null)?.phial;
+      impactPhial=(phial?.kind??phial)==='impact';
+    }catch{
+      // 不明な完成品・復元条件では砲術を推薦しない。
+    }
+  }
+  const approved=(weaponDecorationSkillOrder[kind]||[]).filter(id=>
+    (id!==82||Object.values(decorationAmmoElements).includes(element))&&
+    (id!==47||kind!=='charge-blade'||impactPhial));
+  if(ammoSkillId!=null)approved.push(ammoSkillId);
+  const order=new Map([...priorityWeaponDecorationSkills,...approved].map((id,index)=>[id,100-index]));
+  // 一技能の武器珠で名称と技能IDを照合する。二つ以上のIDが対応する名前は使わない。
+  const families=new Map();
+  const skills=new Map((DB.skills||[]).map(skill=>[skill.id,skill]));
+  const decorations=new Map();
+  for(const jewel of DB.decorations||[]){
+    if(decorationEquipmentKind(jewel)!=='weapon')continue;
+    const skillIds=(jewel.skills||[]).map(ref=>Number(ref?.skill?.id??ref?.id));
+    const match=String(jewel.name).match(/^([^・珠]+)(?:・|珠)/u);
+    const name=match?.[1]||'';
+    decorations.set(jewel,{skillIds,name});
+    if(!name||skillIds.length!==1||!skills.has(skillIds[0])||!/^([^・珠]+)珠/u.test(jewel.name))continue;
+    families.set(name,families.has(name)&&families.get(name)!==skillIds[0]?null:skillIds[0]);
+  }
+  return {kind,element,order,families,skills,decorations};
+}
+function weaponDecorationSkillScore(skill,context){
+  const element=decorationSkillElements[skill?.id];
+  if(element)return element===context.element?22:-1;
+  return context.order.get(skill?.id)??0;
+}
+function weaponDecorationRecommended(jewel,context){
+  if(!context.kind)return false;
+  const skills=context.decorations.get(jewel)?.skillIds.map(id=>context.skills.get(id))||[];
+  return !skills.some(skill=>weaponDecorationSkillScore(skill,context)<0)&&skills.some(skill=>{
+    const max=skillMax(skill);
+    return weaponDecorationSkillScore(skill,context)>0&&max>(Number(calcState.total?.[skill.name])||0);
   });
+}
+function decorationOptionsHtml(decorations,context){
+  return '<option value="">空き</option>'+decorations.map(jewel=>{
+    const recommended=context?weaponDecorationRecommended(jewel,context):decorationRecommendationScore(jewel,'')>0;
+    return `<option value="${esc(jewel.id)}">${recommended?'★ ':''}${esc(jewel.name)}</option>`;
+  }).join('');
+}
+function sortDecorationCandidates(arr,context){
+  if(!context)return [...arr].sort((a,b)=>
+    decorationSortLevel(b)-decorationSortLevel(a)||
+    decorationRecommendationScore(b,'')-decorationRecommendationScore(a,'')||
+    compareDecorationName(a,b));
+  const ranked=arr.map(jewel=>{
+    const {name,skillIds}=context.decorations.get(jewel);
+    const id=context.families.get(name);
+    const primary=skillIds.includes(id)?context.skills.get(id):null;
+    const score=weaponDecorationSkillScore(primary,context);
+    return {jewel,group:{name:primary?name:jewel.name},score};
+  });
+  return ranked.sort((a,b)=>
+    decorationSortLevel(b.jewel)-decorationSortLevel(a.jewel)||
+    b.score-a.score||compareDecorationName(a.group,b.group)||compareDecorationName(a.jewel,b.jewel)
+  ).map(row=>row.jewel);
 }
 function normalizeDecorationKind(v){
   const k=String(v??'').trim().toLowerCase();
@@ -3271,12 +3438,12 @@ function validDecorationSlotFit(d,slotLevel){
   const size=Number(d?.slot),capacity=Number(slotLevel);
   return Number.isSafeInteger(size)&&size>0&&Number.isSafeInteger(capacity)&&capacity>0&&size<=capacity;
 }
-function decorationCandidates(slotLevel,kind){
+function decorationCandidates(slotLevel,kind,context){
   const level=Number(slotLevel)||0;
   const wantedKind=normalizeDecorationKind(kind)==='weapon'?'weapon':'armor';
   const eligible=(Array.isArray(DB.decorations)?DB.decorations:[])
     .filter(d=>decorationCompatibleWithSlot(d,wantedKind) && validDecorationSlotFit(d,level));
-  return sortDecorationCandidates(eligible,wantedKind==='weapon'?(canonicalWeaponKind(selectedWeapon())||''):'');
+  return sortDecorationCandidates(eligible,wantedKind==='weapon'?(context??weaponDecorationContext()):null);
 }
 function sanitizeDecorationSelections(){
   for(const s of allEquipSlots()){
@@ -3288,7 +3455,8 @@ function sanitizeDecorationSelections(){
     }
   }
 }
-function refreshDecorationSelects(){
+function refreshDecorationSelects(weaponOnly=false){
+  const weaponContext=weaponDecorationContext();
   const slotMap=new Map(allEquipSlots().map(s=>[s.key,s]));
   document.querySelectorAll('.decoSel').forEach(sel=>{
     // Named restores can leave the previous weapon's select in the DOM during rendering.
@@ -3298,13 +3466,15 @@ function refreshDecorationSelects(){
     // decoKind attribute must not revive a removed slot or change its kind.
     const level=Number(meta?.level)||0;
     const kind=meta?.kind==='weapon'?'weapon':'armor';
-    const opts=decorationCandidates(level,kind);
+    if(weaponOnly&&kind!=='weapon')return;
+    const context=kind==='weapon'?weaponContext:null;
+    const opts=decorationCandidates(level,kind,context);
     const allowed=new Set(opts.map(d=>String(d.id)));
     if(current && !allowed.has(String(current))){
       delete build.decos[sel.dataset.slot];
       sel.value='';
     }
-    sel.innerHTML='<option value="">空き</option>'+opts.map(d=>{const score=decorationRecommendationScore(d,kind==='weapon'?(canonicalWeaponKind(selectedWeapon())||''):'');const mark=score>0?'★ ':'';return `<option value="${esc(d.id)}">${mark}${esc(d.name)}</option>`}).join('');
+    sel.innerHTML=decorationOptionsHtml(opts,context);
     const next=build.decos[sel.dataset.slot]||'';
     sel.value=allowed.has(String(next))?next:'';
   });
@@ -3319,7 +3489,7 @@ function decosFor(slot){
     : decorationCandidates(slot?.level,kind);
 }
 function sortedSkillChoices(arr){return [...arr].sort((a,b)=>skillMax(b)-skillMax(a)||jpSort(a?.name,b?.name));}
-function renderDecorEditor(){const box=$('decorEditor');if(box)box.innerHTML='<div class="notice small">⭐ 武器種との相性が高い装飾品を同じスロットLv内で上位表示します。現在の発動スキルが最大Lvの珠はおすすめ度を下げます。【Lv3→Lv2→Lv1の並びは維持】</div>';renderCharmDecos();updateWeaponInfo();}
+function renderDecorEditor(){const box=$('decorEditor');if(box)box.innerHTML='<div class="notice small">⭐ 武器種との相性が高い装飾品を同じスロットLv内で上位表示します。武器用では有効なスキルが最大Lvに達している珠や、属性が合わない珠に★を表示しません。【Lv3→Lv2→Lv1の並びは維持】</div>';renderCharmDecos();updateWeaponInfo();}
 function add(o,src){for(let [k,v] of Object.entries(src||{}))o[k]=(o[k]||0)+v}
 function artiaBaseElement(kind,type){
   const base={
@@ -6781,9 +6951,26 @@ function comboData(stats=calcState?.stats||{},kind=comboKind()){
   const preset=CANONICAL_COMBO_PRESETS[kind],ready=preset&&preset.moves.every(id=>moves.some(m=>m.id===id&&m.numericOrigin==='CANONICAL_DB'&&!m.calculationBlocked));
   return {...data,moves,presets:[...data.presets,...(kind==='insect-glaive'&&GENERIC_STANDARD_PROFILES[kind].techniqueIds.every(id=>moves.some(m=>m.canonicalTechniqueId===id))?[{id:'adopted:ig_target',name:'3色基準：横移動斬り→前移動連斬→強化急襲斬り→飛天螺旋斬',moves:GENERIC_STANDARD_PROFILES[kind].techniqueIds.map(id=>'canonical:'+id),origin:'CANONICAL_DB'}]:[]),...(kind==='insect-glaive'&&moves.some(m=>m.id==='canonical:IG_DOUBLE_SLASH'&&!m.calculationBlocked)?[{id:'adopted:ig_double_reference',name:'二段斬り1回（エキスなし・猟虫収納／参考）',moves:['canonical:IG_DOUBLE_SLASH'],origin:'CANONICAL_DB'}]:[]),...(kind==='gunlance'?[{id:'adopted:gl_shell_reference',name:'通常フルバースト（砲撃のみ・竜杭なし／共通参考条件）',moves:['reference:gl_FULL_BURST'],origin:'CANONICAL_DB'}]:[]),...(ready?[{...preset,origin:'CANONICAL_DB'}]:[]),...(kind==='charge-blade'&&CHARGE_BLADE_STANDARD_PROFILES.RELEASE_ROUTE.techniqueIds.every(id=>moves.some(m=>m.id==='canonical:'+id&&m.numericOrigin==='CANONICAL_DB'))?[{id:'adopted:cb_release_r',name:'R解放ループ：Ⅰ→Ⅱ→高出力→追撃高出力（混合基準の片側・開始状態を明示）',moves:CHARGE_BLADE_STANDARD_PROFILES.RELEASE_ROUTE.techniqueIds.map(id=>'canonical:'+id),origin:'CANONICAL_DB'}]:[]),...(kind==='charge-blade'&&CHARGE_BLADE_STANDARD_PROFILES.AED_ROUTE.techniqueIds.every(id=>moves.some(m=>m.id==='canonical:'+id&&m.numericOrigin==='CANONICAL_DB'))?[{id:'adopted:cb_aed_h',name:'H高出力ループ：斧→剣変形→盾突き→高出力→追撃高出力（混合基準の片側・開始状態を明示）',moves:CHARGE_BLADE_STANDARD_PROFILES.AED_ROUTE.techniqueIds.map(id=>'canonical:'+id),origin:'CANONICAL_DB'}]:[]),...(kind==='hunting-horn'&&HUNTING_HORN_STANDARD_PROFILE.techniqueIds.every(id=>TechniqueDBEngine.eventModels.hhNormalMelody.techniques[id]&&moves.some(m=>m.id==='canonical:'+id&&m.numericOrigin==='CANONICAL_DB'))?[{id:'adopted:hh_target_four',name:'基準4技：左ぶん回し→前方攻撃→自分強化演奏→ジャスト重ね掛け（旋律・響玉・開始状態を明示）',moves:HUNTING_HORN_STANDARD_PROFILE.techniqueIds.map(id=>'canonical:'+id),origin:'CANONICAL_DB'}]:[]),...(kind==='heavy-bowgun'?[{id:'adopted:hbg_wyvern',name:'竜撃弾1射・全2Hit（暫定）',moves:['canonical:HBG_WYVERN_AMMO'],origin:'CANONICAL_DB'}]:[])]};
 }
-const bowgunActionMoves=kind=>kind==='light-bowgun'?[{id:'action:bowgun-normal',name:'通常射撃'},{id:'action:bowgun-rapid',name:'速射'},{id:'action:bowgun-chase',name:'チェイスショット（計算未対応）'},{id:'action:special-lbg-blast',name:'起爆竜弾（計算未対応）'},{id:'action:special-lbg-adhesive',name:'圧着竜弾（計算未対応）'}]:kind==='heavy-bowgun'?[{id:'action:bowgun-normal',name:'通常射撃'},{id:'action:special-hbg-piercing',name:'竜熱穿甲弾（計算未対応）'}]:[];
+const bowgunActionMoves=kind=>kind==='light-bowgun'?[{id:'action:bowgun-normal',name:'通常射撃'},{id:'action:bowgun-rapid',name:'速射'},{id:'action:bowgun-chase',name:'チェイスショット（計算未対応）'},{id:'action:special-lbg-blast',name:'起爆竜弾（計算未対応）'},{id:'action:special-lbg-adhesive',name:'圧着竜弾（計算未対応）'}]:kind==='heavy-bowgun'?[{id:'action:bowgun-normal',name:'通常射撃'},{id:'action:special-hbg-piercing',name:'竜熱穿甲弾（計算未対応）',calculationBlocked:true}]:[];
+const legacyWyvernComparisonMove='canonical:HBG_WYVERN_AMMO';
+const unsupportedBowgunPickerMoves=new Set([
+ 'action:bowgun-chase','action:special-lbg-blast','action:special-lbg-adhesive',
+ 'canonical:HBG_IGNITION_COUNTER','canonical:HBG_WYVERN_AMMO'
+]);
+// This policy applies only to public technique selection. Saved rows can still be restored.
+const bowgunPickerMoveBlocked=(kind,move)=>bowgunActionMoves(kind).length>0&&
+ (!move||move.calculationBlocked===true||unsupportedBowgunPickerMoves.has(move.id));
 const bowgunSpecialHidden=(kind,move)=>bowgunActionMoves(kind).length&&window.MHBowgunLoadout?.specialPickerAllows(move.id)===false;
-function bowgunActionLabels(kind,moves){const labels=new Map(bowgunActionMoves(kind).map(a=>[a.id,a.name]));return moves.length&&moves.every(m=>labels.has(m.techniqueId))?moves.map(m=>labels.get(m.techniqueId)):undefined;}
+function bowgunPickerLabel(kind,move){
+ const label=comboPickerMoveLabel(move);
+ return bowgunPickerMoveBlocked(kind,move)&&!label.endsWith('（計算未対応）')?label+'（計算未対応）':label;
+}
+function bowgunActionLabels(kind,moves){
+ const labels=new Map(bowgunActionMoves(kind).map(a=>[a.id,a.name]));
+ if(!moves.length||!moves.every(m=>labels.has(m.techniqueId)))return undefined;
+ const normal=explicitNormalTriggerCount(moves)>0;
+ return moves.map(move=>labels.get(move.techniqueId)+(normal&&(move.repeat??1)>1?'×'+move.repeat:''));
+}
 function bowgunAmmoRow(move){
  const id=String(move.canonicalTechniqueId||move.id).replace(/^canonical:/,'');
  return /^(?:LBG|HBG)_(?:NORMAL|PIERCE|SPREAD|STICKY)_/.test(id)||/^(?:LBG|HBG)_ELEMENT_FIRST_HIT_REFERENCE$/.test(id)||
@@ -6856,6 +7043,7 @@ function piercerStateConflict(state){
 const legacyShellHints=Object.freeze({gl_shell:'装備の砲撃型と威力を使うには通常砲撃を選び直してください。',gl_burst:'竜杭なしで計算するにはフルバースト（竜杭なし）を選び直してください。'});
 // Restore these IDs verbatim. Their labels do not specify a calculable action.
 const retiredLegacyPickerHints=Object.freeze({
+  ls_release:'「練気解放無双斬り（赤）」だけでは開始条件や技の種類を特定できません。',
   db_dance3:'「鬼人連斬Ⅲ」に対応する技は未登録です。「乱舞Ⅲ」は別の技です。',
   hm_charge2:'「溜め2攻撃」だけでは開始条件や技の種類を特定できません。地上の通常1打なら溜めアッパーを選んでください。',
   hh_melody:'演奏する旋律と音波の範囲が不明です。自分強化の演奏なら自分強化旋律を選んでください。',
@@ -6897,8 +7085,8 @@ function renderComboForWeapon(){
   }
   picker.disabled=false; preset.disabled=false; $('addCombo').disabled=false;
   const choices=[...bowgunActionMoves(comboKind()),...data.moves.filter(m=>!isLegacyAmbiguousPickerMove(m.id))];
-  const old=picker.value; picker.innerHTML=choices.map(m=>`<option value="${esc(m.id)}"${(bowgunActionMoves(comboKind()).length&&bowgunAmmoRow(m)||bowgunSpecialHidden(comboKind(),m))?' hidden':''}>${comboPickerMoveLabel(m)}</option>`).join('');
-  if(choices.some(m=>m.id===old&&!bowgunSpecialHidden(comboKind(),m)))picker.value=old;
+  const old=picker.value; picker.innerHTML=choices.map(m=>`<option value="${esc(m.id)}"${(bowgunActionMoves(comboKind()).length&&bowgunAmmoRow(m)||bowgunSpecialHidden(comboKind(),m))?' hidden':''}${bowgunPickerMoveBlocked(comboKind(),m)?' disabled':''}>${bowgunPickerLabel(comboKind(),m)}</option>`).join('');
+  if(choices.some(m=>m.id===old&&!bowgunSpecialHidden(comboKind(),m)&&!bowgunPickerMoveBlocked(comboKind(),m)))picker.value=old;
   window.MHBowgunLoadout?.syncSpecialComboOptions();
   const previousPreset=preset.value;
   const presets=data.presets.filter(p=>p.origin==='CANONICAL_DB');
@@ -6943,19 +7131,37 @@ const stickyRow='canonical:HBG_STICKY_AMMO_1';
 const ignitionRow="canonical:HBG_IGNITION_MACHINE";
 const counterRow='canonical:HBG_IGNITION_COUNTER';
 const grenadeRow='canonical:HBG_IGNITION_GRENADE';
+const legacyGrenadeProfile='HOPE_SWAPPED_GRENADE_30_SPLIT_SIX';
+const grenadeTechnique=id=>id===grenadeRow||id==='HBG_IGNITION_GRENADE';
+const storedGrenadeRow=row=>grenadeTechnique(row?.techniqueId);
+const invalidGrenadeRowReason='保存された竜熱擲弾の技・行数・開始条件を確認できません。';
+function exactGrenadeRow(row){
+ return singleIgnitionRowShape(row)&&['count','repeat'].every(key=>!Object.hasOwn(row,key)||row[key]===1);
+}
+function invalidGrenadeRow(row){
+ return storedGrenadeRow(row)&&(!exactGrenadeRow(row)||![undefined,'',legacyGrenadeProfile].includes(row.ignitionProfile));
+}
+function usesLegacyGrenadeProfile(moves,weapon){
+ return moves.some(row=>storedGrenadeRow(row)&&Object.hasOwn(row,'ignitionProfile')&&(weapon?.id===464||row.ignitionProfile===legacyGrenadeProfile));
+}
 function singleIgnitionRowShape(row){
  return Object.keys(row).every(k=>['techniqueId','canonicalTechniqueId','ignitionProfile','count','repeat'].includes(k))&&
   (row.canonicalTechniqueId===undefined||row.canonicalTechniqueId===row.techniqueId.replace(/^canonical:/,''));
 }
-const isIgnitionRow=id=>id===ignitionRow||id===counterRow||id===grenadeRow;
-const preserveExactSingleRepetition=id=>/^canonical:LBG_PIERCE_(?:AMMO_[12]|RAPID_2)$/.test(id)||arcPickerRow(id)||measuredPickerRow(id)||id==='gl_wyvern'||isPierceRow(id)||id===stickyRow||isIgnitionRow(id)||id===igDescendingRow||igBasicOpeningIds.includes(id)||glAdvancingRow(id)||exactUppercutRow(id)||isSaDischargeFirst(id)||dbFlurryRow(id)||cbSinglePrefixRow(id)||helmPickerIds.includes(id)||isUnchargedCounter(id)||isLanceReturn(id)||isLanceSingleDash(id)||typedBodyRow(id)||basicSlashPickerId(id)||trueChargePickerId(id)||id===lsSpinPickerId||hammerGroundPickerId(id)||isHornContactId(id)||isLanceHighThrust(id)||bowLowerChargeId(id)||gsOffsetThreeId(id)||snsGroundShieldId(id)||CB_WEAK_SLASH_IDS.includes(id)||LS_FORESIGHT_BODY_PICKER_IDS.includes(id)||gsLowerChargeId(id);
+const isMachineRow=id=>id===ignitionRow||id==='HBG_IGNITION_MACHINE';
+const isIgnitionRow=id=>isMachineRow(id)||id===counterRow||id===grenadeRow;
+function storedSingleRepetition(id,value){
+ // Explicit null is malformed for machine rows and must survive editor restoration.
+ return value!==undefined&&value!==1&&(value!==null||isMachineRow(id));
+}
+const preserveExactSingleRepetition=id=>id==='action:bowgun-normal'||/^canonical:LBG_PIERCE_(?:AMMO_[12]|RAPID_2)$/.test(id)||arcPickerRow(id)||measuredPickerRow(id)||id==='gl_wyvern'||isPierceRow(id)||id===stickyRow||isIgnitionRow(id)||id===igDescendingRow||igBasicOpeningIds.includes(id)||glAdvancingRow(id)||exactUppercutRow(id)||isSaDischargeFirst(id)||dbFlurryRow(id)||cbSinglePrefixRow(id)||helmPickerIds.includes(id)||isUnchargedCounter(id)||isLanceReturn(id)||isLanceSingleDash(id)||typedBodyRow(id)||basicSlashPickerId(id)||trueChargePickerId(id)||id===lsSpinPickerId||hammerGroundPickerId(id)||isHornContactId(id)||isLanceHighThrust(id)||bowLowerChargeId(id)||gsOffsetThreeId(id)||snsGroundShieldId(id)||CB_WEAK_SLASH_IDS.includes(id)||LS_FORESIGHT_BODY_PICKER_IDS.includes(id)||gsLowerChargeId(id);
 function comboStoredMove(techniqueId,greatSwordDrawIntent,greatSwordDrawOpening,rawSingleCount,rawSingleRepeat){
  const exact=techniqueId==='gs_draw';
  return {techniqueId,...(exact&&greatSwordDrawIntent===GS_DRAW_PICKER_INTENT?{greatSwordDrawIntent}: {}),
    ...(exact&&greatSwordDrawOpening==='DRAWN'?{greatSwordDrawOpening}: {}),
    ...((gsGroundOpeningId(techniqueId)||gsLowerChargeId(techniqueId))&&greatSwordDrawOpening!=null&&greatSwordDrawOpening!==''?{greatSwordDrawOpening}:{}),
-   ...(preserveExactSingleRepetition(techniqueId)&&rawSingleCount!=null&&rawSingleCount!==1?{count:rawSingleCount}:{}),
-   ...(preserveExactSingleRepetition(techniqueId)&&rawSingleRepeat!=null&&rawSingleRepeat!==1?{repeat:rawSingleRepeat}:{})};
+   ...(preserveExactSingleRepetition(techniqueId)&&storedSingleRepetition(techniqueId,rawSingleCount)?{count:rawSingleCount}:{}),
+   ...(preserveExactSingleRepetition(techniqueId)&&storedSingleRepetition(techniqueId,rawSingleRepeat)?{repeat:rawSingleRepeat}:{})};
 }
 function igTornadoStoredRepetition(item){
  if(!IG_TORNADO_PICKER_IDS.includes(item?.techniqueId||item?.canonicalTechniqueId))return null;
@@ -6965,13 +7171,15 @@ function igTornadoStoredRepetition(item){
 function restoreSavedComboMoves(items,kind,oldDrawOpening,savedLbgState,savedHbgState){
  return items.flatMap(item=>{
   const id=item.techniqueId||'';
+  if(id==='action:bowgun-normal')return [comboStoredMove(id,null,null,item.count,item.repeat)];
   if(kind==='bow'&&arcPickerRow(id))return [{...item}];
   if(measuredComboRow(kind,id))return [{...item}];
+  if(kind==='heavy-bowgun'&&id===legacyWyvernComparisonMove)return [{...item}];
   if(kind==='gunlance'&&id==='gl_wyvern')return [{...item,...(item.wyvernProfile!==undefined&&!exactWyvernFive(item)?{wyvernProfile:'UNSUPPORTED'}:{})}];
   if(kind==='heavy-bowgun'&&id===heavyPierceRow){
     const allowed=window.MHWRealOneHitBrowserAdapter.heavyPierceStateAllowed;
-    const lostConflict=!allowed(savedHbgState)&&allowed(compareStep5Snapshot().hbgState);
-    return [{...item,...(item.pierceProfile!==undefined&&(!exactPierceRow(item)||lostConflict)?{pierceProfile:'UNSUPPORTED'}:{})}];
+    // Keep the archived conditions authoritative before the ammo selector projects capacity.
+    return [{...item,...(item.pierceProfile!==undefined&&(!exactPierceRow(item)||!allowed(savedHbgState))?{pierceProfile:'UNSUPPORTED'}:{})}];
   }
   if(kind==='light-bowgun'&&id===pierceRow){
     if(item.pierceProfile===undefined)return [{...item}];
@@ -6980,7 +7188,8 @@ function restoreSavedComboMoves(items,kind,oldDrawOpening,savedLbgState,savedHbg
     const lostConflict=!allowed(savedLbgState)&&allowed(comboLBGStoredState());
     return [exactPierceRow(item)&&!lostConflict?{...item}:{...item,pierceProfile:'UNSUPPORTED'}];
   }
-  if(kind==='heavy-bowgun'&&(id===counterRow||id===grenadeRow)&&!singleIgnitionRowShape(item))return [{...item,ignitionProfile:'UNSUPPORTED'}];
+  if(kind==='heavy-bowgun'&&storedGrenadeRow(item))return [{...item}];
+  if(kind==='heavy-bowgun'&&id===counterRow&&!singleIgnitionRowShape(item))return [{...item,ignitionProfile:'UNSUPPORTED'}];
   if(kind==='heavy-bowgun'&&(id===stickyRow||isIgnitionRow(id)))return [{...item}];
   if(kind==='hunting-horn'&&isHornContactId(id))return [comboStoredMove(id,null,null,item.count,item.repeat)];
   if(id===igDescendingRow||igBasicOpeningIds.includes(id)||glAdvancingRow(id)||exactUppercutRow(id)||isSaDischargeFirst(id)||dbFlurryRow(id)||cbSinglePrefixRow(id)||isUnchargedCounter(id)||isLanceReturn(id)||isLanceSingleDash(id)||typedBodyRow(id)||basicSlashPickerId(id))return [comboStoredMove(id,null,null,item.count,item.repeat)];
@@ -7004,7 +7213,7 @@ function readComboRow(row){
   const move=comboStoredMove(row.querySelector('.cmove')?.value||'',row.dataset.gsDrawIntent,row.dataset.gsDrawOpening,
    row.dataset.exactSingleUnsupportedCount?JSON.parse(row.dataset.exactSingleUnsupportedCount):undefined,
    row.dataset.exactSingleUnsupportedRepeat?JSON.parse(row.dataset.exactSingleUnsupportedRepeat):undefined);
-  if((arcPickerRow(move.techniqueId)||measuredPickerRow(move.techniqueId))&&row.dataset.arcStoredRow)return JSON.parse(row.dataset.arcStoredRow);
+  if((arcPickerRow(move.techniqueId)||measuredPickerRow(move.techniqueId)||move.techniqueId===legacyWyvernComparisonMove||grenadeTechnique(move.techniqueId))&&row.dataset.arcStoredRow)return JSON.parse(row.dataset.arcStoredRow);
   if(row.dataset.igTornadoRepetition&&IG_TORNADO_PICKER_IDS.includes(move.techniqueId))
    Object.assign(move,JSON.parse(row.dataset.igTornadoRepetition));
   if(move.techniqueId==='gl_wyvern'&&row.dataset.wyvernProfile!==undefined)move.wyvernProfile=JSON.parse(row.dataset.wyvernProfile);
@@ -7028,15 +7237,18 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
   if(pickerAction&&specialHidden(selected))return;
   const id=pickerAction?comboNewSelectionId(selected,kind()):selected;
   const rowMoves=kind()==='great-sword'?[...data.moves,...gsChargeLowerIds.map(x=>directCanonicalComboTechnique('great-sword',x))]:kind()==='bow'?[...data.moves,...Object.keys(BOW_EXPLICIT_CHARGE_DB).map(x=>directCanonicalComboTechnique('bow',x))]:comparison?data.moves:[...bowgunActionMoves(kind()),...data.moves];
-  const available=rowMoves.some(m=>m.id===id);if(!available&&!allowMissing)return;
+  const selectedMove=rowMoves.find(m=>m.id===id),available=!!selectedMove;
+  const blocked=move=>bowgunPickerMoveBlocked(kind(),move);
+  if((!available&&!allowMissing)||(pickerAction&&blocked(selectedMove)))return;
   const div=document.createElement('div');div.className=comparison?'equip comparisonComboRow':'equip comboRow';
-  let opts=rowMoves.filter(m=>m.id===id||!isLegacyAmbiguousPickerMove(m.id,kind())).map(m=>`<option value="${esc(m.id)}"${(gsLowerChargeId(m.id)||bowLowerChargeId(m.id)||m.id!==id&&(bowgunActionMoves(kind()).length&&bowgunAmmoRow(m)||specialHidden(m.id)))?' hidden':''}>${comboPickerMoveLabel(m)}</option>`).join('');
-  if(!available){const known=comparison?(comboData({},kind())?.moves.find(m=>m.id===id)||(id.startsWith('canonical:')?directCanonicalComboTechnique(kind(),id.slice(10)):null)):comboMove(id);opts=`<option value="${esc(id)}">${known?comboPickerMoveLabel(known):'未登録の保存技：'+esc(id)}</option>`+opts;}
-  div.innerHTML=`<label>技</label><select class="cmove">${opts}</select><div class="muted small comboMeta" style="margin-top:7px"></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:7px"><button class="combo-up" type="button" style="flex:1;min-height:44px" aria-label="この技を上へ移動">上へ</button><button class="combo-down" type="button" style="flex:1;min-height:44px" aria-label="この技を下へ移動">下へ</button><button class="danger del" type="button" style="flex:1;min-height:44px">削除</button></div>`;
+  let opts=rowMoves.filter(m=>m.id===id||!isLegacyAmbiguousPickerMove(m.id,kind())).map(m=>`<option value="${esc(m.id)}"${(gsLowerChargeId(m.id)||bowLowerChargeId(m.id)||m.id!==id&&(bowgunActionMoves(kind()).length&&bowgunAmmoRow(m)||specialHidden(m.id)))?' hidden':''}${blocked(m)?' disabled':''}>${bowgunPickerLabel(kind(),m)}</option>`).join('');
+  if(!available){const known=(isMachineRow(id)?rowMoves.find(m=>m.id===ignitionRow):null)??(comparison?(comboData({},kind())?.moves.find(m=>m.id===id)||(id.startsWith('canonical:')?directCanonicalComboTechnique(kind(),id.slice(10)):null)):comboMove(id));opts=`<option value="${esc(id)}"${blocked(undefined)?' disabled':''}>${known?comboPickerMoveLabel(known):'未登録の保存技：'+esc(id)}</option>`+opts;}
+  div.innerHTML=`<div class="combo-row-fields"><label>技</label><select class="cmove">${opts}</select><div class="combo-row-details"><div class="muted small comboMeta"></div></div></div><div class="combo-row-actions"><button class="danger del" type="button">削除</button><div class="combo-row-arrows"><button class="combo-up" type="button" aria-label="この技を上へ移動">▲</button><button class="combo-down" type="button" aria-label="この技を下へ移動">▼</button></div></div>`;
   const sel=div.querySelector('.cmove');sel.value=id;
   if((arcPickerRow(id)||measuredPickerRow(id))&&arcStoredRow&&!exactSingleComboRow(arcStoredRow,arcPickerRow(id)&&id===arcContactRow?'BOW_ARC_1_IMPACT_ONLY':id.slice(10)))div.dataset.arcStoredRow=JSON.stringify(arcStoredRow);
   if(!pickerAction&&kind()==='insect-glaive'&&IG_TORNADO_PICKER_IDS.includes(id)&&igTornadoRepetition)
    div.dataset.igTornadoRepetition=JSON.stringify(igTornadoRepetition);
+  if((id===legacyWyvernComparisonMove||storedGrenadeRow(arcStoredRow))&&arcStoredRow)div.dataset.arcStoredRow=JSON.stringify(arcStoredRow);
   const setDrawIntent=value=>{if(kind()==='great-sword'&&sel.value==='gs_draw'&&value===GS_DRAW_PICKER_INTENT)div.dataset.gsDrawIntent=value;else delete div.dataset.gsDrawIntent;};
   let previousId=sel.value;
   let renderCharge=()=>{};
@@ -7059,11 +7271,12 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
   if(!pickerAction&&sel.value==='gs_draw'&&greatSwordDrawOpening==='DRAWN')div.dataset.gsDrawOpening='DRAWN';
   if(!pickerAction&&(gsGroundOpeningId(sel.value)||gsLowerChargeId(sel.value))&&greatSwordDrawOpening!=null&&greatSwordDrawOpening!=='')
     div.dataset.gsDrawOpening=typeof greatSwordDrawOpening==='string'?greatSwordDrawOpening:'UNSUPPORTED';
-  if(!pickerAction&&preserveExactSingleRepetition(sel.value)&&rawSingleCount!=null&&rawSingleCount!==1)div.dataset.exactSingleUnsupportedCount=JSON.stringify(rawSingleCount);
-  if(!pickerAction&&preserveExactSingleRepetition(sel.value)&&rawSingleRepeat!=null&&rawSingleRepeat!==1)div.dataset.exactSingleUnsupportedRepeat=JSON.stringify(rawSingleRepeat);
+  if(!pickerAction&&preserveExactSingleRepetition(sel.value)&&storedSingleRepetition(sel.value,rawSingleCount))div.dataset.exactSingleUnsupportedCount=JSON.stringify(rawSingleCount);
+  if(!pickerAction&&preserveExactSingleRepetition(sel.value)&&storedSingleRepetition(sel.value,rawSingleRepeat))div.dataset.exactSingleUnsupportedRepeat=JSON.stringify(rawSingleRepeat);
   let wyvernControl;
   let pierceControl;
   let ignitionControl;
+  if(isMachineRow(sel.value)&&ignitionProfile!==undefined)div.dataset.storedIgnitionProfile=JSON.stringify(ignitionProfile);
   const sync=()=>{
     if(wyvernControl&&sel.value!=='gl_wyvern'){
       wyvernControl.remove();wyvernControl=null;wyvernProfile=undefined;delete div.dataset.wyvernProfile;
@@ -7079,7 +7292,7 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
         wyvernControl.value=wyvernProfile===wyvernFiveProfile?wyvernProfile:wyvernProfile===''?'':'UNSUPPORTED';
       }
       wyvernControl.onchange=()=>{div.dataset.wyvernProfile=JSON.stringify(wyvernControl.value);sync();changed();};
-      sel.after(wyvernControl);
+      div.querySelector('.combo-row-details').prepend(wyvernControl);
     }
     if(pierceControl&&sel.value!==pierceControl.dataset.move){
       pierceControl.remove();pierceControl=null;savedPierceProfile=undefined;delete div.dataset.storedPierceProfile;
@@ -7096,12 +7309,12 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
         pierceControl.value=savedPierceProfile===profile?profile:savedPierceProfile===''?'':'UNSUPPORTED';
       }
       pierceControl.onchange=()=>{div.dataset.storedPierceProfile=JSON.stringify(pierceControl.value);changed();};
-      sel.after(pierceControl);
+      div.querySelector('.combo-row-details').prepend(pierceControl);
     }
     if(ignitionControl&&ignitionControl.dataset.move!==sel.value){
       ignitionControl.remove();ignitionControl=null;ignitionProfile=undefined;delete div.dataset.storedIgnitionProfile;
     }
-    if(isIgnitionRow(sel.value)&&!ignitionControl){
+    if(isIgnitionRow(sel.value)&&!isMachineRow(sel.value)&&!ignitionControl&&(sel.value!==grenadeRow||ignitionProfile!==undefined&&div.dataset.arcStoredRow)){
       ignitionControl=document.createElement('label');ignitionControl.textContent='開始条件 ';
       const control=document.createElement('select');control.dataset.ignitionProfile='';
       control.add(new Option('未指定・未算出',''));
@@ -7110,8 +7323,9 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
       control.add(new Option(sel.value===grenadeRow?'第2枠を竜熱擲弾に交換・基本型・通常弾弾倉2個・開始ゲージ30・分裂後6爆発が同一部位に全命中':sel.value===counterRow?'相殺弾・竜熱基本型・通常弾弾倉2個・開始ゲージ30・溜めなし・相殺なし':'機関竜弾・竜熱基本型・通常弾弾倉2個・満ゲージから同一部位40連続命中',profile));
       if(ignitionProfile!==undefined){div.dataset.storedIgnitionProfile=JSON.stringify(ignitionProfile);if(ignitionProfile!==''&&ignitionProfile!==profile)control.add(new Option('未対応の保存条件','UNSUPPORTED'));
        control.value=ignitionProfile===profile?ignitionProfile:ignitionProfile===''?'':'UNSUPPORTED';}
+      control.disabled=sel.value===grenadeRow;
       control.onchange=()=>{div.dataset.storedIgnitionProfile=JSON.stringify(control.value);changed();};
-      ignitionControl.append(control);sel.after(ignitionControl);
+      ignitionControl.append(control);div.querySelector('.combo-row-details').prepend(ignitionControl);
       if(!comparison)window.MHBowgunLoadout?.syncSpecialRows();
     }
     renderCharge();
@@ -7123,7 +7337,7 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
       sel.value===stickyRow?'ホープキャノンⅠ・通常モード・適正距離で1発。付着と同じ部位の爆発を算出し、気絶はHPに含めません。':
       sel.value===grenadeRow?'分裂後の6爆発がすべて命中した場合の暫定値。近距離の未分裂2発・終了ゲージ・後続は対象外。':
       sel.value===counterRow?'溜めなし・相殺なしの本体1発。終了ゲージ・回復・後続は未評価。':
-      sel.value===ignitionRow?'ホープキャノンⅠの既定パーツ。竜熱モードで中断せず、満ゲージを使い切る資料参考値。':
+      isMachineRow(sel.value)?'満ゲージから中断せず同じ部位に40ヒットする固定比較。通常弾は消費しません。':
       measuredComboRow(kind(),sel.value)?measuredComboRoutes[kind()].note+' 検証候補の参考値。':
       sel.value===arcContactRow?'無傷の同一部位に6着弾。斬・弾肉質が既知で等しい場合のみ。ビン・導ノ矢なし、炸裂を除く。':
       sel.value==='bow_power'?dragonPiercerProvisional:
@@ -7176,10 +7390,15 @@ function addCombo(moveId=null,{allowMissing=false,greatSwordDrawIntent=null,grea
       m?.canonicalTechniqueId==='LAN_COUNTER_DOUBLE_THRUST'?'溜め3・当て身成功・両Hit命中1回を明示した共通HP計算。旧コンボ参考計算とDPSは保留。':!m?'保存技を確認できません。別の技を選択してください。':m.calculationBlocked?'計算保留：'+comboBlockedMessage(m.blockedReason):m.referenceAction?'砲撃条件・技DBを参照するダメージ限定の共通参考技（武器適用未検証）':`MV ${m.motionValue} / ${m.hits}ヒット / ${m.time>0?'所要 '+m.time.toFixed(2)+' 秒'+(m.timingStatus==='USER_MEASURED_REFERENCE'?'（実測参考）':''):'所要時間未確認（DPS保留）'}`;
   };
   sel.onchange=()=>{
-    if(sel.value!==previousId&&specialHidden(sel.value)){sel.value=previousId;return;}
+    if(sel.value!==previousId&&(specialHidden(sel.value)||blocked(rowMoves.find(m=>m.id===sel.value)))){sel.value=previousId;return;}
     sel.value=comboNewSelectionId(sel.value,kind());
-    if(sel.value!==previousId){delete div.dataset.arcStoredRow;setDrawIntent(GS_DRAW_PICKER_INTENT);delete div.dataset.gsDrawOpening;delete div.dataset.igTornadoRepetition;delete div.dataset.exactSingleUnsupportedCount;delete div.dataset.exactSingleUnsupportedRepeat;}
-    if(isLegacyAmbiguousPickerMove(previousId,kind())&&sel.value!==previousId)[...sel.options].find(option=>option.value===previousId)?.remove();
+    const sameMachine=isMachineRow(previousId)&&isMachineRow(sel.value);
+    if(sel.value!==previousId&&!sameMachine){
+      if(isMachineRow(previousId)){ignitionProfile=undefined;delete div.dataset.storedIgnitionProfile;}
+      delete div.dataset.arcStoredRow;setDrawIntent(GS_DRAW_PICKER_INTENT);delete div.dataset.gsDrawOpening;
+      delete div.dataset.igTornadoRepetition;delete div.dataset.exactSingleUnsupportedCount;delete div.dataset.exactSingleUnsupportedRepeat;
+    }
+    if(sel.value!==previousId&&(isLegacyAmbiguousPickerMove(previousId,kind())||blocked(rowMoves.find(m=>m.id===previousId))))[...sel.options].find(option=>option.value===previousId)?.remove();
     previousId=sel.value;
     if(!comparison)window.MHBowgunLoadout?.syncSpecialComboOptions();
     sync();changed();
@@ -7260,7 +7479,14 @@ function invalidateDarkArtsTarget(){if($('powerDragonHz')){$('powerDragonHz').va
 for(const id of ['monster','monsterPart'])$(id)?.addEventListener('change',invalidateDarkArtsTarget);
 document.addEventListener('change',event=>{if(event.target?.id==='monsterState')invalidateDarkArtsTarget();});
 function restoreComboRows(){
-  const moves=(App.state.combo.moves||[]).map(item=>({...item})),uptime=App.state.combo.uptime,uptimeMode=App.state.combo.uptimeMode;
+  const moves=(App.state.combo.moves||[]).map(item=>{
+    const copy={...item};
+    // Check the archived shape before the editor drops fields it does not display.
+    const profile=copy.techniqueId===heavyPierceRow?heavyPierceProfile:pierceProfile;
+    if(isPierceRow(copy.techniqueId)&&copy.pierceProfile===profile&&!exactPierceRow(copy))
+      copy.pierceProfile='UNSUPPORTED';
+    return copy;
+  }),uptime=App.state.combo.uptime,uptimeMode=App.state.combo.uptimeMode;
   $('combo').innerHTML='';App.combo.reset();
   $('uptime').value=String(uptime??85);$('uptimeMode').value=uptimeMode||'1';
   moves.forEach(item=>addCombo(item.techniqueId,{allowMissing:true,arcStoredRow:item,wyvernProfile:item.wyvernProfile,ignitionProfile:item.ignitionProfile,pierceProfile:item.pierceProfile,greatSwordDrawIntent:item.greatSwordDrawIntent,greatSwordDrawOpening:item.greatSwordDrawOpening,igTornadoRepetition:igTornadoStoredRepetition(item),rawSingleCount:item.count,rawSingleRepeat:item.repeat}));
@@ -7516,7 +7742,9 @@ function resolveCombatContext(){
      const snapshot=saved[name],equipment=combatEquipmentFromSave(snapshot);
      const savedGlaiveState=snapshot.equipmentOnly!==true&&canonicalWeaponKind(equipment.weapon)==='insect-glaive'
        ?snapshot.combo?.insectGlaiveState:undefined;
-     return {name,equipment,savedGlaiveState};
+     const savedWyvernOpening=snapshot.equipmentOnly!==true&&snapshot.combo?.moves?.length===1&&
+       snapshot.combo.moves[0].techniqueId===legacyWyvernComparisonMove?legacyWyvernOpening(snapshot):null;
+     return {name,equipment,savedGlaiveState,savedWyvernOpening};
    }
    catch(error){return {name,kind:saved[name]?.weaponKind,error:String(error.message||error)};}
  });
@@ -7544,13 +7772,19 @@ function updateCombatTargetSelection(){
    panel.hidden=!context.selected;
    if(context.selected){
      const choices=combatComboChoices(context), picker=$('comparisonMovePicker');
-     const populate=(input,options,placeholder)=>{
+     const populate=(input,options,placeholder,checkTechniqueSupport=false)=>{
+       const blocked=option=>checkTechniqueSupport&&bowgunPickerMoveBlocked(context.kind,option);
+       const choiceLabel=option=>blocked(option)&&!option.name.endsWith('（計算未対応）')?option.name+'（計算未対応）':option.name;
        const value=input.value;
-       if(input.options[0]?.textContent===placeholder&&input.options.length===options.length+1&&options.every((x,i)=>input.options[i+1].value===x.id&&input.options[i+1].textContent===x.name))return;
-       input.replaceChildren(new Option(placeholder,''),...options.map(x=>new Option(x.name,x.id)));
-       if(options.some(x=>x.id===value))input.value=value;
+       if(input.options[0]?.textContent===placeholder&&input.options.length===options.length+1&&options.every((x,i)=>input.options[i+1].value===x.id&&input.options[i+1].textContent===choiceLabel(x)&&input.options[i+1].disabled===blocked(x)))return;
+       input.replaceChildren(new Option(placeholder,''),...options.map(x=>{
+         const option=new Option(choiceLabel(x),x.id);
+         option.disabled=blocked(x);
+         return option;
+       }));
+       if(options.some(x=>x.id===value&&!blocked(x)))input.value=value;
      };
-     populate(picker,choices,'技を選択');
+     populate(picker,choices,'技を選択',true);
      const templates=(window.MHNamedCombos?.forWeapon(context.kind)||[]).sort((a,b)=>a.name.localeCompare(b.name,'ja',{numeric:true}));
      populate($('comparisonComboTemplate'),templates.map(({name})=>({id:name,name})),templates.length?'コンボを選択':'保存コンボなし');
      $('comparisonComboTemplate').disabled=!templates.length;
@@ -7596,7 +7830,8 @@ function renderComparisonComboRows(kind,choices){
 function combatComboChoices({kind,jobs}){
  const bowgun=bowgunActionMoves(kind);
  const supported=move=>jobs.filter(job=>job.equipment).some(({equipment})=>window.MHBowgunLoadout?.specialPickerAllows(move.id,equipment.weapon,equipment.bowgunParts)!==false);
- return [...bowgun.filter(supported),...(comboData({},kind)?.moves||[]).filter(m=>!m.calculationBlocked&&(!bowgun.length||!bowgunAmmoRow(m))&&supported(m))];
+ return [...bowgun.filter(supported),...(comboData({},kind)?.moves||[]).filter(m=>!m.calculationBlocked&&
+  !isLegacyAmbiguousPickerMove(m.id,kind)&&(!bowgun.length||!bowgunAmmoRow(m))&&supported(m))];
 }
 
 // Page-local identities follow rename, but a deleted save never lends its
@@ -7681,12 +7916,40 @@ function comparisonBallisticEquipmentAllowed(equipment,measured){
  calcSetSkills(extra,{armor,w:weapon,artiaModel:artia,recordBonus:()=>{}});
  return Object.entries(extra).every(([name,level])=>!level||(measured&&name==='超会心'&&level<=5));
 }
+function explicitNormalTriggerCount(moves){
+ if(!moves.length||moves.some(move=>move.techniqueId!=='action:bowgun-normal'||(move.count??1)!==1||
+   !Number.isSafeInteger(move.repeat??1)||(move.repeat??1)<1))return 0;
+ const count=moves.reduce((sum,move)=>sum+(move.repeat??1),0);
+ return count<=1000?count:0;
+}
+function lightRapidSequence(moves){
+ const rapid='action:bowgun-rapid',normal='action:bowgun-normal';
+ if(!moves.some(move=>move.techniqueId===rapid)||
+    moves.some(move=>![rapid,normal].includes(move.techniqueId)||(move.count??1)!==1||
+      !Number.isSafeInteger(move.repeat??1)||(move.repeat??1)<1))return null;
+ const count=moves.reduce((sum,move)=>sum+(move.repeat??1),0);
+ return count>1&&count<=1000?{count,mixed:moves.some(move=>move.techniqueId===normal)}:null;
+}
+function normalShotPosition(index,first,remaining,capacity,startsFull){
+ const reloadIndex=index<remaining?null:(index-remaining)%capacity;
+ return {shotOrdinal:reloadIndex===null?first+index:reloadIndex+1,
+  loadedRounds:reloadIndex===null?remaining-index:capacity-reloadIndex,
+  fullMagazine:reloadIndex===0||(index===0&&startsFull)};
+}
+function supportsLightElementFirstContacts(kind,choice,moves,mode){
+ return kind==='light-bowgun'&&Object.hasOwn(fixedElementAmmoCodes,choice?.type)&&choice.type!=='dragon'&&
+  mode==='NORMAL'&&Number.isInteger(choice.capacity)&&choice.capacity>0&&explicitNormalTriggerCount(moves)>1;
+}
+function supportsHeavyElementSequence(kind,choice,moves){
+ return kind==='heavy-bowgun'&&Object.hasOwn(fixedElementAmmoCodes,choice?.type)&&choice.type!=='dragon'&&
+  [1,2].includes(choice.level)&&Number.isInteger(choice.capacity)&&choice.capacity>0&&explicitNormalTriggerCount(moves)>1;
+}
 function supportsSpecifiedDragonShots(choice,moves){
- if(choice?.type!=='dragon'||choice.level!==1||!Number.isInteger(choice.capacity)||choice.capacity<moves.length)return false;
+ if(choice?.type!=='dragon'||choice.level!==1||!Number.isInteger(choice.capacity)||choice.capacity<1)return false;
  const action=moves[0]?.techniqueId;
- const normalPair=action==='action:bowgun-normal'&&moves.length===2;
- const rapid=choice.rapid===true&&action==='action:bowgun-rapid'&&[1,2].includes(moves.length);
- return (normalPair||rapid)&&moves.every(move=>move.techniqueId===action&&(move.repeat??1)===1&&(move.count??1)===1);
+ if(explicitNormalTriggerCount(moves)>=2)return true;
+ return choice.rapid===true&&action==='action:bowgun-rapid'&&[1,2].includes(moves.length)&&choice.capacity>=moves.length&&
+  moves.every(move=>move.techniqueId===action&&(move.repeat??1)===1&&(move.count??1)===1);
 }
 function comparisonRoundSupported(kind,equipment,option,custom,moves,mode){
  const {type,level,rapid}=option;
@@ -7695,6 +7958,11 @@ function comparisonRoundSupported(kind,equipment,option,custom,moves,mode){
  const elemental=Object.hasOwn(fixedElementAmmoCodes,type);
  if(custom&&moves.length){
   if(moves.some(m=>(m.count??1)!==1))return false;
+  const rapidSequence=light&&lightRapidSequence(moves);
+  if(rapidSequence){
+   const supported=['normal','spread'].includes(type)||type==='dragon'&&level===1;
+   return supported&&option.rapid===true&&Number.isInteger(option.capacity)&&option.capacity>0;
+  }
   const ids=moves.map(m=>exactPierceRow(m)?(light?'LBG':'HBG')+'_PIERCE_AMMO_2':String(resolveAdoptedLegacyComboId(kind,m.techniqueId)||'').replace(/^canonical:/,''));
   const generic=ids.every(id=>id===ids[0])&&['action:bowgun-normal','action:bowgun-rapid'].includes(ids[0]);
   const prefix=light?'LBG':'HBG';
@@ -7704,7 +7972,7 @@ function comparisonRoundSupported(kind,equipment,option,custom,moves,mode){
   // Non-ammo special attacks use their existing weapon-specific conditions.
   const special=type==='normal'&&ids.every(id=>window.MHBowgunLoadout.specialMove(id)&&window.MHBowgunLoadout.specialPickerAllows(id,equipment.weapon,equipment.bowgunParts));
   if(!generic&&!ids.every(matches)&&!special)return false;
-  if(!supportsSpecifiedDragonShots(option,moves)&&(elemental||!['normal','spread'].includes(type))&&(moves.length!==1||moves.some(m=>(m.repeat??1)!==1||(m.count??1)!==1)))return false;
+  if(!supportsSpecifiedDragonShots(option,moves)&&!supportsLightElementFirstContacts(kind,option,moves,mode)&&!supportsHeavyElementSequence(kind,option,moves)&&(elemental||!['normal','spread'].includes(type))&&(moves.length!==1||moves.some(m=>(m.repeat??1)!==1||(m.count??1)!==1)))return false;
   if(!generic&&!elemental&&!special&&ids.some(id=>id.includes('_RAPID_')!==rapidShot))return false;
  }
  if(type==='normal'||type==='spread')return [1,2,3].includes(level);
@@ -7782,15 +8050,20 @@ function machine1043Affinity(lane,channel,skills,conditions,part){
  const agitator=skills['挑戦者']===4&&maximumSkillEnabled(conditions,'agitator')?10:0;
  return Math.min(100,base+weakness+agitator);
 }
+const scopedMachineWeapon=weapon=>weapon?.id===1094&&weapon.gameId===51;
+const unverifiedMachineWeapon='竜熱機関竜弾の1.043比較は叛砲アルシャマリで確認しています。この武器では未算出です。';
 function machineComparisonProfile({channel,lane,state,conditions,target,equipment,plan}){
  const {weapon,bowgunParts:parts}=equipment;
- if(weapon.id!==1094||weapon.gameId!==51||parts?.specialPrimary!=='machine'||
-    parts.modePart!=='normal2'||parts.magazineAmmo!=='spread'||parts.powderAmmo||
-    target?.monster!=='training-room'||target.part!=='training-front'||
-    conditions.mounted||conditions.drawAttack||
+ if(!scopedMachineWeapon(weapon)||parts?.specialPrimary!=='machine')return null;
+ if(parts.modePart!=='normal2'||parts.magazineAmmo!=='spread'||parts.powderAmmo)
+  return {reason:'竜熱機関竜弾の1.043比較は通常モード特化型Ⅱ・散弾追加弾倉・強化火薬なしで確認しています。'};
+ if(target?.monster!=='training-room'||target.part!=='training-front')
+  return {reason:'竜熱機関竜弾の1.043比較は訓練場の柔らかい標的・正面で確認しています。選択した部位では未算出です。'};
+ if(conditions.mounted||conditions.drawAttack||
     ![undefined,null,'NONE'].includes(conditions.combatBuffs?.meal)||
     ![undefined,null,'NO'].includes(conditions.combatBuffs?.charm)||
-    ![undefined,null,'NONE'].includes(conditions.combatBuffs?.otherBuffs))return null;
+    ![undefined,null,'NONE'].includes(conditions.combatBuffs?.otherBuffs))
+  return {reason:'選択した開始状態・食事・アイテム条件での竜熱機関竜弾は未確認です。'};
  const skills=state.total;
  // The 14:02 JST 34.5/46.2 pair supports Critical Boost Lv3 for this technique.
  // First Shot and Bladescale are ordinary-round effects. The scoped
@@ -7819,7 +8092,8 @@ function machineComparisonProfile({channel,lane,state,conditions,target,equipmen
  }
  const monster=selectableMonsters().find(entry=>entry.id===target.monster);
  const part=new MonsterTarget(monster,target.part,target.state).part;
- if(!part||part.wounded||unidentifiedMonsterPart(part,monster)||part.multipliers?.pierce!==0.8)return null;
+ if(!part||part.wounded||unidentifiedMonsterPart(part,monster)||part.multipliers?.pierce!==0.8)
+  return {reason:'竜熱機関竜弾の1.043比較は傷のない弾肉質80の部位で確認しています。'};
  const group=plan.groupPlan?.applied||[];
  const validatedEffect=(id,name)=>effects.filter(effect=>effect.bonusSkillId===id&&effect.name===name);
  const acceptedEffects=new Set(recovery.length===1?recovery:[]);
@@ -8011,11 +8285,15 @@ function evaluateSpecialAmmo(choice,state,conditions,target,equipment,{singleTec
   choice.type==='ignition-grenade'&&SCOPED_COMPARISON_GAME_VERSION===grenadeComparisonSource.gameVersion?grenadeComparisonProfile:null;
  if(resolveProfile){
   const evidence=resolveScopedComparisonEvidence(choice.type,equipment.weapon);
-  if(!evidence)return {status:'UNAVAILABLE',reason:'1.043の出典と現在の武器・スキルデータの一致を確認できません。'};
+  if(!evidence){
+   const reason=choice.type==='ignition-machine'&&!scopedMachineWeapon(equipment.weapon)
+    ?unverifiedMachineWeapon:'1.043の出典と現在の武器・スキルデータの一致を確認できません。';
+   return {status:'UNAVAILABLE',reason,...(choice.type==='ignition-machine'?{displayReason:reason}:{})};
+  }
   const result=evaluateResolvedSpecialAmmo(choice,state,conditions,target,equipment,resolveProfile,singleTechnique,confirmedGrenadeSequence);
   if(result.status==='OK')return {...result,versionEvidence:evidence};
   return choice.type==='ignition-machine'
-   ?{...result,reason:result.channels.normal.execution.reason}
+   ?{...result,reason:result.channels.normal.execution.reason,displayReason:result.channels.normal.execution.reason}
    :result;
  }
  const parts=equipment.bowgunParts;
@@ -8035,6 +8313,14 @@ function mixedSpecialAmmoUnits(rows){
  const hasSpecifiedAverage=rows.some(r=>r.specifiedElementAverage);
  return specialMixed||(hasSpecifiedAverage&&rows.some(r=>!r.specifiedElementAverage&&!r.bowgunStandard));
 }
+const repeatedMachineReason='竜熱機関竜弾の複数回使用は計算未対応です。';
+const invalidMachineRepetitionReason='保存された竜熱機関竜弾の使用回数を確認できません。';
+function machineRepetitionError(moves){
+ const counts=moves.flatMap(({count,repeat})=>[count,repeat]);
+ if(counts.some(value=>value!==undefined&&(!Number.isSafeInteger(value)||value<1)))return invalidMachineRepetitionReason;
+ if(moves.length>1||counts.some(value=>value>1))return repeatedMachineReason;
+ return null;
+}
 const mixedIgnitionComboReason='竜熱特殊技を含む複数技の計算は未対応です。';
 function fixedIgnitionSequence(moves){
  const middle=String(moves[1]?.techniqueId).replace(/^canonical:/,'');
@@ -8046,8 +8332,24 @@ function fixedIgnitionSequence(moves){
 // critical range x1; global params 552f4c1: Normal Mode II x1.20.
 // Owner's 1.043 test confirms three Lv3 contacts. The soft-front training
 // reference is corroborated by the 211 true-attack machine recording.
-function fixedMachine1043(special,state,conditions,ammo,weapon,specialName,target){
- if(ammo.type!=='normal'||ammo.level!==3||ammo.nativeLevel!==3)return null;
+function machineMove(row){
+ return isMachineRow(row?.techniqueId);
+}
+const machineLegacyOpening='HOPE_BASE_FULL_40';
+const invalidMachineOpeningReason='保存された竜熱機関竜弾の開始条件は、この武器の40ヒット固定比較では未確認です。';
+function machineOpeningError(move){
+ // Older editors saved this profile for the same full-gauge, forty-hit action.
+ // Leave the saved value intact. The current model uses its own evidence gates.
+ if([undefined,'',machineLegacyOpening].includes(move.ignitionProfile))return null;
+ return invalidMachineOpeningReason;
+}
+function machineNormalMoves(moves){
+ const ordinary=moves.filter(move=>!machineMove(move));
+ return ordinary.length===moves.length-1&&explicitNormalTriggerCount(ordinary)?ordinary:null;
+}
+function fixedMachine1043(special,state,conditions,ammo,weapon,specialName,target,moves){
+ if(ammo?.type!=='normal'||ammo.level!==3||ammo.nativeLevel!==3||
+    !Number.isInteger(ammo.capacity)||ammo.capacity<1)return null;
  const firing=conditions.hbgState;
  if((firing?.range&&firing.range!=='CRITICAL')||
     (firing?.contactPolicy&&firing.contactPolicy!=='ALL_THREE'))return null;
@@ -8061,8 +8363,8 @@ function fixedMachine1043(special,state,conditions,ammo,weapon,specialName,targe
       skill.name==='ファーストショット'&&skill.ranks?.some(rank=>rank.level===firstShot))))return null;
  // PlayerSkillParam 3bb3ab8, _Skill218AttackRate_Gun, corroborated by
  // the owner's 12/17 1.043 three-hit mode-II comparison (32.7 → 45.8).
- // Two ordinary rounds consume two of the three preactivated enhanced
- // rounds on maximum. The intervening machine does not consume one.
+ // Only the first three ordinary rounds can use the preactivated enhancement.
+ // The machine consumes neither an ordinary round nor this enhancement.
  const bladescaleRate=bladescale===1?1.4:1;
  const plan=standardPowerConditionPlan(state.stats,state.total,'heavy-bowgun',{...conditions,standardEvaluation:false},weapon);
  const known=lane=>Number.isFinite(lane.attackTrue)&&lane.attackKnown===true&&
@@ -8071,15 +8373,15 @@ function fixedMachine1043(special,state,conditions,ammo,weapon,specialName,targe
  const monster=selectableMonsters().find(entry=>entry.id===target.monster);
  const part=new MonsterTarget(monster,target.part,target.state).part;
  const contacts=3,motionValue=17*1.9,shotHitzone=.80,modeRate=1.20;
- const shot=ordinal=>({channels:Object.fromEntries(['normal','maximum'].map(channel=>{
+ const shot=(index,position)=>({channels:Object.fromEntries(['normal','maximum'].map(channel=>{
   const lane=plan[channel];
   const unavailable=()=>[channel,{execution:{status:'unavailable',reason:'1.043の通常弾の攻撃力・会心条件を確認できません。'}}];
   if(!known(lane))return unavailable();
   const affinity=machine1043Affinity(lane,channel,state.total,conditions,part);
   if(affinity===null)return unavailable();
-  const attack=lane.attackTrue+(ordinal===1?firstAttack:0);
+  const attack=lane.attackTrue+(position.fullMagazine?firstAttack:0);
   const critical=criticalMultiplierForState(affinity,state.total['超会心']);
-  const rate=channel==='maximum'?bladescaleRate:1;
+  const rate=channel==='maximum'&&index<3?bladescaleRate:1;
   const perHit=attack*motionValue/100*shotHitzone*modeRate*critical*rate;
   if(!Number.isFinite(perHit)||perHit<=0)return unavailable();
   const components=Array.from({length:contacts},(_,index)=>({
@@ -8087,13 +8389,19 @@ function fixedMachine1043(special,state,conditions,ammo,weapon,specialName,targe
   }));
   return [channel,{components,execution:{status:'complete'},metrics:{comboTotalDamage:{status:'available',value:perHit*contacts}}}];
  }))});
- const pipeline=fixedGrenadePower(shot(1),special,shot(2),specialName);
+ let index=0;
+ const segments=moves.flatMap(move=>machineMove(move)?[{pipeline:special,label:specialName}]:
+  Array.from({length:move.repeat??1},()=>{
+   const position=normalShotPosition(index,1,ammo.capacity,ammo.capacity,true);
+   return {pipeline:shot(index++,position),label:'通常射撃',position};
+  }));
+ const pipeline=combineFixedSpecialSegments(segments);
  for(const [channel,result] of Object.entries(pipeline.channels)){
   const diagnostics=special.channels[channel]?.diagnostics;
   if(diagnostics)result.diagnostics=diagnostics;
  }
  return {...pipeline,versionEvidence:{...special.versionEvidence,
-  scope:'MATCHED_LV3_NORMAL_MACHINE_NORMAL',
+  scope:fixedIgnitionSequence(moves)?'MATCHED_LV3_NORMAL_MACHINE_NORMAL':'MATCHED_LV3_NORMAL_MACHINE_SEQUENCE',
   ordinary:{contacts,motionValue,shotHitzone,modeRate,firstAttack,maximumBladescaleRate:bladescaleRate,
    shellBlob:'09da50f725988e24104fe5c344c2e42b744a5edd',parameterBlob:'910a3fb590555861d70dbd4fee60e27aff92feb9',
    playerSkillBlob:'3bb3ab867ea56bdf05523d2a027fd67aaab1a826',
@@ -8107,7 +8415,7 @@ function hasGrenadeMixedLoadout1043(weapon,parts){
 }
 function isGrenadeMixedSequence(moves){
  return fixedIgnitionSequence(moves)&&
-  String(moves[1].techniqueId).replace(/^canonical:/,'')==='HBG_IGNITION_GRENADE'&&!moves[1].ignitionProfile;
+  storedGrenadeRow(moves[1])&&!invalidGrenadeRow(moves[1])&&!moves[1].ignitionProfile;
 }
 function grenadeMixedPart1043(ammo,conditions,target,{weapon,bowgunParts:parts}){
  if(!hasGrenadeMixedLoadout1043(weapon,parts)||ammo.type!=='normal'||ammo.level!==2||ammo.nativeLevel!==2||
@@ -8156,21 +8464,45 @@ function fixedGrenade1043(special,state,conditions,weapon,specialName,part){
    targetEvidence:'OWNER_SOFT_FRONT_1_043_AND_TRAINING_HITZONE_REFERENCE'}}};
 }
 function fixedGrenadePower(shot,special,lastShot,specialName){
+ return combineFixedSpecialSegments([{pipeline:shot,label:'通常射撃'},{pipeline:special,label:specialName},{pipeline:lastShot,label:'通常射撃'}]);
+}
+function combineFixedSpecialSegments(segments){
  const channels={};
  for(const channel of ['normal','maximum']){
   const components=[];
-  for(const [index,pipeline] of [shot,special,lastShot].entries()){
+  for(const [index,{pipeline,position}] of segments.entries()){
    const row={oneHitPipeline:pipeline},metric=consumerDamageMetric(row,channel);
    const parts=consumerDamageParts(row,channel);
    if(metric.value===null||!Number.isFinite(parts.physical)||!Number.isFinite(parts.element)){
     channels[channel]={execution:{status:'unavailable',reason:metric.reason||'固定コンボの内訳が未確認です。'}};
     break;
    }
-   components.push({id:'fixed-grenade-'+index,status:'available',value:metric.value,details:{physical:parts.physical,element:parts.element}});
+   components.push({id:'fixed-grenade-'+index,status:'available',value:metric.value,details:{physical:parts.physical,element:parts.element,...position}});
   }
-  if(components.length===3)channels[channel]={components,execution:{status:'complete',ownerGrenadeComboLabel:'通常射撃 → '+specialName+' → 通常射撃（固定比較）'},metrics:{comboTotalDamage:{status:'available',value:components.reduce((sum,c)=>sum+c.value,0)}}};
+  if(components.length===segments.length)channels[channel]={components,execution:{status:'complete',ownerGrenadeComboLabel:segments.map(segment=>segment.label).join(' → ')+'（固定比較）'},metrics:{comboTotalDamage:{status:'available',value:components.reduce((sum,c)=>sum+c.value,0)}}};
  }
  return {scope:'FIXED_GRENADE_COMBO',status:Object.values(channels).some(c=>c.execution.status==='complete')?'OK':'UNAVAILABLE',channels};
+}
+function evaluateMixedMachine1043(moves,state,conditions,target,equipment,ammo){
+ const unavailable=reason=>({status:'UNAVAILABLE',reason,displayReason:reason});
+ const move=moves.find(machineMove);
+ const repetitionError=machineRepetitionError([move]);
+ if(repetitionError)return unavailable(repetitionError);
+ if(!machineNormalMoves(moves))return unavailable('竜熱機関竜弾と組み合わせられるのは、回数を確認できる通常射撃のみです。');
+ const openingError=machineOpeningError(move);
+ if(openingError)return unavailable(openingError);
+ if(move.ignitionProfile===machineLegacyOpening&&equipment.weapon.id===464&&equipment.weapon.gameId===1)
+  return unavailable('旧ホープ用の開始条件では竜熱機関竜弾と通常射撃の混在を確認していません。');
+ if(!scopedMachineWeapon(equipment.weapon))return unavailable(unverifiedMachineWeapon);
+ if(ammo?.reason)return unavailable(comparisonReasonText(ammo.reason));
+ if(ammo?.choice?.type!=='normal'||ammo.choice.level!==3||ammo.choice.nativeLevel!==3)
+  return unavailable('1.043の竜熱機関竜弾との混在は、確認済みの通常弾Lv3に限ります。');
+ const choice=specialAmmoChoices.find(choice=>choice.techniqueId==='HBG_IGNITION_MACHINE');
+ const special=evaluateSpecialAmmo(choice,state,conditions,target,equipment,{singleTechnique:false});
+ if(special.status==='UNAVAILABLE')return special;
+ if(special.versionEvidence?.gameVersion!=='1.043.00.00')return unavailable('竜熱機関竜弾と通常射撃を同じ1.043の根拠で確認できません。');
+ return fixedMachine1043(special,state,conditions,ammo.choice,equipment.weapon,choice.label,target,moves)||
+  unavailable('1.043の通常弾Lv3は適正距離・同じ部位に3ヒットする固定条件でのみ比較できます。');
 }
 function comparisonRowAmmo(kind,{name,equipment},comparisonScope=false,ordinaryOnly=false,forPicker=false){
  const settings=window.MHCustomWeaponSettings;
@@ -8179,6 +8511,19 @@ function comparisonRowAmmo(kind,{name,equipment},comparisonScope=false,ordinaryO
  const custom=comparisonScope&&!ordinaryOnly&&(name===null?currentComboMode():savedCombatComboMode())==='custom';
  const selectedMoves=custom?(name===null?comboEditorMoves():activeSavedCombatMoves()):[];
  let moves=name===null?selectedMoves:equippedComparisonMoves(selectedMoves,equipment);
+ if(kind==='heavy-bowgun'&&!ordinaryOnly){
+  if(moves.some(invalidGrenadeRow))return {...comparisonRowAmmo(kind,{name,equipment},true,true),reason:invalidGrenadeRowReason};
+  const machineMoves=moves.filter(move=>machineMove(move)&&
+   !window.MHBowgunLoadout.specialNotEquipped(move,equipment.weapon,equipment.bowgunParts));
+  const repetitionError=machineRepetitionError(machineMoves);
+  if(repetitionError)return {...comparisonRowAmmo(kind,{name,equipment},true,true),reason:repetitionError};
+  const machineError=machineMoves.length&&machineOpeningError(machineMoves[0]);
+  if(machineError&&!forPicker)return {...comparisonRowAmmo(kind,{name,equipment},true,true),reason:machineError};
+  if(machineMoves.length&&moves.length>1){
+   const ordinary=machineNormalMoves(moves);
+   if(ordinary)moves=ordinary;
+  }
+ }
  if(kind==='heavy-bowgun'&&moves.length>1&&moves.some(move=>specialAmmoChoices.some(s=>s.techniqueId===String(move.techniqueId).replace(/^canonical:/,'')))){
   return {...comparisonRowAmmo(kind,{name,equipment},true,true),reason:mixedIgnitionComboReason};
  }
@@ -8191,7 +8536,7 @@ function comparisonRowAmmo(kind,{name,equipment},comparisonScope=false,ordinaryO
   if((machine||grenade)&&!hopeReference){
    const registered=window.MHBowgunLoadout.specialPickerAllows(id,equipment.weapon,equipment.bowgunParts??{});
    if(machine&&registered&&(move.repeat??1)===1&&(move.count??1)===1&&window.MHWRealOneHitBrowserAdapter?.hasMachineComparisonModel&&
-      move.ignitionProfile==='HOPE_BASE_FULL_40'&&equipment.weapon.id===464&&equipment.weapon.gameId===1)return null;
+      move.ignitionProfile===machineLegacyOpening&&equipment.weapon.id===464&&equipment.weapon.gameId===1)return null;
    const ordinary=comparisonRowAmmo(kind,{name,equipment},true,true);
    const choice=specialAmmoChoices.find(option=>option.techniqueId===id);
    const reason=!registered?'③ 武器登録でコンボに対応する特殊弾を設定してください。':
@@ -8208,7 +8553,8 @@ function comparisonRowAmmo(kind,{name,equipment},comparisonScope=false,ordinaryO
  const actionMode=moves.length&&moves.every(m=>m.techniqueId==='action:bowgun-rapid')?'RAPID':
   moves.length&&moves.every(m=>m.techniqueId==='action:bowgun-normal')?'NORMAL':null;
  const legacyMode=moves.some(m=>String(resolveAdoptedLegacyComboId(kind,m.techniqueId)).includes('_RAPID_'))?'RAPID':null;
- const mode=kind==='light-bowgun'?(lightMixed?'NORMAL':actionMode??legacyMode??row.shotMode):null;
+ const rapidSequence=kind==='light-bowgun'&&lightRapidSequence(moves);
+ const mode=kind==='light-bowgun'?(lightMixed||rapidSequence?.mixed?'NORMAL':actionMode??legacyMode??row.shotMode):null;
  const loadout=settings.rowAmmoOptions(kind,equipment,comparisonScope?mode:null);
  const piercingMixedPicker=forPicker&&kind==='heavy-bowgun'&&fixedIgnitionSequence(selectedMoves)&&
   selectedMoves[1].techniqueId==='action:special-hbg-piercing'&&
@@ -8223,7 +8569,16 @@ function comparisonRowAmmo(kind,{name,equipment},comparisonScope=false,ordinaryO
  if(choice?.techniqueId)return {kind,options,choice,reason:null};
  const missingReason=unloadable.includes(row.selection)?'BOWGUN_ROW:AMMO_UNAVAILABLE':'BOWGUN_ROW:LOADOUT_UNKNOWN';
  const specialError=custom&&moves.length?window.MHBowgunLoadout.specialShotError(kind,moves,equipment.weapon,equipment.bowgunParts):null;
- const reason=specialError||(!choice&&comparisonScope?(!options.length?'BOWGUN_ROW:NO_TARGET_AMMO':selection?'BOWGUN_ROW:RESELECT':'BOWGUN_ROW:AMMO_REQUIRED'):
+ const unsupportedElementSequence=!choice&&custom&&Object.hasOwn(fixedElementAmmoCodes,selected)&&
+  loadout.options.some(option=>option.type===selected)&&moves.length>1&&moves.every(move=>move.techniqueId==='action:bowgun-normal');
+ const invalidNormalRepetition=custom&&moves.some(move=>move.techniqueId==='action:bowgun-normal'&&
+  ((move.count??1)!==1||!Number.isSafeInteger(move.repeat??1)||(move.repeat??1)<1));
+ const singleBallisticScope=!choice&&custom&&['pierce','sticky'].includes(selected)&&explicitNormalTriggerCount(moves)>1&&
+  loadout.options.some(option=>option.type===selected&&comparisonRoundSupported(kind,equipment,option,true,[{techniqueId:'action:bowgun-normal'}],mode));
+ const reason=specialError||(invalidNormalRepetition?'通常射撃の保存回数を確認できません。':null)||
+  (unsupportedElementSequence?'BOWGUN_ROW:ELEMENT_SEQUENCE_UNSUPPORTED':null)||(singleBallisticScope?'BOWGUN_ROW:BALLISTIC_SINGLE_SCOPE':null)||
+  (!choice&&rapidSequence?'BOWGUN_ROW:RAPID_SEQUENCE_AMMO_UNVERIFIED':null)||
+  (!choice&&comparisonScope?(!options.length?'BOWGUN_ROW:NO_TARGET_AMMO':selection?'BOWGUN_ROW:RESELECT':'BOWGUN_ROW:AMMO_REQUIRED'):
   !choice?(row.selection||!options.length?missingReason:'BOWGUN_ROW:AMMO_REQUIRED'):
    !choice.level?'BOWGUN_ROW:LEVEL_UNKNOWN':null);
  if(!choice||(!isComparisonElementAmmo(choice.type)&&choice.type!=='spread'))return {kind,options,choice:choice??null,reason};
@@ -8250,8 +8605,10 @@ function changeComparisonRowAmmo(name,type,modeChange){
  row.selection=type;
  row.shotMode=shotMode;
  if(name===null){
+  revalidateCurrentRapidMode();
   if(calcState)calcState.publicCombatResult=null;
   invalidateComboResults('弾が変わりました。',{syncCombo:false});
+  refreshDecorationSelects(true);
   $('compareOut').textContent='再計算待ち。「火力を計算」を押してください。';
  }else if(lastBuildComparisonRows){
   lastBuildComparisonRows=lastBuildComparisonRows.map(item=>{
@@ -8556,8 +8913,9 @@ function evaluateHbgMagazineAverage({kind,moves,plan,target,equipment,weapon,sta
  return {...result,status:available?'OK':'UNAVAILABLE',channels};
 }
 
-function evaluateSpreadMagazine({kind,conditions,target,equipment,weapon,state,moves=[]},ammo){
- const {capacity,level,shotMode}=ammo.choice;
+function evaluateSpreadMagazine({kind,conditions,target,equipment,weapon,state,moves=[],shotPosition=null},ammo){
+ const {level,shotMode}=ammo.choice;
+ const capacity=shotPosition?.magazineCapacity??ammo.choice.capacity;
  const light=kind==='light-bowgun',rapid=shotMode==='RAPID',prefix=light?'LBG':'HBG';
  const techniqueId=prefix+'_SPREAD_AMMO_'+level;
  const fail=reason=>({status:'UNAVAILABLE',reason});
@@ -8567,12 +8925,15 @@ function evaluateSpreadMagazine({kind,conditions,target,equipment,weapon,state,m
  const rules=TechniqueDBEngine.get('heavy-bowgun','HBG_NORMAL_REFERENCE_RULES')?.specialSourceValues;
  const opening=window.MHBowgunLoadout.applyPartsConditions(kind,conditions,weapon,equipment.bowgunParts);
  const explicit=moves.length>0;
- const position=opening[light?'lightBowgunState':'hbgState']??{};
+ const firingState=opening[light?'lightBowgunState':'hbgState'];
+ const position=shotPosition??firingState??{};
  const first=explicit&&position.fullMagazine===false?position.shotOrdinal:1;
- const count=explicit?moves.length:capacity;
- if(explicit&&(moves.some(m=>(m.count??1)!==1||(m.repeat??1)!==1)||!Number.isInteger(first)||first<1||first+count-1>capacity||
-    (light&&position.fullMagazine===false&&(!Number.isInteger(position.loadedRounds)||count>position.loadedRounds))))return fail('BOWGUN_MAGAZINE:CAPACITY_EXCEEDED');
- if(explicit&&position.range&&position.range!=='CRITICAL')return fail('散弾は適正距離を指定してください。');
+ const normalCount=!rapid?explicitNormalTriggerCount(moves):0;
+ const count=normalCount||(explicit?moves.length:capacity);
+ const remaining=explicit&&light&&position.fullMagazine===false?position.loadedRounds:capacity-first+1;
+ if(explicit&&(!Number.isInteger(first)||first<1||first>capacity||!Number.isInteger(remaining)||remaining<1||first+remaining-1>capacity||
+    (!normalCount&&(moves.some(m=>(m.count??1)!==1||(m.repeat??1)!==1)||count>remaining))))return fail('BOWGUN_MAGAZINE:CAPACITY_EXCEEDED');
+ if(explicit&&firingState?.range&&firingState.range!=='CRITICAL')return fail('散弾は適正距離を指定してください。');
  const modifier=light?(rapid ? 0.60 : 0.70):rules?.normalMode?.[opening.hbgState?.normalModeLevel??0];
  const projectilesPerRound=rapid?2:1;
  const contactsPerProjectile=record?.hitCount, contactsPerRound=contactsPerProjectile*projectilesPerRound;
@@ -8591,34 +8952,157 @@ function evaluateSpreadMagazine({kind,conditions,target,equipment,weapon,state,m
   const max=channel==='maximum',lane=plan[channel],pending=max?plan.pending:plan.normalPending;
   if(pending.length){channels[channel]={execution:{status:'unavailable',reason:pending.join(' / ')}};continue;}
   const magazineShots=Array.from({length:count},(_,i)=>{
-   const ordinal=first+i,bonus=BowgunNormalReference.shotSkillBonuses(skills,{magazineCapacity:capacity,shotOrdinal:ordinal,fullMagazine:ordinal===1&&(!explicit||position.fullMagazine!==false)},rules.shotSkills);
+   const shotState=normalShotPosition(i,first,remaining,capacity,!explicit||position.fullMagazine!==false);
+   const ordinal=shotState.shotOrdinal,bonus=BowgunNormalReference.shotSkillBonuses(skills,{...shotState,magazineCapacity:capacity},rules.shotSkills);
    const affinity=Math.min(100,Number(max?lane.maxAffinity:lane.affinity)+bonus.shotAffinityAdd);
    const crit=1+affinity/100*(affinity<0 ? 0.25 : criticalMultiplier-1);
    const perHit=(Number(lane.attackTrue??lane.attack)+bonus.shotAttackAdd+rangeAttack)*record.mvPerHit/100*hz*crit*modifier*SPREAD_SHOT_SKILL_RULE.multipliers[spread]*(rapidUp?1.05:1);
    const physical=perHit*contactsPerRound;
-   return {ordinal,total:physical,physical,element:0,special:0,perHit,contactsPerRound,...bonus};
+   return {ordinal,loadedRounds:shotState.loadedRounds,fullMagazine:shotState.fullMagazine,total:physical,physical,element:0,special:0,perHit,contactsPerRound,...bonus};
   });
   const sum=magazineShots.reduce((value,shot)=>value+shot.total,0);
-  channels[channel]=Number.isFinite(sum)?{execution:{status:'complete'},metrics:{averageDamagePerRound:{status:'available',value:sum/count},comboTotalDamage:{status:'available',value:sum}},averageParts:{physical:sum/count,element:0,special:0},magazineShots,...(explicit?{components:magazineShots.map(shot=>({id:techniqueId+':shot:'+shot.ordinal,techniqueId,status:'available',value:shot.total,details:shot}))}:{})}:{execution:{status:'unavailable',reason:'散弾の計算条件を確認してください。'}};
+  channels[channel]=Number.isFinite(sum)?{execution:{status:'complete'},metrics:{averageDamagePerRound:{status:'available',value:sum/count},comboTotalDamage:{status:'available',value:sum}},averageParts:{physical:sum/count,element:0,special:0},magazineShots,...(explicit?{components:magazineShots.map((shot,index)=>({id:techniqueId+':shot:'+(index+1),techniqueId,status:'available',value:shot.total,details:shot}))}:{})}:{execution:{status:'unavailable',reason:'散弾の計算条件を確認してください。'}};
  }
- if(explicit)return {status:Object.values(channels).some(l=>l.execution.status==='complete')?'OK':'UNAVAILABLE',channels,evaluationPlan:{selection:'EXPLICIT',target,techniqueIds:moves.map(()=>techniqueId)}};
+ if(explicit)return {status:Object.values(channels).some(l=>l.execution.status==='complete')?'OK':'UNAVAILABLE',channels,evaluationPlan:{selection:'EXPLICIT',target,techniqueIds:Array(count).fill(techniqueId)}};
  return {status:Object.values(channels).some(l=>l.execution.status==='complete')?'OK':'UNAVAILABLE',scope:'BOWGUN_MAGAZINE_AVERAGE',channels,evaluationPlan:{selection:'STANDARD',techniqueIds:[techniqueId],target,profileId:techniqueId,magazineAverage:{ammoType:'SPREAD',level,range:'CRITICAL',shotMode,contactsPerRound,contactsPerProjectile,projectilesPerRound,capacity,consumed:capacity,source:'https://macarongamemo.com/entry/mhwilds-bowgun-bullets',modifierSource:light?'https://kuroyonhon.com/mhwilds/memo/14.php':'https://kuroyonhon.com/mhwilds/memo/15.php'}}};
 }
 function usesElementRoundAverage(ammo,moves){
  return ammo?.kind==='heavy-bowgun'&&Object.hasOwn(fixedElementAmmoCodes,ammo.choice?.type)&&hasFixedElementMagazine(ammo)&&
-  moves.length===1&&moves[0].techniqueId==='action:bowgun-normal'&&(moves[0].count??1)===1&&(moves[0].repeat??1)===1;
+  explicitNormalTriggerCount(moves)===1;
 }
 function evaluateRowMagazine(input,ammo){
  return ammo.choice.type==='spread'?evaluateSpreadMagazine(input,ammo):evaluateFixedElementMagazine(input,ammo);
 }
 
+function evaluateLightRapidSequence(input,ammo,sequence){
+ const {kind,conditions,target,equipment,weapon,state,moves,retrievedAt}=input;
+ const fail=reason=>({status:'UNAVAILABLE',reason});
+ const options=mode=>window.MHCustomWeaponSettings.rowAmmoOptions(kind,equipment,mode).options
+  .find(option=>option.type===ammo.choice.type&&option.level===ammo.choice.level);
+ const choices={NORMAL:options('NORMAL'),RAPID:options('RAPID')};
+ const validCapacity=value=>Number.isInteger(value)&&value>=1&&value<=99;
+ if(!validCapacity(choices.RAPID?.capacity)||choices.RAPID.rapid!==true)
+  return fail('選択した弾で速射の装填条件を確認できません。');
+ if(sequence.mixed&&!validCapacity(choices.NORMAL?.capacity))
+  return fail('選択した弾で通常射撃の装填条件を確認できません。');
+ const dragon=ammo.choice.type==='dragon';
+ const spread=ammo.choice.type==='spread';
+ const contactModel=dragon?window.BowgunElementReference.fixedComparison(kind,'dragon'):null;
+ const prepare=(move,mode)=>{
+  const choice={...choices[mode],shotMode:mode,explicitShotMode:mode};
+  const args={moves:[{techniqueId:move}],equipment,calculation:state,target,rowAmmo:choice};
+  const prepared=window.MHCustomWeaponSettings.withRowAmmo(kind,choice,()=>dragon?
+   prepareElementComparisonShot(kind,choice,conditions,{equipment,state,target},contactModel.multipliers.length,false,choice):
+   window.MHCustomWeaponSettings.prepare(kind,conditions,args));
+  if(prepared.error)return prepared;
+  return {...prepared,choice,plan:prepared.plan??consumerEvaluationPlan(kind,prepared.moves,prepared.conditions,target,{equipment,weapon,state})};
+ };
+ const rapid='action:bowgun-rapid',normal='action:bowgun-normal';
+ const routes={RAPID:prepare(rapid,'RAPID'),...(sequence.mixed?{NORMAL:prepare(normal,'NORMAL')}:{})};
+ const invalid=Object.values(routes).find(route=>route.error||route.plan?.reason||!route.plan?.conditions?.lightBowgunState);
+ if(invalid)return fail(invalid.error??invalid.plan?.reason??'射撃の開始条件を確認できません。');
+ const rapidId=routes.RAPID.plan.techniqueIds[0];
+ if(!dragon&&!spread&&TechniqueDBEngine.get(kind,rapidId)?.rapidRule?.consumedRounds!==1)
+  return fail('速射1回の消費弾数を確認できません。');
+ const rapidRule=dragon?TechniqueDBEngine.get(kind,rapidId)?.specialSourceValues?.rapidElement:null;
+ if(dragon&&rapidRule?.shotSkillUnit!=='ONE_CONSUMED_ROUND_PER_TRIGGER')
+  return fail('滅龍弾の速射1回の消費弾数を確認できません。');
+ const modes=moves.flatMap(move=>Array(move.repeat??1).fill(move.techniqueId===rapid?'RAPID':'NORMAL'));
+ const opening=routes[modes[0]].plan.conditions.lightBowgunState;
+ const startsFull=opening.fullMagazine!==false;
+ let loadedInMode=modes[0],capacity=choices[loadedInMode].capacity;
+ let ordinal=startsFull?1:opening.shotOrdinal,remaining=startsFull?capacity:opening.loadedRounds;
+ if(!Number.isInteger(ordinal)||ordinal<1||!Number.isInteger(remaining)||remaining<1||ordinal+remaining-1>capacity)
+  return fail('射順と残弾が装填上限に合いません。');
+ const positions=modes.map((mode,index)=>{
+  const reloaded=remaining===0;
+  // Switching modes keeps the previously loaded magazine. Only a reload
+  // changes its capacity and resets the shot ordinal.
+  if(reloaded){loadedInMode=mode;capacity=choices[mode].capacity;remaining=capacity;ordinal=1;}
+  return {shotMode:mode,loadedInMode,magazineCapacity:capacity,loadedRounds:remaining--,
+   shotOrdinal:ordinal++,fullMagazine:reloaded||(index===0&&startsFull)};
+ });
+ const shots=positions.map(({loadedInMode,...shotPosition})=>{
+  const {shotMode:mode}=shotPosition,{plan,choice}=routes[mode];
+  const lightBowgunState={...plan.conditions.lightBowgunState,...shotPosition,
+   ...(dragon?{contactModelId:contactModel.id}:{})};
+  const shotConditions={...plan.conditions,lightBowgunState};
+  if(spread)return evaluateSpreadMagazine({...input,moves:[{techniqueId:mode==='RAPID'?rapid:normal}],conditions:shotConditions,shotPosition},{choice});
+  return evaluateConsumerCombat({kind,target,equipment,weapon,state,retrievedAt,plan:{...plan,conditions:shotConditions},
+   lightBowgunLoadedInMode:sequence.mixed?loadedInMode:null});
+ });
+ const channels=Object.fromEntries(['normal','maximum'].map(channel=>{
+  const lane=magazineAverageChannel(shots,channel,modes.length);
+  if(lane.execution.status!=='complete')return [channel,lane];
+  const omitted=shots.flatMap(shot=>shot.channels[channel].diagnostics?.ignoredSkillEffects??[]);
+  if(omitted.some(effect=>[95,137,140,160].includes(Number(effect.skillId))))
+   return [channel,{execution:{status:'unavailable',reason:'BOWGUN_ROW:RAPID_SEQUENCE_SHOT_SKILL_UNVERIFIED'}}];
+  if(dragon&&!shots.every((shot,index)=>{
+   const details=shot.channels[channel].components?.[0]?.details;
+   const projectiles=modes[index]==='RAPID'?details?.projectiles:[details];
+   return details?.scope===contactModel.scope&&projectiles?.length===(modes[index]==='RAPID'?contactModel.rapidProjectiles:1)&&
+    projectiles.every(projectile=>projectile?.contacts?.length===contactModel.multipliers.length&&
+     projectile.contacts.every(contact=>contact.targetId===target.monster&&contact.partId===target.part));
+  }))return [channel,{execution:{status:'unavailable',reason:'BOWGUN_MAGAZINE:FIXED_CONTACT_TRACE_UNRESOLVED'}}];
+  const components=shots.flatMap((shot,index)=>shot.channels[channel].components.map((part,componentIndex)=>
+   ({...part,id:part.id+':shot:'+(index+1)+':component:'+(componentIndex+1),
+    details:{...part.details,...positions[index]}})));
+  return [channel,{execution:lane.execution,metrics:{comboTotalDamage:lane.metrics.comboTotalDamage},components,
+   diagnostics:{...lane.diagnostics,ignoredSkillEffects:omitted.filter((effect,index,effects)=>effects.findIndex(candidate=>candidate.skillId===effect.skillId&&candidate.reason===effect.reason)===index)}}];
+ }));
+ return {status:Object.values(channels).some(lane=>lane.execution.status==='complete')?'OK':'UNAVAILABLE',channels,
+  evaluationPlan:{selection:'EXPLICIT',target,techniqueIds:modes.map(mode=>routes[mode].plan.techniqueIds[0]),
+   ...(dragon?{fixedElementMixedModes:true}:{}),lightRapidSequence:modes}};
+}
+
+function evaluateLightElementFirstContacts(input,ammo){
+ const {kind,conditions,target,equipment,weapon,state,moves,retrievedAt}=input;
+ const {capacity}=ammo.choice,count=explicitNormalTriggerCount(moves);
+ const fail=reason=>({status:'UNAVAILABLE',reason});
+ const firstShot=skillLevel(state.total,['ファーストショット','First Shot']);
+ const otherSequenceSkill=['フォースショット','Force Shot','Tetrad Shot','刃鱗増装','Bladescale Loading','連撃','Burst'].some(name=>Number(state.total?.[name])>0);
+ const prepared=window.MHCustomWeaponSettings.withRowAmmo(kind,ammo.choice,()=>
+  prepareElementComparisonShot(kind,ammo.choice,conditions,{equipment,state,target},1,false,ammo.choice));
+ if(!prepared?.plan||prepared.error)return fail(prepared?.error??'BOWGUN_MAGAZINE:FIXED_CONTACT_TRACE_UNRESOLVED');
+ const opening=prepared.plan.conditions.lightBowgunState;
+ // The established 777 Water Lv1 reference covers First Shot 1 on ordinal 1
+ // and an unboosted ordinal 2 within that same full opening magazine.
+ const verifiedWaterOpening=weapon.id===777&&weapon.gameId===17&&ammo.choice.type==='water'&&ammo.choice.level===1&&
+  firstShot===1&&count===2&&capacity>=2&&opening.fullMagazine===true;
+ if(otherSequenceSkill||(firstShot>0&&!verifiedWaterOpening))
+  return fail('属性弾の初段参考を複数射に使用する場合、この射順・連続命中スキルの適用は未確認です。');
+ const first=opening.fullMagazine===false?opening.shotOrdinal:1;
+ const remaining=opening.fullMagazine===false?opening.loadedRounds:capacity;
+ if(!Number.isInteger(first)||first<1||!Number.isInteger(remaining)||remaining<1||first+remaining-1>capacity)
+  return fail('BOWGUN_MAGAZINE:CAPACITY_EXCEEDED');
+ const shots=Array.from({length:count},(_,index)=>{
+  const lightBowgunState={...opening,magazineCapacity:capacity,
+   ...normalShotPosition(index,first,remaining,capacity,opening.fullMagazine!==false)};
+  return evaluateConsumerCombat({kind,target,equipment,weapon,state,retrievedAt,
+   plan:{...prepared.plan,conditions:{...prepared.plan.conditions,lightBowgunState}}});
+ });
+ const channels=Object.fromEntries(['normal','maximum'].map(side=>{
+  const lane=magazineAverageChannel(shots,side,count);
+  if(lane.execution.status!=='complete')return [side,lane];
+  if(!shots.every(shot=>{
+   const result=shot.channels?.[side],contacts=result?.components?.[0]?.details?.state?.contacts;
+   return ['FIRST_HIT_ONLY_NOT_WHOLE_SHOT','LBG_EXPLICIT_CONTACT_SEQUENCE'].includes(result?.diagnostics?.referenceScope)&&
+    result.components.length===1&&contacts?.length===1&&contacts[0].targetId===target.monster&&contacts[0].partId===target.part;
+  }))
+   return [side,{execution:{status:'unavailable',reason:'BOWGUN_MAGAZINE:FIXED_CONTACT_TRACE_UNRESOLVED'}}];
+  return [side,{execution:lane.execution,diagnostics:lane.diagnostics,metrics:{comboTotalDamage:lane.metrics.comboTotalDamage},
+   components:shots.flatMap((shot,index)=>shot.channels[side].components.map(component=>({...component,id:component.id+':shot:'+(index+1)})))}];
+ }));
+ return {status:Object.values(channels).some(lane=>lane.execution.status==='complete')?'OK':'UNAVAILABLE',channels,
+  evaluationPlan:{...shots[0].evaluationPlan,elementFirstContactsOnly:true,techniqueIds:shots.flatMap(shot=>shot.evaluationPlan.techniqueIds)}};
+}
 function evaluateFixedElementMagazine(input,ammo){
  const {kind,conditions,target,equipment,weapon,state,retrievedAt}=input;
  const {capacity}=ammo.choice;
  const fail=reason=>({status:'UNAVAILABLE',reason});
  if(!target?.monster||!target?.part)return fail('対象モンスターと部位を選んでください。');
  if(!Number.isInteger(capacity)||capacity<1||capacity>99)return fail('BOWGUN_MAGAZINE:CAPACITY_UNRESOLVED');
- const pair=supportsSpecifiedDragonShots(ammo.choice,input.moves??[]);
+ const pair=supportsSpecifiedDragonShots(ammo.choice,input.moves??[])||supportsHeavyElementSequence(kind,ammo.choice,input.moves??[]);
  const model=window.BowgunElementReference.fixedComparison(kind,ammo.choice.type);
  const stateKey=kind==='light-bowgun'?'lightBowgunState':'hbgState';
  const {shotMode}=ammo.choice;
@@ -8634,12 +9118,14 @@ function evaluateFixedElementMagazine(input,ammo){
  const {conditions:opening,techniqueIds}=prepared.plan;
  const position=opening[stateKey];
  const first=pair&&position.fullMagazine===false?position.shotOrdinal:1;
- const count=pair?input.moves.length:capacity;
+ const normalReload=pair&&!rapid;
+ const count=normalReload?explicitNormalTriggerCount(input.moves):pair?input.moves.length:capacity;
  const remaining=pair&&position.fullMagazine===false&&kind==='light-bowgun'?position.loadedRounds:capacity-first+1;
- if(!Number.isInteger(first)||first<1||first+count-1>capacity||!Number.isInteger(remaining)||remaining<count||first+remaining-1>capacity)return fail('BOWGUN_MAGAZINE:CAPACITY_EXCEEDED');
+ if(!Number.isInteger(first)||first<1||first>capacity||!Number.isInteger(remaining)||remaining<1||
+    (!normalReload&&(remaining<count||first+count-1>capacity))||first+remaining-1>capacity)return fail('BOWGUN_MAGAZINE:CAPACITY_EXCEEDED');
  const shots=Array.from({length:count},(_,index)=>{
   const shotConditions={...opening,[stateKey]:{...opening[stateKey],magazineCapacity:capacity,
-   loadedRounds:remaining-index,shotOrdinal:first+index,fullMagazine:index===0&&(!pair||position.fullMagazine===true),shotMode,contactModelId:model.id}};
+   ...normalShotPosition(index,first,remaining,capacity,!pair||position.fullMagazine===true),shotMode,contactModelId:model.id}};
   return evaluateConsumerCombat({kind,target,equipment,weapon,state,retrievedAt,
    plan:{selection:'EXPLICIT',techniqueIds,conditions:shotConditions}});
  });
@@ -8665,7 +9151,11 @@ function evaluateFixedElementMagazine(input,ammo){
   return [channel,verified?lane:{execution:{status:'unavailable',reason:'BOWGUN_MAGAZINE:FIXED_CONTACT_TRACE_UNRESOLVED'}}];
  }));
  const available=Object.values(channels).some(channel=>channel.execution.status==='complete');
- if(pair)return {status:available?'OK':'UNAVAILABLE',channels,evaluationPlan:{selection:'EXPLICIT',techniqueIds:shots.flatMap(shot=>shot.evaluationPlan?.techniqueIds??techniqueIds),target}};
+ if(pair)return {status:available?'OK':'UNAVAILABLE',channels,evaluationPlan:{
+  selection:'EXPLICIT',techniqueIds:shots.flatMap(shot=>shot.evaluationPlan?.techniqueIds??techniqueIds),target,
+  fixedElementSequence:{profileId:model.id,ammoType:ammo.choice.type==='dragon'?'DRAGON':fixedElementAmmoCodes[ammo.choice.type],level:ammo.choice.level,
+   shotMode,shotCount:count,contactsPerProjectile,projectilesPerRound}
+ }};
  return {status:available?'OK':'UNAVAILABLE',scope:'BOWGUN_MAGAZINE_AVERAGE',channels,evaluationPlan:{
   selection:'STANDARD',techniqueIds,target,profileId:model.id,
   magazineAverage:{ammoType:ammo.choice.type==='dragon'?'DRAGON':fixedElementAmmoCodes[ammo.choice.type],level:ammo.choice.level,range:'CRITICAL',shotMode,contactsPerRound:contactsPerProjectile*projectilesPerRound,contactsPerProjectile,projectilesPerRound,capacity,
@@ -8680,6 +9170,85 @@ function unequippedSpecialResult(){
  const lane=()=>({execution:{status:'complete'},components:[],metrics:{comboTotalDamage:{status:'available',value:0}}});
  return {status:'OK',scope:'UNEQUIPPED_SPECIAL',channels:{normal:lane(),maximum:lane()}};
 }
+function legacyWyvernOpening(snapshot){
+ const {combo,combatBuffs}=snapshot;
+ if(Object.hasOwn(combo??{},'legacyWyvernOpening'))return combo.legacyWyvernOpening;
+ return {weaponId:String(snapshot.weaponId),move:combo?.moves?.[0],position:combo?.hbgReferenceState,mode:combo?.hbgWyvernState,combatBuffs};
+}
+function singleLegacyWyvernMove(moves){
+ return moves.length===1&&moves[0]?.techniqueId===legacyWyvernComparisonMove;
+}
+function exactLegacyWyvernMove(move){
+ return move?.techniqueId===legacyWyvernComparisonMove&&
+  Object.keys(move).every(key=>['techniqueId','canonicalTechniqueId','count','repeat'].includes(key))&&
+  (!Object.hasOwn(move,'canonicalTechniqueId')||move.canonicalTechniqueId==='HBG_WYVERN_AMMO')&&
+  ['count','repeat'].every(key=>!Object.hasOwn(move,key)||move[key]===1);
+}
+function evaluateLegacyWyvernComparison({moves,opening,equipment,state,target,conditions,retrievedAt}){
+ const unavailable=()=>({status:'UNAVAILABLE',reason:'HBG_WYVERN:LEGACY_COMPARISON_SCOPE_UNVERIFIED'});
+ const {weapon,bowgunParts}=equipment;
+ const plain=record=>record&&Object.getPrototypeOf(record)===Object.prototype;
+ if(!plain(opening)||Object.keys(opening).some(key=>!['weaponId','move','position','mode','combatBuffs'].includes(key))||
+    opening.weaponId!=='469'||weapon.id!==469||weapon.gameId!==6||weapon.damage?.raw!==110||
+    target?.monster!=='training-room'||target.part!=='training-front'||conditions.mounted===true||
+    conditions.hbgBladescaleMaximum===true||!exactLegacyWyvernMove(moves[0])||!exactLegacyWyvernMove(opening.move))return unavailable();
+ const native=weapon.ammo?.filter(row=>row.kind==='wyvern');
+ const defaults=window.MHBowgunLoadout.equipped(weapon,null);
+ if(native?.length!==1||native[0].level!==1||native[0].capacity!==2||
+    !defaults||!bowgunParts||Object.keys(bowgunParts).length!==Object.keys(defaults).length||
+    !Object.entries(defaults).every(([key,value])=>bowgunParts[key]===value)||
+    state.stats.activeBonusEffects?.length||state.total['ファーストショット']!==1||
+    Object.entries(state.total).some(([name,level])=>level>0&&name!=='ファーストショット'))return unavailable();
+ const {position,mode,combatBuffs}=opening;
+ const optionalPosition={contactPolicy:null,contactCount:null,contactTargetPolicy:'CURRENT_TARGET',elementType:null,
+  ammoType:'NORMAL',ammoLevel:null,range:'CRITICAL',normalModeLevel:0};
+ if(!plain(position)||![1,2].includes(position.shotOrdinal)||position.fullMagazine!==(position.shotOrdinal===1)||
+    (position.magazineCapacity!=null&&position.magazineCapacity!==2)||
+    Object.entries(position).some(([key,value])=>!['shotOrdinal','fullMagazine','magazineCapacity'].includes(key)&&
+      (!Object.hasOwn(optionalPosition,key)||(value!=null&&value!==optionalPosition[key])))||
+    !plain(mode)||mode.mode!=='STANDARD'||mode.fireHitzone!=null||Object.keys(mode).some(key=>!['mode','fireHitzone'].includes(key))||
+    !plain(combatBuffs)||Object.keys(combatBuffs).length!==3||
+    combatBuffs.meal!=='NONE'||combatBuffs.charm!=='NO'||combatBuffs.otherBuffs!=='NONE')return unavailable();
+ const plan={selection:'EXPLICIT',techniqueIds:['HBG_WYVERN_AMMO'],legacyWyvernComparison:true,
+  conditions:{...conditions,standardEvaluation:false,hbgState:{...position,magazineCapacity:2},hbgWyvernState:mode,combatBuffs}};
+ const evaluated=evaluateConsumerCombat({kind:'heavy-bowgun',moves,target,equipment,weapon,state,retrievedAt,plan});
+ for(const lane of Object.values(evaluated.channels||{})){
+  if(lane.execution?.status!=='complete')continue;
+  const [component]=lane.components??[],hits=component?.details?.hits;
+  if(lane.components?.length!==1||hits?.length!==2||hits.some(hit=>!Number.isFinite(hit.p)||!Number.isFinite(hit.e))||
+     Math.abs(hits.reduce((total,hit)=>total+hit.p+hit.e,0)-component.value)>1e-6)
+   return unavailable();
+  component.details={...component.details,trace:hits.map(hit=>({physical:hit.p,element:hit.e}))};
+ }
+ return evaluated;
+}
+// The archived row proves the split-six premise. Equipment, target, buffs and
+// other scenario settings stay live; this route never applies to an unprofiled row.
+function evaluateLegacyGrenadeComparison({moves,equipment,state,target,conditions,retrievedAt,ammoSelection}){
+ const unavailable=reason=>({status:'UNAVAILABLE',reason});
+ const row=moves[0],{weapon,bowgunParts}=equipment;
+ const parts=window.MHBowgunLoadout.equipped(weapon,null);
+ const exactParts=parts&&bowgunParts&&Object.keys(parts).length===Object.keys(bowgunParts).length&&
+  Object.keys(parts).every(key=>bowgunParts[key]===(key==='specialShot'?'grenade':parts[key]));
+ if(moves.length!==1||row.techniqueId!==grenadeRow||row.ignitionProfile!==legacyGrenadeProfile||
+    !exactGrenadeRow(row)||weapon.id!==464||weapon.gameId!==1||!exactParts||parts.magazineAmmo!=='normal'||parts.modePart!=='mag:normal'||
+    $('hbgMagazineBladescaleMaximum')?.checked===true||(ammoSelection!=null&&ammoSelection!=='normal')||
+    Object.values(equipment.decos||{}).some(Boolean)||Object.values(state.total||{}).some(level=>level>0)||
+    state.stats.activeBonusEffects?.length)
+  return unavailable('HBG_IGNITION_GRENADE:SWAPPED_SPLIT_SIX_REQUIRED');
+ const plan={selection:'EXPLICIT',techniqueIds:['HBG_IGNITION_GRENADE'],legacyGrenadeComparison:true,
+  conditions:{...conditions,standardEvaluation:false,ignitionProfile:row.ignitionProfile}};
+ const evaluated=evaluateConsumerCombat({kind:'heavy-bowgun',moves,target,equipment,weapon,state,retrievedAt,plan});
+ for(const lane of Object.values(evaluated.channels||{})){
+  if(lane.execution?.status!=='complete')continue;
+  // The reference adapter exposes fire explicitly. Project it to the common
+  // element column while retaining the source fire and explosion metadata.
+  for(const component of lane.components||[]){
+   if(Number.isFinite(component.details?.fire))component.details={...component.details,element:component.details.fire};
+  }
+ }
+ return evaluated;
+}
 function evaluateSavedCombatContext(context){
  const {kind,jobs,target,liveTarget}=context;
  if(context.error){$('compareOut').textContent=context.error;return;}
@@ -8693,7 +9262,7 @@ function evaluateSavedCombatContext(context){
  if(savedCombatComboMode()==='custom'&&!customMoves.length){$('compareOut').textContent='コンボに技を追加するか、「デフォルトのコンボ」を選んでください。';return;}
 
  const batch=beginSavedComparisonBatch(),entries=[];
- for(const {name,equipment,error,savedGlaiveState} of jobs){
+ for(const {name,equipment,error,savedGlaiveState,savedWyvernOpening} of jobs){
    const request=beginComparisonRowRequest(name);
    const publish=row=>entries.push({request,row});
    if(error){
@@ -8729,19 +9298,22 @@ function evaluateSavedCombatContext(context){
        // The special evaluator returns display text; other pipeline reasons can be codes.
        return {pipeline:pipeline.status==='UNAVAILABLE'?{...pipeline,displayReason:pipeline.reason}:pipeline,actionMoves:[]};
       }
-      if(!ammoError&&supportsSpecifiedDragonShots(ammo?.choice,moves))return {pipeline:evaluateFixedElementMagazine({kind,conditions:shared,target,equipment,weapon,state,moves,retrievedAt:context.retrievedAt},ammo),actionMoves:moves};
+      const rapidSequence=kind==='light-bowgun'&&lightRapidSequence(moves);
+      if(!ammoError&&ammo?.choice&&rapidSequence&&
+         (rapidSequence.mixed||!supportsSpecifiedDragonShots(ammo.choice,moves)))
+       return {pipeline:evaluateLightRapidSequence({kind,conditions:shared,target,equipment,weapon,state,moves,retrievedAt:context.retrievedAt},ammo,rapidSequence),actionMoves:moves};
+      if(!ammoError&&supportsLightElementFirstContacts(kind,ammo?.choice,moves,ammo?.choice?.shotMode))
+       return {pipeline:evaluateLightElementFirstContacts({kind,conditions:shared,target,equipment,weapon,state,moves,retrievedAt:context.retrievedAt},ammo),actionMoves:moves};
+      if(!ammoError&&(supportsSpecifiedDragonShots(ammo?.choice,moves)||supportsHeavyElementSequence(kind,ammo?.choice,moves)))
+       return {pipeline:evaluateFixedElementMagazine({kind,conditions:shared,target,equipment,weapon,state,moves,retrievedAt:context.retrievedAt},ammo),actionMoves:moves};
       if(!ammoError&&ammo&&((!moves.length&&(ammo.choice.type==='spread'||hasFixedElementMagazine(ammo)))||usesElementRoundAverage(ammo,moves)))
        return {pipeline:evaluateRowMagazine({kind,conditions:shared,target,equipment,weapon,state,retrievedAt:context.retrievedAt},ammo),actionMoves:moves};
       const prepared=(!ammoError&&(moves.length||!comparisonBowgun(kind)))?window.MHCustomWeaponSettings?.prepare(kind,shared,{moves,equipment,calculation:state,target,rowAmmo:ammo?.choice,fixedGrenadePowerOnly:fixed}):null;
       const actionMoves=prepared?.moves||moves;
       if(moves.length&&ammo?.choice?.type==='spread'&&!ammoError)
-       return {actionMoves,pipeline:prepared?.error?{status:'UNAVAILABLE',reason:prepared.error}:evaluateSpreadMagazine({kind,conditions:prepared?.conditions??shared,target,equipment,weapon,state,moves:actionMoves},ammo)};
+       return {actionMoves,pipeline:prepared?.error?{status:'UNAVAILABLE',reason:prepared.error}:evaluateSpreadMagazine({kind,conditions:prepared?.conditions??shared,target,equipment,weapon,state,moves},ammo)};
       const laneConditions={...(prepared?.conditions||shared),...(moves.length?{currentCustomBowMixed:true}:kind==='light-bowgun'?{lbgStandardComparison:false}:{})};
-      if(fixedOpening&&kind==='light-bowgun'){
-       // Position in the fixed comparison, independent of the editor's magazine opening.
-       laneConditions.lightBowgunState={...laneConditions.lightBowgunState,
-        shotOrdinal:fixedOpening.ordinal,fullMagazine:fixedOpening.ordinal===1};
-      }else if(fixedOpening){
+      if(fixedOpening){
        const {ordinal,segment}=fixedOpening;
        // Ordinals describe the two comparison shots, independent of the editor's remaining rounds.
        const capacity=segment==='BLADESCALE'?3:Math.max(2,ammo.choice.capacity);
@@ -8764,22 +9336,31 @@ function evaluateSavedCombatContext(context){
       return {pipeline,actionMoves};
      };
      const evaluateSelected=()=>{
+      if(kind==='heavy-bowgun'&&moves.some(invalidGrenadeRow))
+       return {actionMoves:moves,pipeline:{status:'UNAVAILABLE',reason:invalidGrenadeRowReason}};
+      if(kind==='heavy-bowgun'&&usesLegacyGrenadeProfile(moves,weapon)){
+       return {actionMoves:moves,pipeline:evaluateLegacyGrenadeComparison({
+        moves,equipment,state,target,conditions:shared,retrievedAt:context.retrievedAt,ammoSelection:comparisonAmmoRow(name).selection})};
+      }
+      if(kind==='heavy-bowgun'&&singleLegacyWyvernMove(moves)){
+       return {actionMoves:moves,pipeline:evaluateLegacyWyvernComparison({
+        moves,opening:savedWyvernOpening,equipment,state,target,conditions:shared,retrievedAt:context.retrievedAt})};
+      }
+      if(kind==='heavy-bowgun'&&moves.length>1&&moves.filter(machineMove).length===1&&
+         ![repeatedMachineReason].includes(ammoError)){
+       const machineAmmo=fixed?comparisonRowAmmo(kind,{name,equipment},true):ammo;
+       return {actionMoves:moves,pipeline:evaluateMixedMachine1043(moves,state,shared,target,equipment,machineAmmo)};
+      }
       if(!fixed){
-       if(kind==='light-bowgun'&&missingMiddle&&Object.hasOwn(fixedElementAmmoCodes,ammo?.choice?.type)){
-        const waterFirst=weapon.id===777&&ammo.choice.type==='water'&&ammo.choice.level===1&&state.total?.['ファーストショット']===1;
-        const orderSkill=['フォースショット','刃鱗増装',...(waterFirst?[]:['ファーストショット'])].find(skill=>state.total?.[skill]>0);
-        if(orderSkill)return {actionMoves:moves,pipeline:{status:'UNAVAILABLE',reason:'射順に依存する「'+orderSkill+'」の属性弾混在コンボは未確認です。'}};
-        const first=evaluate([customMoves[0]],waterFirst?{ordinal:1}:null).pipeline;
-        const last=evaluate([customMoves[2]],waterFirst?{ordinal:2}:null).pipeline;
-        const label=window.MHBowgunLoadout.specialMove(selectedId)[1]==='blast'?'起爆竜弾':'圧着竜弾';
-        return {actionMoves:moves,pipeline:fixedGrenadePower(first,unequippedSpecialResult(),last,label)};
-       }
        const result=evaluate();
        if(kind==='light-bowgun'&&missingMiddle){
-        // Keep the existing two-shot calculation and its lane-specific eligibility.
+        // The unequipped technique neither fires a round nor changes the ordinary plan.
+        const specialLabel=window.MHBowgunLoadout.specialMove(selectedId)[1]==='blast'?'起爆竜弾':'圧着竜弾';
         for(const lane of Object.values(result.pipeline.channels||{})){
          if(lane.execution?.status==='complete'&&lane.components?.length===2){
           lane.components=[lane.components[0],{id:selectedId,status:'available',value:0,details:{physical:0,element:0}},lane.components[1]];
+          if(result.pipeline.evaluationPlan?.elementFirstContactsOnly)
+           lane.execution.ownerGrenadeComboLabel='通常射撃 → '+specialLabel+' → 通常射撃（固定比較）';
          }
         }
        }
@@ -8806,7 +9387,7 @@ function evaluateSavedCombatContext(context){
       }
       if(special.versionEvidence&&special.versionEvidence.gameVersion!==TECHNIQUE_DB_SPEC.gameVersion){
        const scoped=machine&&special.versionEvidence.gameVersion==='1.043.00.00'
-        ?fixedMachine1043(special,state,shared,ammo.choice,weapon,specialName,target):
+        ?fixedMachine1043(special,state,shared,ammo.choice,weapon,specialName,target,customMoves):
         grenadePart&&special.versionEvidence.gameVersion===grenadeComparisonSource.gameVersion
          ?fixedGrenade1043(special,state,shared,weapon,specialName,grenadePart):null;
        return scoped?{actionMoves:moves,pipeline:scoped}:blocked('1.043の特殊技と旧基準の通常射撃は合算しません。');
@@ -8898,23 +9479,59 @@ function calculateCurrentComparisonRow(context,request=null){
    const state=calculateEquipmentStats(equipment.weapon,equipment,{conditions,part:selectedPart(),moves:[],useWeaponCoefficient:$('useWeaponCoeff')?.checked!==false});
    return {result:{pipeline:ammo.reason?{status:'UNAVAILABLE',reason:ammo.reason}:evaluateSpecialAmmo(ammo.choice,state,conditions,context.target,equipment)},moves:[]};
   }
+  const selectedMoves=custom?comboEditorMoves():[];
+  if(context.kind==='heavy-bowgun'&&selectedMoves.length>1&&selectedMoves.filter(machineMove).length===1){
+   const {equipment}=context.jobs[0],conditions=compareStep5Snapshot();
+   const state=calculateEquipmentStats(equipment.weapon,equipment,{conditions,part:selectedPart(),moves:selectedMoves,useWeaponCoefficient:$('useWeaponCoeff')?.checked!==false});
+   return {result:{pipeline:evaluateMixedMachine1043(selectedMoves,state,conditions,context.target,equipment,ammo)},moves:selectedMoves};
+  }
   const average=custom&&usesElementRoundAverage(ammo,comboEditorMoves());
-  const pair=custom&&supportsSpecifiedDragonShots(ammo?.choice,comboEditorMoves());
-  if(reason||!ammo||(!pair&&!average&&ammo.choice.type!=='spread'&&(custom||!hasFixedElementMagazine(ammo))))return evaluateCurrentCombatContext(context);
+  const pair=custom&&(supportsSpecifiedDragonShots(ammo?.choice,comboEditorMoves())||
+   supportsHeavyElementSequence(context.kind,ammo?.choice,comboEditorMoves()));
+  const firstContacts=custom&&supportsLightElementFirstContacts(context.kind,ammo?.choice,comboEditorMoves(),ammo?.choice?.shotMode);
+  const rapidSequence=custom&&context.kind==='light-bowgun'&&lightRapidSequence(comboEditorMoves());
+  if(reason||!ammo||(!pair&&!average&&!firstContacts&&!rapidSequence&&ammo.choice.type!=='spread'&&(custom||!hasFixedElementMagazine(ammo))))return evaluateCurrentCombatContext(context);
   const {equipment}=context.jobs[0],weapon=equipment.weapon,conditions=compareStep5Snapshot(),moves=custom?comboEditorMoves():[];
   const state=calculateEquipmentStats(weapon,equipment,{conditions,part:selectedPart(),moves,
    useWeaponCoefficient:$('useWeaponCoeff')?.checked!==false});
   if(custom&&!moves.length)return {result:{blocked:[{reason:'コンボに技を追加してください。'}]},moves};
+  if(rapidSequence&&(rapidSequence.mixed||!pair))
+   return {result:{pipeline:evaluateLightRapidSequence({kind:context.kind,conditions,target:context.target,equipment,weapon,state,moves,retrievedAt:context.retrievedAt},ammo,rapidSequence)},moves};
+  if(firstContacts)return {result:{pipeline:evaluateLightElementFirstContacts({kind:context.kind,conditions,target:context.target,equipment,weapon,state,moves,retrievedAt:context.retrievedAt},ammo)},moves};
   const prepared=custom&&!pair&&!average?window.MHCustomWeaponSettings.prepare(context.kind,conditions,{moves,equipment,calculation:state,target:context.target,rowAmmo:ammo.choice}):null;
   if(prepared?.error)return {result:{blocked:[{reason:prepared.error}]},moves};
   return {result:{pipeline:evaluateRowMagazine({kind:context.kind,moves,conditions:prepared?.conditions??conditions,target:context.target,
    equipment,weapon,state,retrievedAt:context.retrievedAt},ammo)},moves};
  };
- const {result,moves}=ammo?.choice?.techniqueId?calculate():reason?{result:{blocked:[{reason}]},moves:custom?comboEditorMoves():[]}:
+ const currentMoves=custom?comboEditorMoves():[];
+ const wyvern=singleLegacyWyvernMove(currentMoves)&&context.kind==='heavy-bowgun';
+ const legacyGrenade=context.kind==='heavy-bowgun'&&usesLegacyGrenadeProfile(currentMoves,context.jobs[0].equipment.weapon);
+ const calculateLegacyGrenade=()=>{
+  const {equipment}=context.jobs[0],conditions=compareStep5Snapshot();
+  const state=calculateEquipmentStats(equipment.weapon,equipment,{conditions,part:selectedPart(),moves:currentMoves,
+   useWeaponCoefficient:$('useWeaponCoeff')?.checked!==false});
+  return {moves:currentMoves,result:{pipeline:evaluateLegacyGrenadeComparison({
+   moves:currentMoves,equipment,state,target:context.target,conditions,retrievedAt:context.retrievedAt,
+   ammoSelection:comparisonCurrentAmmo.selection})}};
+ };
+ const calculateWyvern=()=>{
+  const {equipment}=context.jobs[0],conditions=compareStep5Snapshot();
+  const opening=App.state.combo.legacyWyvernOpening;
+  const live=conditions.hbgState;
+  const matchesLive=opening&&live.shotOrdinal===opening.position?.shotOrdinal&&live.fullMagazine===opening.position?.fullMagazine&&
+   live.magazineCapacity===(opening.position?.magazineCapacity??null)&&live.range===(opening.position?.range??null)&&
+   conditions.hbgWyvernState.mode===opening.mode?.mode&&conditions.hbgWyvernState.fireHitzone==null&&
+   ['meal','charm','otherBuffs'].every(key=>conditions.combatBuffs[key]===opening.combatBuffs?.[key]);
+  const state=calculateEquipmentStats(equipment.weapon,equipment,{conditions,part:selectedPart(),moves:currentMoves,
+   useWeaponCoefficient:$('useWeaponCoeff')?.checked!==false});
+  return {moves:currentMoves,result:{pipeline:evaluateLegacyWyvernComparison({moves:currentMoves,opening:matchesLive?opening:null,
+   equipment,state,target:context.target,conditions,retrievedAt:context.retrievedAt})}};
+ };
+ const {result,moves}=legacyGrenade?calculateLegacyGrenade():wyvern?calculateWyvern():ammo?.choice?.techniqueId?calculate():reason?{result:{blocked:[{reason}]},moves:currentMoves}:
   ammo?.choice&&custom?window.MHCustomWeaponSettings.withRowAmmo(context.kind,ammo.choice,calculate):calculate();
  const publish=()=>{calcState.publicCombatResult={ammoType:ammo?.choice?.type??null,result:result?.pipeline||{status:'UNAVAILABLE',reason:result?.blocked?.[0]?.reason},key:consumerCurrentInputKey()};};
  if(request)acceptComparisonRowResult(request,publish);else publish();
- return {result,moves,ammo,custom,reason};
+ return {result,moves,ammo,custom,reason:wyvern||legacyGrenade?result.pipeline?.reason??null:reason};
 }
 $('hbgMagazineBladescaleMaximum')?.addEventListener('change',()=>invalidateComboResults('刃鱗増装の開始条件が変わりました。'));
 function runCombatCalculation(){
@@ -9847,6 +10464,13 @@ function buildSnapshotMatches(a,b){
 function savedBuildMap(){try{let raw=storageGet(BUILDS_KEY);if(!raw){for(const key of LEGACY_BUILDS_KEYS){raw=storageGet(key);if(raw)break;}}return raw?JSON.parse(raw)||{}:{};}catch(e){return {}}}
 function buildSnapshot(){normalizeArtiaProduction();App.combo.syncFromDOM();
  const combo=JSON.parse(JSON.stringify(App.state.combo||{})),parts=window.MHBowgunLoadout?.equipped(selectedWeapon());
+ const oldWyvern=singleLegacyWyvernMove(combo.moves)&&combo.legacyWyvernOpening?.weaponId===$('weapon')?.value
+  ?combo.legacyWyvernOpening:null;
+ delete combo.legacyWyvernOpening;
+ if(singleLegacyWyvernMove(combo.moves)){
+  // An explicit null records that a library row has no equipment-specific archived opening.
+  combo.legacyWyvernOpening=oldWyvern;
+ }
  if(comboKind()==='charge-blade'&&combo.moves?.length){
   const custom=window.MHCustomWeaponSettings?.captureChargeBlade();
   if(custom)combo.customChargeBladeSettings=custom;
@@ -9912,6 +10536,7 @@ function applyBuildSnapshot(x,{preserveCombo=false,restoreExact=false,emptyEdito
   };
   build.charmCustom=copy(x.charmCustom||build.charmCustom);build.artia=restoreArtia();
   if(keepDragonLevelTwo)legacyDragonCrafts.add(build.artia);
+  if(keepCalculationSettings)revalidateCurrentRapidMode();
   build.decos=copy(x.decos||{});restoreCombatBuffState(x.combatBuffs);
   if(!preserveCombo){$('wyvernMode').value=x.combo?.hbgWyvernState?.mode||'';$('wyvernFireHz').value=x.combo?.hbgWyvernState?.fireHitzone??'';}
   if(!preserveCombo){restoreHbgReferenceState(x.combo?.hbgReferenceState);}
@@ -9931,6 +10556,10 @@ function applyBuildSnapshot(x,{preserveCombo=false,restoreExact=false,emptyEdito
   if(!preserveCombo){
     const opening=x.combo?.greatSwordDrawOpening;
       App.state.combo={moves:restoreSavedComboMoves(x.combo?.moves||[],canonicalWeaponKind(weapon),opening,x.combo?.lightBowgunState,x.combo?.hbgReferenceState),uptime:x.combo?.uptime??85,uptimeMode:x.combo?.uptimeMode||'1'};
+    if(canonicalWeaponKind(weapon)==='heavy-bowgun'&&singleLegacyWyvernMove(x.combo?.moves||[])){
+      const archived=legacyWyvernOpening(x);
+      if(archived)App.state.combo.legacyWyvernOpening=copy(archived);
+    }
     if(canonicalWeaponKind(weapon)==='bow'&&App.state.combo.moves.some(r=>arcPickerRow(r.techniqueId))&&!arcStateAllowed(x.combo?.bowState))
       arcImportedConflict.set(App.state.combo,copy(x.combo.bowState));
     if(canonicalWeaponKind(weapon)==='bow'&&App.state.combo.moves.some(r=>r.techniqueId==='bow_power')){
@@ -14224,6 +14853,8 @@ function continueConsumerSkillEffects(input,original,base=calcState.combatBaseSt
   const api=window.MHWSkillEffectContinuation;
   if(!api||!base||!input.equipmentSkillsResolved)return original;
   const reasons=[original.reason,...Object.values(original.channels||{}).flatMap(c=>[c.execution?.reason,...(c.issues||[]).map(x=>x.reason||x.code)])].filter(Boolean);
+  if(reasons.some(reason=>reason==='LBG_NORMAL:LV3_SHOT_SKILLS_UNVERIFIED'||
+    (input.conditions.explicitNormalBladescaleActive===true&&reason==='HBG_BLADESCALE:FIXED_TEN_NORMAL_SCOPE_PENDING')))return original;
   if(reasons.some(r=>/(?:INPUT_CONTEXT_INVALID|BUILD_SKILL_INPUT_INVALID|IDENTITY_|SKILL_RECORD_|SKILL_ID_PRIMITIVE|SKILL_LEVEL_|SKILL_INPUT_|BONUS_SKILL_SOURCE_MISMATCH|BONUS_SKILL_CONTAINER|STATE_OBJECT_INVALID)/.test(r)))return original;
   const ordinaryLightSequence=input.weapon.kind==='light-bowgun'&&input.techniqueIds.length>=1&&
     input.techniqueIds.every(id=>id===input.techniqueIds[0])&&/^LBG_NORMAL_AMMO_[12]$/.test(input.techniqueIds[0]);
@@ -14300,7 +14931,7 @@ function projectFixedCbDrawOmissions(evaluated){
  return {...evaluated,channels:{...evaluated.channels,maximum:{...maximum,diagnostics:{...maximum.diagnostics,calculationCompleteness:'PARTIAL_SKILL_EFFECTS',ignoredSkillEffects:[...ignored,...additions]}}}};
 }
 function evaluateConsumerCombat({kind,moves=[],conditions={},target,equipment=build,weapon=selectedWeapon(),state=calcState,retrievedAt=dataState?.weapons?.updatedAt||'UNKNOWN',
-  plan=consumerEvaluationPlan(kind,moves,conditions,target,{equipment,weapon,state}),rapidAmmoSequence=null}){
+  plan=consumerEvaluationPlan(kind,moves,conditions,target,{equipment,weapon,state}),rapidAmmoSequence=null,lightBowgunLoadedInMode=null}){
   const {conditions:resolvedConditions,...evidence}=plan;
   evidence.target={monster:target?.monster||null,part:target?.part||null,...(target?.state?{state:target.state}:{})};
   const unavailable=reason=>({status:'UNAVAILABLE',reason,evaluationPlan:evidence});
@@ -14323,14 +14954,30 @@ function evaluateConsumerCombat({kind,moves=[],conditions={},target,equipment=bu
   if(kind==='dual-blades'&&plan.techniqueIds.some(id=>[...dbFlurryIds,'DB_DOUBLE_SLASH','DB_DEMON_ADVANCING_SLASH'].includes(id))&&
      (weaponRecord?.specials?.length>1||weaponRecord?.specials?.some(x=>x?.hand!=null||x?.blade!=null)))
     return unavailable('DB_DOUBLE_SLASH:HAND_ELEMENT_UNSUPPORTED');
+  const skills=Object.entries(state.total||{});
   try{const input={weapon:realPipelineWeapon(weaponRecord,kind==='light-bowgun'&&plan.selection==='STANDARD'&&resolvedConditions.lbgStandardComparison===true?{...resolvedConditions.lightBowgunState,nativeStandard:true}:resolvedConditions.lightBowgunState,equipment),stats:evaluationStats,target,
-    skills:Object.entries(state.total||{}),equipmentSkillsResolved:realPipelineSkillsResolved(equipment,weapon,state.total),
+    skills,equipmentSkillsResolved:realPipelineSkillsResolved(equipment,weapon,state.total),
     techniqueId:plan.techniqueIds[0],techniqueIds:plan.techniqueIds,techniqueDb:window.TechniqueDBEngine,trainingRoom:trainingRoomMonster(),
+    ...(kind==='gunlance'&&plan.techniqueIds.length===1&&['reference:gl_NORMAL','reference:gl_FULL_BURST'].includes(plan.techniqueIds[0])?{
+      comparisonGameVersion:SCOPED_COMPARISON_GAME_VERSION,
+      // Continuation can omit unsupported effects, but cannot expand an observed scope.
+      scopedFullBurstOriginalSkillsEmpty:skills.length===0
+    }:{}),
     conditions:resolvedConditions,conditionalConditionPlan:evaluationStats?.conditionalConditionPlan,...states,
+    ...(lightBowgunLoadedInMode?{lightBowgunLoadedInMode}:{}),
     ...(rapidAmmoSequence?{rapidAmmoSequence,bowgunParts:equipment.bowgunParts??null}:plan.selection==='STANDARD'&&resolvedConditions.standardBowgunSequence?(kind==='light-bowgun'?(resolvedConditions.standardBowgunSequence.shotMode==='RAPID'?(resolvedConditions.standardBowgunSequence.ammoType&&resolvedConditions.standardBowgunSequence.ammoType!=='NORMAL'?{}:{rapidAmmoSequence:'LBG_FIVE_ROUNDS_25_HITS'}):{normalAmmoSequence:'LBG_NORMAL_FIVE_SHOT_NO_RELOAD'}):{normalAmmoSequence:'NORMAL_TEN_SHOT_NO_RELOAD'}):{}),
     retrievedAt};
     const original=adapter.evaluateCurrent(input);
-    const noOmissionRetry=resolvedConditions.measuredNormalPierce===true||resolvedConditions.measuredRapidPierce===true||Object.values(measuredComboRoutes).some(route=>plan.techniqueIds.includes(route.id))||plan.techniqueIds.some(id=>['BOW_THOUSAND_DRAGONS','GS_DRAW_VERTICAL_SLASH','GS_OFFSET_RISING_SLASH_3','LS_THRUST','LS_RISING_SLASH','HH_SLAM','CB_SWORD_ROUND_SLASH','IG_TORNADO_SLASH','DB_DOUBLE_SLASH','SNS_SHIELD_ATTACK','IG_ENHANCED_RISING_COMBO','CB_SWORD_WEAK_SLASH','LS_FORESIGHT_SLASH','LS_FORESIGHT_SPIN_SLASH'].includes(id));
+    if(kind==='heavy-bowgun'&&resolvedConditions.explicitNormalBladescaleActive===true&&
+       original.reason==='HBG_BLADESCALE:FIXED_TEN_NORMAL_SCOPE_PENDING'){
+      // The checkbox only changes maximum. Evaluate the ordinary normal lane with the same opening and stock.
+      const ordinaryInput={...input,conditions:{...resolvedConditions,explicitNormalBladescaleActive:false}};
+      const ordinary=continueConsumerSkillEffects(ordinaryInput,adapter.evaluateCurrent(ordinaryInput),state.combatBaseStats,state.useWeaponCoefficient);
+      const normal=ordinary.channels?.normal??{execution:{status:'unavailable',reason:ordinary.reason}};
+      return {...original,status:normal.execution?.status==='complete'?'OK':'UNAVAILABLE',evaluationPlan:evidence,
+       channels:{normal,maximum:{execution:{status:'unavailable',reason:'BOWGUN_MAGAZINE:SKILL_STATE_UNVERIFIED'}}}};
+    }
+    const noOmissionRetry=plan.legacyWyvernComparison===true||plan.legacyGrenadeComparison===true||resolvedConditions.measuredNormalPierce===true||resolvedConditions.measuredRapidPierce===true||Object.values(measuredComboRoutes).some(route=>plan.techniqueIds.includes(route.id))||plan.techniqueIds.some(id=>['BOW_THOUSAND_DRAGONS','GS_DRAW_VERTICAL_SLASH','GS_OFFSET_RISING_SLASH_3','LS_THRUST','LS_RISING_SLASH','HH_SLAM','CB_SWORD_ROUND_SLASH','IG_TORNADO_SLASH','DB_DOUBLE_SLASH','SNS_SHIELD_ATTACK','IG_ENHANCED_RISING_COMBO','CB_SWORD_WEAK_SLASH','LS_FORESIGHT_SLASH','LS_FORESIGHT_SPIN_SLASH'].includes(id));
     const lanceConversionGate=kind==='lance'&&plan.techniqueIds.length===1&&plan.techniqueIds[0]==='LAN_COUNTER_DOUBLE_THRUST'&&
       input.skills.some(([name])=>name==='属性変換')&&input.conditions.attributeConversionState?.maximum===true&&
       input.conditions.attributeConversionState?.normal===false&&evaluationStats.elementType==='dragon';
@@ -14557,12 +15204,21 @@ function compareSnapshot(name,snapshot,cond,expectedSnapshot=null,comparisonTarg
   return {name,kind,power,referenceCombo,saedReference,oneHitPipeline,...elementFirstContactSelection(kind,savedMoves),attack:Number(st.attack)||0,attackTrue:Number(st.attackTrue)||0,affinity:Number(st.affinity)||0,maxAffinity:Number(st.maxAffinity)||0,element:st.element,elementType:String(st.elementType||''),elementKnown:st.elementKnown,typeKnown:st.typeKnown,elementStatus:st.elementStatus,elementReason:st.elementReason,damage:dmg,dps,dpsStatus,damageReason,dpsReason,comboVerification,referenceDps:comboVerification?.referenceDps??null,referenceDpsStatus:comboVerification?.referenceDpsStatus??'NOT_CALCULATED'};
 }
 function comparisonReasonText(reason){
+  if(reason==='HBG_IGNITION_GRENADE:SWAPPED_SPLIT_SIX_REQUIRED')return '旧竜熱擲弾の単独6爆発・装備・開始条件、または対象部位の火肉質を確認できません。';
+  if(reason==='HBG_WYVERN:LEGACY_COMPARISON_SCOPE_UNVERIFIED')return '旧竜撃弾の単独射撃・装填条件または装備を確認できません。';
+  if(reason==='竜熱穿甲弾の火力計算は未対応です。'||
+     reason==='刃鱗増装発動時と通常モード強化の併用倍率は未確認です。')return reason;
   if(reason==='この比較基準での竜熱相殺弾の威力は未確認です。'||reason==='この特殊射撃の参考計算は、強化パーツ未変更の条件に限ります。')return reason;
   if(reason==='REAL_SLICE:GOGMA_GL_PARALYSIS_VERSION_PENDING')return '前兆のプロフェネシスの麻痺の完成値は比較基準版で未確認です。';
-  if(reason===mixedIgnitionComboReason)return mixedIgnitionComboReason;
+  if([mixedIgnitionComboReason,invalidGrenadeRowReason,repeatedMachineReason,invalidMachineRepetitionReason,invalidMachineOpeningReason].includes(reason))return reason;
   if(reason==='LBG_RAPID:SINGLE_TRIGGER_REQUIRED')return '通常弾の指定速射は1回（消費1発）に対応しています。';
+  if(reason==='LBG_NORMAL:LV3_SHOT_SKILLS_UNVERIFIED')return 'ライト通常弾Lv3とファーストショット・フォースショットの併用は未確認です。';
   if(reason==='LBG_NORMAL_PAIR:MAGAZINE_INSUFFICIENT_OR_CONFLICTING')return '指定した射撃順からコンボの最後まで通常弾を撃てません。装填数と開始時の残弾を確認してください。';
   if(reason==='LBG_BLADESCALE:INDEPENDENT_MAGAZINE_SOURCE_PENDING')return 'このライト通常弾速射の刃鱗強化枠は、独立した装填の根拠を確認できていません。';
+  if(reason==='BOWGUN_ROW:RAPID_SEQUENCE_SHOT_SKILL_UNVERIFIED')return 'この射撃順で装備中の射順・連続命中スキルを反映できるか未確認です。';
+  if(reason==='BOWGUN_ROW:RAPID_SEQUENCE_AMMO_UNVERIFIED')return '速射を含む複数射は、通常弾・散弾・滅龍弾Lv1のうち、速射に対応する弾を選んでください。';
+  if(reason==='BOWGUN_ROW:BALLISTIC_SINGLE_SCOPE')return '選択した弾種の参考計算は1射まで確認済みです。複数射の条件は未確認です。';
+  if(reason==='BOWGUN_ROW:ELEMENT_SEQUENCE_UNSUPPORTED')return '選択した属性弾で通常射撃を複数回行う指定コンボは未対応です。';
   if(reason==='BOWGUN_ROW:RESELECT')return '選択していた弾はこの条件の比較対象外です。弾を選び直してください。';
   if(reason==='BOWGUN_ROW:NO_TARGET_AMMO')return 'この条件で選べる比較対象の弾がありません。装備または射撃条件を変更してください。';
   if(reason==='BOWGUN_ROW:AMMO_UNAVAILABLE')return '選択した弾を装填できません。弾を選び直してください。';
@@ -14676,6 +15332,8 @@ function comparisonReasonText(reason){
   if(text==='BOW_ARC:IMPACTS_ONLY')return '着弾のみの参考値です。炸裂を含む合計は未算出です。';
   if(text==='BOW_ARC:IMPACT_SCOPE_REQUIRED')return '曲射の着弾参考を算出できる装備・部位・開始条件を確認してください。';
   if(text==='GL_WYVERN_FIRE:LATER_FIRE_HITZONE_UNCONFIRMED')return '火肉質が5を超えるため、竜撃砲の2打目以降の火属性ダメージは未算出です。';
+  if(text.includes('GL_SHELL:INITIAL_ROUNDS_REQUIRED'))return '通常砲撃から通常フルバーストを続けるには、開始装填数を指定してください。';
+  if(text.includes('GL_SHELL:FULL_BURST_NO_REMAINING_ROUNDS'))return '通常砲撃後に砲弾が残っていないため、通常フルバーストは未算出です。';
   if(text.includes('GL_TARGET:INITIAL_STAKE_REQUIRED'))return 'ガンランスの開始条件で竜杭を「装填済み」に指定してください。';
   if(text.includes('GL_TARGET:INITIAL_ROUNDS_INVALID'))return '開始装填数を確認してください。0発や装填スキル込みの上限を超える残弾では計算できません。';
   if(text.includes('GL_TARGET:WEAPON_SHELL_METADATA_CONFLICT'))return '指定した砲撃タイプ・砲撃力が選択武器と一致しません。';
@@ -14731,6 +15389,11 @@ function addComparisonChannelNotes(rows,add){
     const d=row.oneHitPipeline?.channels?.[side]?.diagnostics;
     if(!d)continue;
     const note=text=>{if(text)add('<p>'+text.replace(/^［|］$/g,'')+'</p>',row,side);};
+    if(row.oneHitPipeline?.evaluationPlan?.legacyWyvernComparison&&
+       d.referenceScope==='STANDARD_MODE_FULL_TWO_HIT_PROVISIONAL')
+      note('竜撃弾：単独1射・2Hitの資料暫定値。ゲーム版は未確認です。');
+    if(row.oneHitPipeline?.evaluationPlan?.legacyGrenadeComparison&&row.oneHitPipeline.channels[side].execution?.status==='complete')
+      note('旧竜熱擲弾：同じ部位への6爆発の資料暫定値。ゲーム版1.042実機未確認。終了ゲージは未評価です。');
     note(esc(attributeConversionDisplay(d)));
     note(esc(thunderConversionDisplay(d)));
     if(d.selectedHpPolicy?.affectedSkills?.length)note(esc(d.selectedHpPolicy.description));
@@ -14833,19 +15496,28 @@ function comparisonDpsIndex(row,baseline){
   if(base===null||base<=0||value===null)return null;
   const index=value/base*100;return Number.isFinite(index)?{index,change:index-100}:null;
 }
-function comparisonTableStart(headings,{fit=false}={}){
+function comparisonBuildHeading(name){
+  const text=String(name??'');
+  if(!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)||!Intl.Segmenter)return esc(text);
+  const characters=Array.from(new Intl.Segmenter('ja',{granularity:'grapheme'}).segment(text));
+  if(characters.length<3)return esc(text);
+  // Keep the last two characters together without changing the saved name.
+  const tailStart=characters.at(-2).index;
+  return esc(text.slice(0,tailStart))+'<span class="compare-build-name-tail">'+esc(text.slice(tailStart))+'</span>';
+}
+function comparisonTableStart(headings,{fit=false,savedNames=false}={}){
   const itemWidth=112,buildWidth=120,totalWidth=itemWidth+(headings.length-1)*buildWidth;
   const width=fit?'100%':totalWidth+'px';
-  return '<div class="compare-table"><table style="table-layout:fixed;width:'+width+';min-width:'+width+';max-width:'+width+'"><colgroup><col class="compare-item-col" style="width:'+(fit?'31%':itemWidth+'px')+'">'+headings.slice(1).map(()=>'<col class="compare-build-col" style="width:'+(fit?'23%':buildWidth+'px')+'">').join('')+'</colgroup><thead><tr>'+headings.map(name=>`<th>${esc(name)}</th>`).join('')+'</tr></thead><tbody>';
+  return '<div class="compare-table"><table style="table-layout:fixed;width:'+width+';min-width:'+width+';max-width:'+width+'"><colgroup><col class="compare-item-col" style="width:'+(fit?'31%':itemWidth+'px')+'">'+headings.slice(1).map(()=>'<col class="compare-build-col" style="width:'+(fit?'23%':buildWidth+'px')+'">').join('')+'</colgroup><thead><tr>'+headings.map((name,i)=>`<th>${i>0&&savedNames?comparisonBuildHeading(name):esc(name)}</th>`).join('')+'</tr></thead><tbody>';
 }
-function renderCompareTableChunk(rows,allRows,baseline=allRows[0]){
+function renderCompareTableChunk(rows,allRows,baseline=allRows[0],savedNames=false){
   if(!rows.length)return '<span class="muted small">比較結果はありません。</span>';
   const max=key=>Math.max(...allRows.map(r=>Number(r[key])||0));
   const shownAffinity=(row,key)=>{const display=comparisonAffinityPresentation.get(row);return display?display[key]??null:row[key==='normal'?'affinity':'maxAffinity'];};
   const ma=max('attack'),mta=max('attackTrue'),mf=Math.max(...allRows.map(r=>shownAffinity(r,'normal')??-Infinity)),mmf=Math.max(...allRows.map(r=>shownAffinity(r,'maximum')??-Infinity)),me=max('element'),mx=Math.max(...allRows.map(r=>Number(r.damage)||0)),mp=Math.max(...allRows.map(r=>comparisonDpsValue(r)??0));
   const cell=(v,b)=>`<td class="${b?'compare-best':''}">${v==null?'—':esc(v)}</td>`;
   const rounded=v=>v==null?'—':Math.round(v),percent=v=>v==null?'—':Math.round(v)+'%';
-  let h=comparisonTableStart(['項目',...rows.map(r=>r.name)]);
+  let h=comparisonTableStart(['項目',...rows.map(r=>r.name)],{savedNames});
   h+='<tr><th>表示攻撃力</th>'+rows.map(r=>cell(rounded(r.attack),r.attack===ma)).join('')+'</tr>';
   h+='<tr><th>真攻撃力</th>'+rows.map(r=>cell(rounded(r.attackTrue),r.attackTrue===mta)).join('')+'</tr>';
   h+='<tr><th>会心率</th>'+rows.map(r=>cell(percent(shownAffinity(r,'normal')),shownAffinity(r,'normal')===mf)).join('')+'</tr>';
@@ -14963,6 +15635,8 @@ function bowgunFirstContactLabel(row,channel){
   if(components.some(x=>x.details?.scope==='HBG_DRAGON_ONE_CONTACT_CRITICAL_ONLY'))return '滅龍弾・1発の初段のみ（参考）';
   const plan=row.oneHitPipeline.evaluationPlan,ammo=plan?.standardAmmo;
   const names={fire:'火炎弾',water:'水冷弾',thunder:'電撃弾',ice:'氷結弾'};
+  if(plan?.elementFirstContactsOnly&&names[ammo?.element]&&components.length>1)
+   return names[ammo.element]+'・各射の初段のみ・'+plan.techniqueIds.length+'射合計（参考）';
   if(ammo?.contactCount===1&&names[ammo.element]&&(plan.defaultElementFirstContact||
       components.some(x=>x.details?.state?.weaponAmmoEntry?.completionEvidence?.scope==='GOGMA_DRAGON_FIRE_AMMO')))
    return names[ammo.element]+'・'+(ammo.shotMode==='RAPID'?'速射':'')+'1発の初段のみ（参考）';
@@ -15121,7 +15795,9 @@ function magazineAmmoLabel(type){
  return {FIRE:'火炎弾',WATER:'水冷弾',THUNDER:'電撃弾',ICE:'氷結弾',DRAGON:'滅龍弾',NORMAL:'通常弾'}[type]??'弾';
 }
 function usedComparisonCombo(row,channel){
-  if(consumerDamageMetric(row,channel).value===null)return {status:'pending',routes:[]};
+  const metric=consumerDamageMetric(row,channel);
+  if(metric.value===null)return {status:'pending',routes:[],
+   ...([repeatedMachineReason,'BOWGUN_ROW:RAPID_SEQUENCE_AMMO_UNVERIFIED','BOWGUN_ROW:RAPID_SEQUENCE_SHOT_SKILL_UNVERIFIED'].includes(metric.reason)?{reason:comparisonReasonText(metric.reason)}:{})};
   const p=row.oneHitPipeline;
   if(p?.scope==='UNEQUIPPED_SPECIAL')return {status:'used',routes:[{label:'',steps:['未装備（発射なし）']}]};
   const execution=p?.channels?.[channel]?.execution;
@@ -15135,6 +15811,22 @@ function usedComparisonCombo(row,channel){
     const contacts=contactsPerRound===1?'（各射の初段のみ）':(average.contactsPerProjectile??contactsPerRound)===6?(average.projectilesPerRound===2?'（各射2投射体・各6ヒット固定）':'（各射6ヒット固定）'):'';
     return {status:'used',routes:[{label:'',steps:[name+' Lv'+level+'・'+mode+magazine.consumed+'回'+contacts]}]};
   }
+  const fixed=p?.evaluationPlan?.fixedElementSequence;
+  if(fixed&&execution?.status==='complete'){
+    const {ammoType,level,shotMode,shotCount,contactsPerProjectile,projectilesPerRound}=fixed;
+    const mode=shotMode==='RAPID'?'速射':'通常射撃';
+    const contacts=projectilesPerRound===1?'各射'+contactsPerProjectile+'ヒット':
+      '各射'+projectilesPerRound+'投射体・各投射体'+contactsPerProjectile+'ヒット';
+    return {status:'used',routes:[{label:'',steps:[magazineAmmoLabel(ammoType)+' Lv'+level+'・'+mode+
+      '・選択部位に'+contacts+'固定（実測未確認）、'+shotCount+'射合計']}]};
+  }
+  const rapidSequence=p?.evaluationPlan?.lightRapidSequence;
+  if(rapidSequence&&execution?.status==='complete'){
+    const steps=rapidSequence.map(mode=>mode==='RAPID'?'速射':'通常射撃');
+    if(p.evaluationPlan.fixedElementMixedModes)steps.push('滅龍弾：通常は1投射、速射は2投射。選択部位に各投射体6ヒット固定（実測未確認）');
+    return {status:'used',routes:[{label:'',steps}]};
+  }
+  if(p?.evaluationPlan?.elementFirstContactsOnly)return {status:'used',routes:[{label:'',steps:['通常射撃'+p.evaluationPlan.techniqueIds.length+'回（各射の初段のみ・参考）']}]};
   if(row.bowgunActions?.length&&p?.channels?.[channel]?.execution?.status==='complete')
     return {status:'used',routes:[{label:'',steps:row.bowgunActions}]};
   const sequence=result=>{const steps=window.MHWRealOneHitBrowserAdapter?.usedComboSteps?.(result);return result?.execution?.status==='complete'&&Array.isArray(steps)&&steps.length&&steps.every(x=>typeof x==='string'&&x)?steps:null;};
@@ -15195,7 +15887,7 @@ function renderElementFirstContact(row){
 }
 function renderUsedComparisonCombo(rows,addNote){
   const render=result=>{
-    if(result.status==='pending')return '未算出';
+    if(result.status==='pending')return '未算出'+(result.reason?'（'+esc(result.reason)+'）':'');
     if(result.status!=='used')return 'コンボ未確認';
     const sequences=result.routes.map(({label,steps})=>(label?'<b>'+esc(label)+'：</b>':'')+steps.map(esc).join(' → '));
     return sequences.join('<br>')+(sequences.length>1?'<small class="used-combo-independence">各ルートを別々に計算し、ダメージを合算</small>':'');
@@ -15421,7 +16113,21 @@ function renderCompareTable(rows,{baselineIndex=0,liveNotes=null}={}){
   let h=liveNotes?'<div class="compare-results">':(selfMaximum?'<div hidden aria-hidden="true">':'')+'<div class="compare-note"><b>'+(selfMaximum?'ビルド間比較の出力用基準：':'基準ダメージ：')+(Number.isFinite(baseDamage)&&baseDamage>0?comparisonDisplayNumber(baseDamage):'—')+'</b>（'+esc(baseline.name)+'・選択した通常側の比較条件、ゲーム表示の丸め前）</div><label for="comparisonBaseline">'+(selfMaximum?'出力用の基準ビルド（表の増減率には影響しません）':'比較の基準ビルド（通常側の期待ダメージ）')+'</label><select id="comparisonBaseline">'+rows.map((r,i)=>'<option value="'+i+'"'+(i===selectedIndex?' selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select>'+(selfMaximum?'</div>':'')+'<div class="two" style="margin-top:8px"><button type="button" id="comparisonReportDownload">比較結果をJSON保存</button><button type="button" id="comparisonReportCopy">比較結果をコピー</button></div><button type="button" id="comparisonComboEvidence">コンボの技別・未検証項目を表示</button><button type="button" id="comparisonEvidenceChecklist">検証作業リストを表示</button><details><summary>実機検証の証拠参照を照合（JSON）</summary><textarea id="comparisonEvidenceInput" rows="4" style="width:100%" placeholder="JSON形式の証拠参照を入力"></textarea><button type="button" id="comparisonEvidenceIntake">証拠参照を照合</button></details><details><summary>実機ダメージ・Hit数・時間の記録を照合（JSON）</summary><textarea id="comparisonMeasurementInput" rows="4" style="width:100%" placeholder="[{&quot;stage&quot;:1,&quot;techniqueId&quot;:&quot;...&quot;,&quot;evidenceRef&quot;:&quot;video-1&quot;,&quot;gameVersion&quot;:&quot;1.042.00.02&quot;,&quot;hitCount&quot;:1,&quot;durationSeconds&quot;:1.2,&quot;damage&quot;:{&quot;physicalBody&quot;:100}}]"></textarea><button type="button" id="comparisonMeasurementReview">実機計測記録を照合</button><button type="button" id="comparisonTechniqueReconcile">Technique DBと計測値を照合（診断）</button><textarea id="comparisonDamageContextInput" rows="4" style="width:100%" placeholder="計算条件JSON：[{stage, techniqueId, evidenceRef, context:{weaponId, weaponAttack, weaponElement, sharpness, affinity, criticalBoostLevel, activeSkills, monsterId, hitZonePhysical, hitZoneElement, targetState, attackConditions, gameVersion}}]"></textarea><button type="button" id="comparisonDamageContextAudit">ダメージ計算条件を監査</button><textarea id="comparisonDamagePredictionInput" rows="4" style="width:100%" placeholder="予測値JSON：[{stage, techniqueId, evidenceRef, contextFingerprint, damage:{physicalBody:100}}]（監査結果のcontextFingerprintを使用）"></textarea><button type="button" id="comparisonDamageDifference">実測と計算値の成分別差異を診断</button><button type="button" id="comparisonTechniqueEngineBridge">Technique DBと計算エンジンの接続状況</button><button type="button" id="comparisonEngineContextHandoff">Technique DBと実機条件の受渡し診断</button><p class="small">斬れ味は選択武器の最大斬れ味のみ使用します。武器データに最大色と根拠がない場合は保留します（倍率の手入力なし）。</p><button type="button" id="comparisonSharpnessSourceAudit">MHDB斬れ味データ構造を調査</button><button type="button" id="comparisonLiveContextAudit">選択装備と計算条件を照合</button><button type="button" id="comparisonAttackSkillAudit" type="button">攻撃スキル照合</button><button id="comparisonCriticalSkillAudit">会心・超会心・スキル条件を照合</button><button type="button" id="comparisonAttackTargetAudit">攻撃補正・モンスター肉質を照合</button><button type="button" id="comparisonPhysicalFormulaBridge">物理ダメージ参考計算（安全条件のみ）</button></details><button type="button" id="comparisonCaptureAudit">ガンランス自動連携の検証状況</button><button type="button" id="comparisonVerifiedTransfer">検証済みA/Bを自動登録</button><pre id="comparisonCaptureAuditOut" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><pre id="comparisonReportOut" class="small" style="max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere"></pre><div class="compare-results">';
   const coverage=consumerCoverageSummary(rows);
   const notes=liveNotes||createComparisonNotes(rows);
-  if(!liveNotes){addComparisonChannelNotes(rows,notes.add);addComparisonSkillOmissions(rows,notes.add);}
+  if(!liveNotes){
+    addComparisonChannelNotes(rows,notes.add);
+    addComparisonSkillOmissions(rows,notes.add);
+    for(const row of rows)for(const side of ['normal','maximum']){
+      const lane=row.oneHitPipeline?.channels?.[side];
+      const shellParts=lane?.components;
+      if(shellParts?.length===2&&consumerDamageMetric(row,side).value!==null&&
+         ['NORMAL','FULL_BURST'].every((action,i)=>{
+           const details=shellParts[i].details;
+           return details?.scope==='EXPLICIT_COMMON_SHELL_REFERENCE'&&details.action===action&&details.verificationStatus==='UNVERIFIED';
+         }))notes.add('<p class="small">暫定・参考。ゲーム内での実測値ではありません。</p>',row,side);
+      if(lane?.components?.some(component=>component.details?.state?.powderSingleNormalThree===true)&&consumerDamageMetric(row,side).value!==null)
+        notes.add('<p>ライト通常弾 実効Lv3：暫定・参考。ゲーム内での実測値ではありません。</p>',row,side);
+    }
+  }
   addComparisonAppliedConditions(rows,notes.add);
   if(!liveNotes&&coverage.pending.length){
     notes.add('<div class="compare-note small" data-comparison-coverage="r248">比較可能：通常 '+coverage.normal+'/'+coverage.total+'件 ／ 最大 '+coverage.maximum+'/'+coverage.total+'件。未算出の結果は推測で補完しません。</div>');
@@ -15466,6 +16172,11 @@ function renderCompareTable(rows,{baselineIndex=0,liveNotes=null}={}){
   }
   if(!rows.some(r=>consumerDamageMetricKind(r)==='AVERAGE_PER_CONSUMED_ROUND')&&rows.some(r=>comparisonBowgun(r.kind)&&r.referenceCombo?.techniqueCount>0))
     notes.add('<p>指定コンボ1回分の合計ダメージです。標準比較の消費1発平均とは別の結果です。</p>');
+  for(const row of rows){
+    const pipeline=row.oneHitPipeline;
+    if(['normal','maximum'].some(side=>pipeline?.channels?.[side]?.finalState?.lightBowgun?.reloaded||pipeline?.channels?.[side]?.finalState?.heavyBowgun?.reloaded))
+      notes.add('<p>残弾が尽きた時点で、次の通常射撃前に満装填したものとして計算しています。</p>',row);
+  }
   if(rows.some(r=>consumerDamageMetricKind(r)==='AVERAGE_PER_CONSUMED_ROUND'))
     notes.add('<p>装填内の平均火力は、満装填から撃った各射の丸め前ダメージを合計し、消費した弾数で割った値です。</p>');
   else if(rows.some(r=>consumerDamageMetricKind(r)==='FIXED_SEQUENCE_BENCHMARK_TOTAL'))
@@ -15480,7 +16191,7 @@ function renderCompareTable(rows,{baselineIndex=0,liveNotes=null}={}){
     notes.add('<p>参考DPS：'+(ready?'':'基準DPSは未算出または0以下なので、指数と増減率は算出しません。')+'DPSの計算には、登録コンボと所要時間を使用します。</p>');
   }
   h+=notes.render({pending:coverage.pending.length>0})+combo;
-  for(let i=0;i<rows.length;i+=perGroup)h+=renderCompareTableChunk(rows.slice(i,i+perGroup),rows,baseline);
+  for(let i=0;i<rows.length;i+=perGroup)h+=renderCompareTableChunk(rows.slice(i,i+perGroup),rows,baseline,!liveNotes);
   return h+renderSavedSkillComparison(rows)+'</div>';
 }
 function renderCachedBuildComparison(){if(lastBuildComparisonRows&&$('compareOut').dataset.resultMode!=='current-custom')$('compareOut').innerHTML=renderCompareTable(lastBuildComparisonRows,{baselineIndex:lastBuildComparisonBaselineIndex});}
@@ -15792,7 +16503,8 @@ function consumerCurrentInputKey(evaluatedMoves=null){
   const moves=evaluatedMoves||(comboModePreference()==='standard'?[]:comboEditorMoves());
   const snapshot=buildSnapshotComparable({combatBuffs:combatBuffState(),weaponId:$('weapon')?.value||'',weaponKind:canonicalWeaponKind(selectedWeapon()),
     armor:Object.fromEntries(Object.entries(build.armor||{}).map(([slot,item])=>[slot,item?.id||''])),charmCustom:build.charmCustom,artia:build.artia,decos:build.decos,bowgunParts:window.MHBowgunLoadout?.equipped(selectedWeapon()),
-    combo:{moves:moves.map(x=>arcPickerRow(x.techniqueId)||measuredPickerRow(x.techniqueId)?{...x}:({...comboStoredMove(x.techniqueId,x.greatSwordDrawIntent,x.greatSwordDrawOpening,x.count,x.repeat),...igTornadoStoredRepetition(x),...(x.techniqueId==='gl_wyvern'?{wyvernProfile:x.wyvernProfile}:{}),...(isPierceRow(x.techniqueId)?{pierceProfile:x.pierceProfile}:{}),...(isIgnitionRow(x.techniqueId)?{ignitionProfile:x.ignitionProfile}:{})})),
+    combo:{moves:moves.map(x=>arcPickerRow(x.techniqueId)||measuredPickerRow(x.techniqueId)||x.techniqueId===legacyWyvernComparisonMove||storedGrenadeRow(x)?{...x}:({...comboStoredMove(x.techniqueId,x.greatSwordDrawIntent,x.greatSwordDrawOpening,x.count,x.repeat),...igTornadoStoredRepetition(x),...(x.techniqueId==='gl_wyvern'?{wyvernProfile:x.wyvernProfile}:{}),...(isPierceRow(x.techniqueId)?{pierceProfile:x.pierceProfile}:{}),...(isIgnitionRow(x.techniqueId)?{ignitionProfile:x.ignitionProfile}:{})})),
+      ...(moves.some(row=>row.techniqueId===legacyWyvernComparisonMove)?{legacyWyvernOpening:App.state.combo.legacyWyvernOpening??null}:{}),
       ...(comboKind()==='great-sword'&&moves.some(x=>gsGroundOpeningId(x.techniqueId))?{greatSwordDrawOpening:gsOffsetImportedOpenings.get(App.state.combo)}: {})},target:currentMonsterTarget()});
   return JSON.stringify({snapshot,...(comparisonBowgun(snapshot.weaponKind)?{rowAmmo:[comparisonCurrentAmmo.selection,comparisonCurrentAmmo.shotMode??null]}:{}),conditions:currentExplicitBodyConditions(snapshot.weaponKind,moves),...(comparisonBowgun(snapshot.weaponKind)?{hbgMagazineBladescaleMaximum:$('hbgMagazineBladescaleMaximum')?.checked}:{}),weaponSettings:window.MHCustomWeaponSettings?.captureCurrentSettings(snapshot.weaponKind),weaponSource:selectedWeapon(),armorSources:build.armor,targetSource:selectedPart(),
     techniqueSpec:window.TechniqueDBEngine?.spec,techniqueSources:window.TechniqueDBEngine?.db?.[canonicalWeaponKind(selectedWeapon())],
@@ -15852,12 +16564,14 @@ function saveNamedBuild(){
   try{
     const {selectedHp,combatBuffs,target,combo,...equipment}=buildSnapshot();
     const m=savedBuildMap();
+    const previousWeaponId=m[name]?.weaponId;
     if(window.MHNamedCombos?.preserveLegacyBuild(m,name)===false)throw Error('旧コンボを別に保存できなかったため、ビルドは上書きしていません。');
     m[name]={...equipment,equipmentOnly:true};
     const payload=JSON.stringify(m); if(!storageSet(BUILDS_KEY,payload))throw new Error('localStorageへの書き込みに失敗しました');
     const verify=storageGet(BUILDS_KEY); if(!verify||!buildSnapshotMatches(JSON.parse(verify)[name],m[name]))throw new Error('保存した装備の一致確認に失敗しました');
     const comparisonRow=comparisonAmmoIdentities.get(name);
-    if(comparisonRow)comparisonRow.latestRequest=null;
+    if(String(previousWeaponId)!==String(equipment.weaponId))comparisonAmmoIdentities.delete(name);
+    else if(comparisonRow)comparisonRow.latestRequest=null;
     if(lastBuildComparisonRows?.some(row=>row.name===name)){
       lastBuildComparisonRows=lastBuildComparisonRows.map(row=>row.name===name?
         {...row,oneHitPipeline:{status:'UNAVAILABLE',reason:'BOWGUN_ROW:RECALCULATE'},referenceCombo:null,comparisonAmmo:null,comparisonElementReference:null}:row);
@@ -16388,7 +17102,7 @@ function templateApply(t){
   }
   normalizeCharm();
   build.charmCustom.templateLocked=true;
-  renderWeapon();if(weapon){$('weapon').value=String(weapon.id);App.build.setWeapon(weapon);}
+  renderWeapon();if(weapon){$('weapon').value=String(weapon.id);App.build.setWeapon(weapon);revalidateCurrentRapidMode();}
   // Reapplying a template of the same kind starts a fresh route. Restore
   // a returning kind only after its new equipment and slots are installed.
   if(changedWeaponKind&&currentComboDrafts.has(canonicalWeaponKind(weapon)))restoreCurrentComboDraft(canonicalWeaponKind(weapon));

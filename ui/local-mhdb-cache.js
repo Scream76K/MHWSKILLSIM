@@ -242,6 +242,10 @@ async function replacePair(before,after){
 async function verifiedOrNull(pack){try{return pack?await verify(pack):null;}catch{return null;}}
 async function commitUpdate(pack,{currentApiData=null}={}){
   await verify(pack);
+  // Require known affinity for new data without changing how archived generations are read.
+  check(pack.data.weapons.every(weapon=>Number.isFinite(weapon.affinity)&&
+    Object.values(weapon.artiaFixedVariants??{}).every(variant=>
+      variant?.affinityKnown!==false&&Number.isFinite(variant?.affinity))),'CACHE_WEAPON_SCHEMA');
   const preserveMonsterParts=currentApiData!==null;
   const before=await read(),old=await verifiedOrNull(before.active),previous=await verifiedOrNull(before.previous);
   const base=old||previous;

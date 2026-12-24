@@ -85,7 +85,9 @@ $('saveNamedCombo').onclick=()=>saveCombo(comboKind(),$('savedComboName').value.
 $('loadSavedCombo').onclick=()=>run(()=>{
  const kind=comboKind(),name=$('savedComboSelect').value,entry=recover().entries.find(e=>e.kind===kind&&e.name===name);
  if(!entry)return;
- setComboModePreference('custom');App.combo.syncFromDOM();App.state.combo.moves=entry.moves;restoreComboRows();
+ setComboModePreference('custom');App.combo.syncFromDOM();
+ delete App.state.combo.legacyWyvernOpening;
+ App.state.combo.moves=entry.moves;restoreComboRows();
  $('savedComboName').value=name;syncCombatCalculationScope();updateComparisonSelectedSummary();notice('コンボ「'+name+'」を読み込みました。');
 });
 $('deleteSavedCombo').onclick=()=>deleteCombo(comboKind(),$('savedComboSelect').value,notice);

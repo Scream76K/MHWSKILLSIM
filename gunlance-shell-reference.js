@@ -11,6 +11,14 @@
   if(e?.status==='SOURCE_CONFIRMED_PROVISIONAL'&&e.source==='https://kuroyonhon.com/mhwilds/memo/38.php'&&e.scope==='GOGMA_ELEMENT_VALUE_AND_MUTATION_SHELL_METADATA'&&e.shellType===weapon.shell&&e.shellByMutation?.[e.mutation]===weapon.shell&&e.shellPower==='HIGH')return e.shellPower;
   return rules?.mhdbShellLevelToPowerByType?.[String(weapon?.shell).toUpperCase()]?.[weapon?.shellLevel]??rules?.mhdbShellLevelToPower?.[weapon?.shellLevel];
  }
+ const measuredHighShelling=Object.freeze({
+  NORMAL:Object.freeze({mutation:'attack',variantSourceId:1151,attack:241,mv:9,fire:80,fullBurst:1.4,scope:'1151_DRAGON_NORMAL_LV3_TRAINING_FRONT_ATTACK_241'}),
+  LONG:Object.freeze({mutation:'affinity',variantSourceId:1152,attack:216,mv:12,fire:160,fullBurst:1.4,scope:'1151_DRAGON_LONG_LV3_TRAINING_FRONT_ATTACK_216'}),
+  WIDE:Object.freeze({mutation:'element',variantSourceId:1153,attack:237,mv:21,fire:110,fullBurst:1.35,scope:'1151_DRAGON_WIDE_LV3_TRAINING_FRONT_ATTACK_237',
+   ownerDamageRefs:Object.freeze(['Sentinel_0803cecfeb4c8191a8f85ac8e395568d','Sentinel_169fb7b1aff08191961b3eb728683e3b','Sentinel_559fcc05764481919225c49bacbac595','Sentinel_934afc780d408191a1fc0fc3e5090080'])})
+ });
+ const measuredHighEvidence=Object.freeze({gameVersion:'1.043.00.00',sourceTag:'database-20261203-085729-be1c8b5',sourceCommit:'be1c8b52180a8822a5dbfb8ca29f5317a3a4dc4b',
+  liveGameVerification:'OWNER_REPORTED_HIT_DISPLAY',hudRounding:'UNCONFIRMED',evidenceRef:'docs/reports/kan119-gunlance-shelling-evidence.md'});
  function consumedRounds(action,s){
   if(action==='NORMAL')return 1;
   if(action==='CHARGED'){if(!Number.isInteger(s.chargedRounds)||s.chargedRounds<1||s.chargedRounds>s.loadedRounds)throw Error('GL_SHELL:CHARGED_ROUNDS_PENDING');return s.chargedRounds;}
@@ -32,8 +40,20 @@
     candidate?.status==='SOURCE_BACKED_PROVISIONAL_CANDIDATE'&&candidate.sourceId===id&&candidate.action==='NORMAL'&&
     candidate.source==='https://kuroyonhon.com/mhwilds/memo/10.php'&&candidate.ownerApproval===false&&candidate.liveGameVerification==='PENDING'&&
     value?.unparenthesizedValue===9&&value?.parenthesizedValue===80;
-  if((!rules.supportedSourceIds.includes(id)&&!normalHighCandidate&&!artiaHighReference)||source?.numericStatus!=='SOURCE_CONFIRMED'||!finite(value?.unparenthesizedValue,0,1000)||!finite(value?.parenthesizedValue,0,10000))throw Error('GL_SHELL:SOURCE_VERSION_OR_POWER_PENDING');
-  if(s.shellingPower==='HIGH'&&!normalHighCandidate&&!artiaHighReference&&(!rules.highScope||rules.highScope.sourceId!==id||!rules.highScope.supportedActions.includes(o.action)))throw Error('GL_SHELL:HIGH_ACTION_NOT_ADOPTED');
+  const scoped=o.scopedFullBurst,artia=metadata?.artiaEvidence,measured=measuredHighShelling[s?.shellingType];
+  const measuredHighCandidate=!!measured&&s.shellingPower==='HIGH'&&['NORMAL','FULL_BURST'].includes(o.action)&&
+    scoped?.gameVersion===measuredHighEvidence.gameVersion&&metadata?.weaponId===1151&&scoped.gameId===84&&
+    metadata.type===s.shellingType.toLowerCase()&&
+    // Long has no generic MHDB Lv3 mapping. Its verified mutation resolves the HIGH tier.
+    (metadata.level===3||(s.shellingType==='LONG'&&metadata.level==null))&&
+    artia?.shellType===metadata.type&&artia.shellPower==='HIGH'&&artia.scope==='GOGMA_ELEMENT_VALUE_AND_MUTATION_SHELL_METADATA'&&artia.mutation===measured.mutation&&artia.variantSourceId===measured.variantSourceId&&
+    scoped.monster==='training-room'&&scoped.part==='training-front'&&scoped.targetFire===30&&s.fireHitzone===30&&
+    scoped.rawAttack===measured.attack&&o.weaponBaseAttack===measured.attack&&scoped.element==='dragon'&&
+    scoped.originalSkillsEmpty===true&&scoped.hasActiveSkills===false&&o.loadShellsLevel===0&&o.artilleryLevel===0&&
+    value?.unparenthesizedValue===measured.mv&&value?.parenthesizedValue===measured.fire&&
+    rules.normalPhysicalMultiplier===1&&rules.fullBurstPhysicalMultiplier[s.shellingType]===measured.fullBurst&&rules.fireElementModifier===1;
+  if((!rules.supportedSourceIds.includes(id)&&!normalHighCandidate&&!artiaHighReference&&!measuredHighCandidate)||source?.numericStatus!=='SOURCE_CONFIRMED'||!finite(value?.unparenthesizedValue,0,1000)||!finite(value?.parenthesizedValue,0,10000))throw Error('GL_SHELL:SOURCE_VERSION_OR_POWER_PENDING');
+  if(s.shellingPower==='HIGH'&&!normalHighCandidate&&!artiaHighReference&&!measuredHighCandidate&&(!rules.highScope||rules.highScope.sourceId!==id||!rules.highScope.supportedActions.includes(o.action)))throw Error('GL_SHELL:HIGH_ACTION_NOT_ADOPTED');
   if(metadata?.type!=null&&String(metadata.type).toUpperCase()!==s.shellingType)throw Error('GL_SHELL:WEAPON_TYPE_CONFLICT');
   if(craftedArtiaHigh&&s.shellingPower!=='HIGH')throw Error('GL_SHELL:WEAPON_POWER_CONFLICT');
   if(metadata?.level!=null){const mapped=Number.isInteger(metadata.level)?(rules.mhdbShellLevelToPowerByType?.[s.shellingType]?.[metadata.level]??rules.mhdbShellLevelToPower?.[metadata.level]):null;if(!mapped||mapped!==s.shellingPower)throw Error('GL_SHELL:WEAPON_POWER_CONFLICT');}
@@ -77,7 +97,7 @@
   if(!finite(multiplier,0,10))throw Error('GL_SHELL:MODIFIER_SOURCE_PENDING');
   const hit={mv:value.unparenthesizedValue,elementModifier:rules.fireElementModifier,physicalAttackModifier:{multiplier:multiplier,adoptionStatus:'ADOPTED',evidenceRef:level>0?artillery.evidenceRef:rules.evidenceRef}};
   const r=generic({status:'ADOPTED',hits:Array.from({length:count},()=>({...hit}))},{baseAttack:resolvedPhysicalAttack,displayedElement:value.parenthesizedValue+fireAdd+cornFireAdd,elementType:'fire',elementKnown:true,typeKnown:true,physicalHitzone:100,elementalHitzone:s.fireHitzone,sharpnessPhysical:1,sharpnessElement:1,affinity:0,maxAffinity:0});
-  return {...r,cornpopperPhysicalMultiplier:cornMultiplier,cornpopperFireDisplayAdd:cornFireAdd,cornpopperScenario:cornLevel?{active:cornActive,normalState:corn.normalState,maximumState:corn.maximumState,adoptionStatus:corn.adoptionStatus,sourceVersion:corn.sourceVersion,liveGameVerification:corn.liveGameVerification,scopeWarning:corn.scopeWarning}:null,resolvedPhysicalAttack,artilleryPhysicalMultiplier:artilleryMultiplier,artilleryFireDisplayAdd:fireAdd,artilleryFireUnit:level>0?artillery.fireUnit:null,artilleryActionAdoption:level>0?(artillery.actionExtensionAdoption||artillery.attackOrderAdoption):null,attackOrder:level>0?artillery.attackOrder:null,attackOrderAdoption:level>0?artillery.attackOrderAdoption:null,total:r.comparisonPower,hits:r.trace.map(h=>({p:h.physical,e:h.element,total:h.physical+h.element,component:'SHELL_RAW_AND_FIRE'})),consumedRounds:count,remainingRounds:s.loadedRounds-count,sourceTechniqueId:id,action:o.action,weaponApplicability:'UNVERIFIED',verificationStatus:'UNVERIFIED',adoptionStatus:artiaHighReference?'SOURCE_CONFIRMED_PROVISIONAL':normalHighCandidate?candidate.status:rules.adoptionStatus,sourceCandidate:artiaHighReference?{source:metadata.artiaEvidence.source,action:o.action,sourceId:id,liveGameVerification:'PENDING'}:normalHighCandidate?{...candidate}:null,evidenceRefs:[...source.evidenceRefs,rules.evidenceRef,...(level>0?[artillery.evidenceRef]:[]),...(loadLevel>0?[loadRule.evidenceRef]:[]),...(cornLevel?[corn.evidenceRef]:[])],loadShellsLevel:loadLevel,capacity,artilleryLevel:level,state:{...s},scope:'EXPLICIT_COMMON_SHELL_REFERENCE'};
+  return {...r,cornpopperPhysicalMultiplier:cornMultiplier,cornpopperFireDisplayAdd:cornFireAdd,cornpopperScenario:cornLevel?{active:cornActive,normalState:corn.normalState,maximumState:corn.maximumState,adoptionStatus:corn.adoptionStatus,sourceVersion:corn.sourceVersion,liveGameVerification:corn.liveGameVerification,scopeWarning:corn.scopeWarning}:null,resolvedPhysicalAttack,artilleryPhysicalMultiplier:artilleryMultiplier,artilleryFireDisplayAdd:fireAdd,artilleryFireUnit:level>0?artillery.fireUnit:null,artilleryActionAdoption:level>0?(artillery.actionExtensionAdoption||artillery.attackOrderAdoption):null,attackOrder:level>0?artillery.attackOrder:null,attackOrderAdoption:level>0?artillery.attackOrderAdoption:null,total:r.comparisonPower,hits:r.trace.map(h=>({p:h.physical,e:h.element,total:h.physical+h.element,component:'SHELL_RAW_AND_FIRE'})),consumedRounds:count,remainingRounds:s.loadedRounds-count,sourceTechniqueId:id,action:o.action,weaponApplicability:'UNVERIFIED',verificationStatus:'UNVERIFIED',adoptionStatus:measuredHighCandidate?'SOURCE_CONFIRMED_PROVISIONAL':artiaHighReference?'SOURCE_CONFIRMED_PROVISIONAL':normalHighCandidate?candidate.status:rules.adoptionStatus,sourceCandidate:measuredHighCandidate?{...measuredHighEvidence,...measured}:artiaHighReference?{source:metadata.artiaEvidence.source,action:o.action,sourceId:id,liveGameVerification:'PENDING'}:normalHighCandidate?{...candidate}:null,evidenceRefs:[...source.evidenceRefs,rules.evidenceRef,...(level>0?[artillery.evidenceRef]:[]),...(loadLevel>0?[loadRule.evidenceRef]:[]),...(cornLevel?[corn.evidenceRef]:[])],loadShellsLevel:loadLevel,capacity,artilleryLevel:level,state:{...s},scope:'EXPLICIT_COMMON_SHELL_REFERENCE'};
  }
  // Exact owner target: fixed shell/fire components only. Cutting hits stay in
  // the common physical/element engine, including affinity and weapon element.
