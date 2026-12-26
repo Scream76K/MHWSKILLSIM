@@ -454,8 +454,15 @@
   for(const key of ['loadedRounds','magazineCapacity','shotOrdinal','fullMagazine']){
    const input=ammoField(kind,key);
    if(!input)continue;
+   const value=key==='fullMagazine'?'YES':key==='shotOrdinal'?'1':'';
+   if(comparison){
+    // While comparing, the visible fields and their overrides belong to saved builds.
+    const editor=editorValues?.find(entry=>entry.input===input);
+    if(editor){editor.value=value;editor.edited=false;}
+    continue;
+   }
    overrides.delete(input);
-   input.value=key==='fullMagazine'?'YES':key==='shotOrdinal'?'1':'';
+   input.value=value;
   }
  }
  function withRowAmmo(kind,choice,evaluate){

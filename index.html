@@ -374,6 +374,30 @@ header h1{font-family:var(--mhw-ui-font);letter-spacing:.035em;text-shadow:0 2px
 #compareBuilds .compare-item>label{display:flex;gap:.5rem;min-width:0;align-items:baseline;margin:0}
 #compareBuilds .compare-item>label>input{flex:0 0 18px;align-self:start;margin:2px 0 0}
 #compareBuilds .compare-item>label>span{min-width:0;overflow-wrap:anywhere}
+#friendBuilds {contain:inline-size}
+#friendBuilds > label {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  margin:0;
+  padding:4px 6px;
+  cursor:pointer;
+}
+#friendBuilds > label > input[type="checkbox"] {
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  min-height:0;
+  margin:0;
+  padding:0;
+}
+#friendBuilds > label > span {
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
 #compareBuilds [data-row-ammo-slot]:empty,#compareBuilds [data-row-ammo-slot] small:empty{display:none}
 #compareBuilds [data-row-ammo-slot]{min-width:0;max-width:16rem}
 #compareBuilds [data-row-ammo-slot] label{display:flex;align-items:center;gap:.35rem;margin:0;white-space:nowrap}
@@ -1190,7 +1214,7 @@ select :is(option,optgroup){
 }
 </style>
 </head><body>
-<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.6">ベータ版 9.06</span> / 基準 1.042.00.02 / 一部対応 1.043.00.00</div>
+<div class="notice" id="developmentPreviewNotice"><b>ベータ版</b>：武器種・技・スキル・条件によって火力が未算出になる場合があります。通常・最大の実計算値と保留理由を確認してください。</div><div id="appVersionBadge" style="position:sticky;top:0;z-index:9999;text-align:right;padding:4px 8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);border-bottom:1px solid #ddd"><span id="appBetaVersion" data-version="v0.1.0-beta.9.7">ベータ版 9.07</span> / 基準 1.042.00.02 / 一部対応 1.043.00.00</div>
 <header><div class="wrap"><h1>⚔️ MH Wilds 装備セット＆火力シミュレーター</h1><div class="muted">①〜⑥ ハンターズノート：装備を作る・記録する　｜　⑦ ハンターズサポート：ビルド火力比較</div></div></header>
 <section class="wrap" style="margin:12px auto"><details class="card" id="techAuditPanel"><summary><b>技DBの数値・確認状況</b></summary><p class="small">登録値、資料の候補値、STANDARDの保留理由を確認できます。候補値は計算には使用しません。「未記載」の補正を1として扱うことはありません。</p><div class="two"><div><label for="techAuditKind">武器種</label><select id="techAuditKind"></select></div><div><label for="techAuditId">技</label><select id="techAuditId"></select></div></div><div id="techAuditSummary"></div><div id="techAuditOut"></div></details></section>
 <section class="wrap" style="margin:12px auto"><details class="card" id="hhReferencePanel"><summary><b>狩猟笛の音波・固定ダメージ参考計算</b></summary><p>発生するイベントの回数を明示して、資料の式による未丸めの参考値を確認します。本体攻撃を含みません。狩猟笛全体の火力・DPSやビルド比較には使用しません。</p><p class="small">全欄に入力してください。発生しないイベントは0です。確認済みの追撃4回から、イベントの種類や回数を自動補完しません。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label for="hhRefAttack">攻撃力（武器係数なし・計算に使う値）<input id="hhRefAttack" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElement">表示属性値（無属性は0）<input id="hhRefElement" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefElementHz">属性肉質（%）<input id="hhRefElementHz" type="number" min="0" step="any" inputmode="decimal" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefPerformance">演奏衝撃波の回数<input id="hhRefPerformance" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefNormalEcho">通常攻撃時の響玉追撃の回数<input id="hhRefNormalEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefMelodyEcho">旋律成立時の響玉追撃の回数<input id="hhRefMelodyEcho" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label><label for="hhRefFixed">重ね掛け時の固定10ダメージの回数<input id="hhRefFixed" type="number" min="0" step="1" inputmode="numeric" placeholder="明示入力" style="width:100%;box-sizing:border-box"></label></div><button type="button" id="hhRefCalculate" style="margin-top:12px">参考値を計算</button><output id="hhRefOut" aria-live="polite" style="display:block;white-space:pre-line;margin-top:12px">入力して「参考値を計算」を押してください。</output><p class="small">ゲーム表示の丸め・発生条件・基準版の照合は未確定です。</p></details></section>
@@ -1239,7 +1263,34 @@ select :is(option,optgroup){
     </div>
     <p id="favoriteCharmStatus" class="small" role="status"></p>
   </div>
-</details><div id="charmLegality" hidden aria-hidden="true"></div><div class="muted small" id="decorEditor" style="display:none"></div></div></details></section></div><div class="skill-workspace-right" id="skillWorkspaceRight"><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑤ スキル構成</summary><div class="card-details-body"><div class="checkline" style="margin:9px 0"><input checked="" id="useWeaponCoeff" type="checkbox"/><label for="useWeaponCoeff" style="margin:0">武器係数を適用して攻撃力を表示</label></div><div class="muted small" id="weaponCoeffState" hidden style="display:none!important">ON：ゲーム内表示攻撃力（武器係数あり）</div><div class="muted small" hidden style="display:none!important">この切替は<strong>表示上の攻撃力</strong>だけを変更します。ダメージ計算は真攻撃力を基準にします。属性値には武器係数を掛けません。</div><button class="primary sticky" id="calcBuild">🔄 装備セットを計算</button><div class="summarygrid" id="buildSummary" style="margin-top:9px"></div><div class="notice" id="skillOutput">データ取得後、装備を選んでください。</div><div hidden><div class="section-title">現在のビルド</div><div class="muted" id="buildDetail">未計算</div></div></div></details></section></div></section><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑥ ビルド保存</summary><div class="card-details-body"><div class="muted">装備だけを保存します。コンボは「コンボを自分で組む」で別に保存できます。保存したビルドは⑦「ビルド火力比較」で比較できます。</div><div class="save-build-row"><div><label>ビルド名</label><input id="buildName" maxlength="40" placeholder="例：クピドバイン 弓装備" type="text"/></div><button class="good" id="saveBuild" type="button">保存</button><button id="clearBuildName" type="button">消去</button></div><div class="notice small hidden" id="buildSaveStatus"></div></div></details></section></aside><section id="betaSupportPanel">
+</details><div id="charmLegality" hidden aria-hidden="true"></div><div class="muted small" id="decorEditor" style="display:none"></div></div></details></section></div><div class="skill-workspace-right" id="skillWorkspaceRight"><section class="card"><details class="card-details" open="True"><summary class="card-summary">⑤ スキル構成</summary><div class="card-details-body"><div class="checkline" style="margin:9px 0"><input checked="" id="useWeaponCoeff" type="checkbox"/><label for="useWeaponCoeff" style="margin:0">武器係数を適用して攻撃力を表示</label></div><div class="muted small" id="weaponCoeffState" hidden style="display:none!important">ON：ゲーム内表示攻撃力（武器係数あり）</div><div class="muted small" hidden style="display:none!important">この切替は<strong>表示上の攻撃力</strong>だけを変更します。ダメージ計算は真攻撃力を基準にします。属性値には武器係数を掛けません。</div><button class="primary sticky" id="calcBuild">🔄 装備セットを計算</button><div class="summarygrid" id="buildSummary" style="margin-top:9px"></div><div class="notice" id="skillOutput">データ取得後、装備を選んでください。</div><div hidden><div class="section-title">現在のビルド</div><div class="muted" id="buildDetail">未計算</div></div></div></details></section></div></section><section class="card" id="buildSaveColumn"><details class="card-details" open="True"><summary class="card-summary">⑥ ビルド保存</summary><div class="card-details-body"><div class="muted">装備だけを保存します。コンボは「コンボを自分で組む」で別に保存できます。保存したビルドは⑦「ビルド火力比較」で比較できます。</div><div class="save-build-row"><div><label>ビルド名</label><input id="buildName" maxlength="40" placeholder="例：クピドバイン 弓装備" type="text"/></div><button class="good" id="saveBuild" type="button">保存</button><button id="clearBuildName" type="button">消去</button></div><div class="notice small hidden" id="buildSaveStatus"></div>
+<details class="card" id="simBackupPanel"><summary><b>保存ビルドのバックアップ・追加復元</b></summary><p class="small">保存ビルド・追加登録技・正規技の実測時間をJSONに保存します。復元は追加方式です。同名ビルドは別名にし、既存時間は維持します。同じ追加技IDの内容が違う場合は中止します。現在の編集内容や公式DBを置換しません。</p><div class="checkline" style="flex-wrap:wrap">
+<button type="button" id="simBackupExport" onclick="downloadSimulatorBackup()">全てをバックアップ</button>
+</div><div class="checkline" style="flex-wrap:wrap">
+<button type="button" id="simBackupShare" hidden onclick="shareSimulatorBackup()">共有／ファイルに保存</button>
+<a id="simBackupDownload" hidden>バックアップJSONをダウンロード</a>
+</div><p class="small" id="simBackupSaveStatus" role="status"></p><label for="simBackupFile">復元するバックアップJSON</label><input id="simBackupFile" type="file" accept=".json,application/json" onchange="previewSimulatorBackupFile(this.files[0])"><div class="notice small" id="simBackupPreview" role="status">内容の確認後に、追加復元を実行できます。</div><button type="button" id="simBackupRestore" disabled onclick="commitPreparedSimulatorBackup()">確認した内容を追加復元</button></details>
+<details class="card" id="equipmentSharePanel">
+<summary><b>ビルドを友達に共有する</b></summary>
+<p class="small">保存したビルドの装備だけを共有できます。未保存の装備は先にビルド保存してください。</p>
+<div id="friendBuilds" role="group" aria-label="共有する保存ビルド" style="max-height:10rem;overflow:auto">
+<label><input type="checkbox" id="friendSelectAll" disabled><span>すべて選択</span></label>
+</div>
+<div class="checkline" style="flex-wrap:wrap">
+<button type="button" id="equipmentShareNative" disabled>選択したビルドを共有</button>
+<a id="equipmentShareDownload" download="equipment.json" hidden>装備JSONをダウンロード</a>
+<button type="button" id="equipmentShareImport">友達のビルドを読み込む</button>
+</div>
+<p class="small" id="equipmentShareStatus" role="status"></p>
+</details></div></details>
+<input id="equipmentShareFile" type="file" accept=".json,application/json" hidden/>
+<dialog id="equipmentShareConfirm" aria-labelledby="equipmentShareTitle" style="max-width:min(32rem,calc(100vw - 2rem))">
+<h3 id="equipmentShareTitle">共有装備を読み込む</h3>
+<p id="equipmentShareSummary" style="white-space:pre-line;overflow-wrap:anywhere"></p>
+<button type="button" id="equipmentShareCancel" autofocus>取消</button>
+<button type="button" id="equipmentShareApply">装備を反映</button>
+</dialog>
+</section></aside><section id="betaSupportPanel">
 <div class="support-divider">ここからサポート機能</div><section class="card support-card"><details class="card-details" open="True"><summary class="card-summary">⑦ ビルド火力比較</summary><div class="card-details-body" id="comparisonForm">
 <div class="muted small" id="comparisonInputGuide">現在のビルドは保存せずに計算できます。保存したビルドを選ぶと、そのビルドを比較します。</div>
 <div id="comparisonBuildPicker" class="compare-note">
@@ -1322,7 +1373,7 @@ select :is(option,optgroup){
 <label>開始段階<select id="comboHHOpeningRank"><option value="0">なし</option><option value="1">1回成立</option><option value="2">重ね掛け済み</option></select></label></div>
 <p id="comboHHOpeningPending" class="small" role="status" hidden>保存された開始旋律を現在の武器・画面で確認できません。保存値は保持されます。<button type="button" id="comboHHOpeningReset">開始旋律の指定を消す</button></p></fieldset><div id="comboHHUnsupported" class="small" role="status" hidden>保存時の響玉・旋律条件をこの画面では編集できません。響玉・旋律効果なしで計算し直す場合は、条件をリセットしてください。<button type="button" id="comboHHResetUnsupported" hidden>響玉・旋律効果なしにリセット</button></div><label><input id="comboHHModel" type="checkbox">通常旋律・設置済み響玉の暫定総計モデルを使う（自分強化／攻撃旋律1系統）</label><p class="small">本体Hitは技DB、演奏音波は旋律ごと1回、重ね掛け固定10は旋律数−1回（最低0）。響玉追撃は命中する玉ごとに発生。各旋律イベントのダメージを先に計算し、その後に効果を更新します。回数・同時発生順序はオーナー承認の未検証仮定です。特殊旋律・響玉設置動作は対象外。</p><div class="two"><label>選択旋律の演奏数 N<input id="comboHHMelodyCount" type="number" min="1" max="3" step="1" placeholder="明示入力"></label><label>命中する設置済み響玉数 B<input id="comboHHBubbleCount" type="number" min="0" max="3" step="1" placeholder="明示入力"></label><label>演奏する旋律<select id="comboHHSelectedMelody"><option value="SELF_IMPROVEMENT">自分強化</option><option value="ATTACK_SMALL">攻撃力UP【小】</option><option value="ATTACK_LARGE">攻撃力UP【大】</option><option value="ATTACK_DEFENSE_SMALL">攻撃力＆防御力UP【小】</option></select></label><label>選択した攻撃旋律の開始段階<select id="comboHHAttackLevel"><option value="">未選択</option><option value="0">なし</option><option value="1">1回成立</option><option value="2">重ね掛け済み</option></select></label><label>開始時の自分強化<select id="comboHHSelfLevel"><option value="">未選択</option><option value="0">なし</option><option value="1">1回成立（移動強化）</option><option value="2">重ね掛け済み（攻撃強化）</option></select></label></div><b>従来の本体限定条件（モデルOFF時）</b><p class="small">本体4技のみ。演奏・音波・響玉を含む技の総ダメージは未接続です。</p><div class="two"><div><label for="comboHHEcho">響玉追撃</label><select id="comboHHEcho"><option value="">未選択</option><option value="NONE">なし</option><option value="ACTIVE">あり（回数未算出）</option></select></div><div><label for="comboHHMelody">旋律による攻撃・属性強化</label><select id="comboHHMelody"><option value="">未選択</option><option value="NONE">なし</option><option value="ACTIVE">あり（重ね掛け未算出）</option></select></div></div></div><div id="comboIGStatePanel" class="notice" hidden><b>操虫棍の限定参考条件</b><p class="small">基準コンボは三色開始・溜め2・本体全Hitの暫定参考値です。飛天螺旋斬はエキス消費後で計算し、猟虫ダメージは含みません。単独の溜め技や別ルートは未対応です。</p><div class="two"><div><label for="comboIGExtract">エキス状態</label><select id="comboIGExtract"><option value="">未選択</option><option value="NO_EXTRACT">エキスなし</option><option value="TRIPLE_EXTRACT">三色</option></select></div><div><label for="comboIGKinsect">猟虫状態</label><select id="comboIGKinsect"><option value="">未選択</option><option value="STOWED">収納・連携なし</option><option value="DEPLOYED">攻撃・連携あり（未算出）</option></select></div></div></div><div id="comboCBStatePanel" class="notice" hidden><b>チャージアックスの強化状態</b><label>CB評価方式<select id="comboCBMix"><option value="">選択した技列のみ</option><option value="R_H_INDEPENDENT">基準ミックス：R/H各1回を独立開始して合算</option></select></label><p class="small">ミックスではR解放ループのプリセットを選択してください。下の開始形態・直前行動・ビン残数はR用、盾・斧・剣強化とビン種は両ルート共通です。Hは次の独立開始条件を使います。時間補正・平均化なし。連続実行やDPSの値ではありません。</p><div class="two"><label>H開始形態<select id="comboCBHMode"><option value="">未選択</option><option value="AXE">斧</option><option value="SWORD">剣</option></select></label><label>H開始時の直前行動<select id="comboCBHPreviousAction"><option value="">未選択</option><option value="AXE_NEUTRAL">斧の通常構え</option><option value="CHARGE">チャージ完了直後</option></select></label><label>H開始通常ビン<input id="comboCBHNormalPhials" type="number" min="0" step="0.5" placeholder="未選択"></label><label>H開始強化ビン<input id="comboCBHEnhancedPhials" type="number" min="0" step="0.5" placeholder="未選択"></label></div><p class="small">正規技の専用計算に使います。高速変形Lvは装備の発動スキルから取得します。SAEDは全5ビン装填・全命中の参考値です。H列は斧開始・盾強化あり・剣強化なし・榴弾・全本体Hit命中に限定。盾突き爆発1回と消費0は暫定採用です。他のビン回数未確認技は計算保留です。</p><div class="two"><div><label>開始武器モード（ミックス時はR）<select id="comboCBMode"><option value="">未選択</option><option value="AXE">斧</option><option value="SWORD">剣</option></select></label></div><div><label>剣強化（H列）<select id="comboCBSword"><option value="">未選択</option><option value="0">なし</option><option value="1">あり</option></select></label></div><div><label for="comboCBShield">盾強化</label><select id="comboCBShield"><option value="">選択してください</option><option value="0">なし</option><option value="1">あり</option></select></div><div><label for="comboCBAxe">斧強化</label><select id="comboCBAxe"><option value="">選択してください</option><option value="0">なし</option><option value="1">あり</option></select></div><div><label for="comboCBPreviousAction">開始時の直前行動（採用済み解放技列）</label><select id="comboCBPreviousAction"><option value="">未確認</option><option value="CHARGE">チャージ完了直後</option><option value="AXE_NEUTRAL">斧の通常構え</option><option value="SHIELD_THRUST">剣：盾突き直後</option><option value="GUARD">ガード直後（盾強化なし）</option><option value="CB_ELEMENT_DISCHARGE_1">属性解放斬りⅠ直後</option><option value="CB_ELEMENT_DISCHARGE_2">属性解放斬りⅡ直後</option><option value="CB_AED">高出力直後</option></select></div><div><label for="comboCBNormalPhials">開始時の通常ビン残数</label><input id="comboCBNormalPhials" type="number" min="0" step="0.5" placeholder="未確認"></div></div><div class="two"><div><label for="comboCBPhialType">SAEDビン種（武器詳細に合わせて選択）</label><label>開始強化ビン残数（半本単位）<input id="comboCBEnhancedPhials" type="number" min="0" step="0.5"></label><p class="small">採用済み解放4技は強化ビン優先。斧強化ONは0.5本、OFFは1本消費。両種をまたぐ1本消費のダメージ配分は未対応。強化残数未入力では従来の通常ビンのみ指定時だけ0扱い。</p><select id="comboCBPhialType"><option value="">未選択</option><option value="POWER_ELEMENT">強属性ビン</option><option value="IMPACT">榴弾ビン（未接続）</option></select></div><div><label for="comboCBEnhancedPhial">ビン強化段階</label><select id="comboCBEnhancedPhial"><option value="">未選択</option><option value="0">通常ビン</option><option value="1">強化ビン</option></select></div></div></div><div id="wyvernStatePanel" class="notice" hidden><b>竜撃弾：2Hit暫定モデル</b><p class="small">通常状態・全2Hit命中。食事と護符は下の選択から一度だけ加算します。他のバフ・未照合スキルは未算出。</p><div class="two"><label>食事<select id="wyvernMeal"><option value="">未確認</option><option value="NONE">なし</option><option value="AZUZ">アズズ飯（暫定）</option></select></label><label>力の護符<select id="wyvernCharm"><option value="">未確認</option><option value="NO">なし</option><option value="YES">あり</option></select></label><label>その他バフ<select id="wyvernOther"><option value="">未確認</option><option value="NONE">なし</option></select></label><label>射撃状態<select id="wyvernMode"><option value="">未確認</option><option value="STANDARD">通常状態</option></select></label><label>火肉質（対象部位選択時は部位優先）<input id="wyvernFireHz" type="number" min="0" max="100" value=""/></label></div></div><div id="combo"></div><button id="addCombo">＋選択した技を追加</button><button class="primary" id="calcDps" style="margin-top:7px">📈 コンボDPSを計算</button><div class="two" style="margin-top:10px"><div><label>攻撃稼働率 (%)</label><input id="uptime" type="number" value="85"/></div><div><label>非攻撃時間を含める</label><select id="uptimeMode"><option value="1">含める（実戦DPS）</option><option value="0">含めない（理論DPS）</option></select></div></div><div class="notice" id="dpsOut">未計算</div><div style="display:none"><input id="dAttack" value="300"/><input id="dAff" value="0"/><input id="dElem" value="0"/><input id="dMV" value="100"/><input id="dHZ" value="80"/><input id="dEHZ" value="30"/><input id="dSharp" value="1.32"/><input id="dESharp" value="1.15"/><input id="dCB" value="0"/><select id="dECrit"><option value="0">なし</option></select></div></div></details></section><section class="card support-card" id="groupProposalCard" hidden inert style="display:none!important"><details class="card-details"><summary class="card-summary">⑨ シリーズスキルから装備を提案 v7.1.0</summary><div class="card-details-body"><div class="muted">「このシリーズスキルを採用したい」を起点に、全防具から候補を探索し、目的スキルとの相性・武器種適性・装飾品スロット・現在装備の維持度を推論して複数案を作ります。<b>巨戟アーティアのシリーズ/グループスキルも武器1部位として考慮</b>します。<b>ヌシの魂</b>は重要なグループスキルとして、必要な場合だけ別途指定できます。候補の決定・採用はユーザーが行います。</div><div class="two" style="margin-top:8px"><div><label for="groupProposalSkill">採用したいシリーズスキル</label><select id="groupProposalSkill"><option value="">データ取得後に選択</option></select></div><div><label for="groupProposalLevel">目標Lv</label><select id="groupProposalLevel"><option value="1">Lv1</option><option value="2">Lv2</option><option value="3">Lv3</option></select></div></div><div class="notice small" style="margin-top:7px"><label style="display:flex;align-items:center;gap:8px;margin:0"><input id="groupProposalNushi" type="checkbox"/> <span><b>ヌシの魂を採用する</b></span></label><div class="muted" style="margin-top:4px">ONにすると、シリーズスキルに加えて「ヌシの魂」の発動条件も満たす候補だけを提示します。</div></div><div class="two" style="margin-top:7px"><div><label for="groupProposalMode">提案の考え方</label><select id="groupProposalMode"><option value="balance">バランス</option><option value="dps">火力重視</option><option value="flex">スキル自由度重視</option></select></div><div><label for="groupProposalCount">候補数</label><select id="groupProposalCount"><option selected="" value="3">3案</option><option value="5">5案</option></select></div></div><button class="primary" id="groupProposalRun" style="margin-top:8px">🔎 この条件で装備候補を作る</button><div class="notice" id="groupProposalOut" style="margin-top:8px">例：「無尽蔵 Lv1」を選んで、必要なら「ヌシの魂」をONにして試してください。</div></div></details></section><section class="card support-card" id="aiAdvisorCard" hidden inert style="display:none!important"><details class="card-details"><summary class="card-summary">⑩ AI装備相談</summary><div class="card-details-body"><div class="muted">現在の装備・スキル・⑦の火力条件をAIに渡して、装備構築を相談できる機能です。現在の装備セットをAI相談用データに変換します。AIは候補提示・比較・評価を行い、最終的な装備セットはユーザーが決定します。</div><div class="ai-quick-row" style="margin-top:6px"><button class="aiQuick" data-ai="この武器で火力重視の装備を組んでください。" type="button">🔥 火力重視</button><button class="aiQuick" data-ai="この武器で属性火力を重視した装備を組んでください。" type="button">🧊 属性重視</button></div><div class="ai-quick-row" style="margin-top:6px"><button class="aiQuick" data-ai="この装備をベースに、DPSを上げる方法を提案してください。" type="button">📈 DPS改善</button><button class="aiQuick" data-ai="現在の装備について、改善できる点を教えてください。" type="button">🔎 装備診断</button></div><label for="aiPrompt" style="margin-top:9px">相談内容</label><textarea id="aiPrompt" placeholder="例：この武器でDPS最大の装備を作って。会心率100%は維持したい。" rows="4" style="width:100%;padding:9px;border:1px solid #475569;border-radius:9px;background:#0b1020;color:#fff;font:inherit;resize:vertical"></textarea><div class="two" style="margin-top:7px"><button class="primary" id="aiPrepare" type="button">🤖 AI相談データを作成</button><button id="aiCopy" type="button">📋 送信用データをコピー</button></div><div class="notice" id="aiOut">相談内容を入力して「AI相談データを作成」を押してください。</div><details style="margin-top:7px"><summary class="small">AIに送る現在の装備セットデータを確認</summary><pre class="notice small" id="aiPayload" style="white-space:pre-wrap;overflow:auto;max-height:360px"></pre></details></div></details></section></section></div></main>
 <div class="wrap workspace-utility-stack">
-<details class="card" id="simBackupPanel"><summary><b>保存データのバックアップ・追加復元</b></summary><p class="small">保存ビルド・追加登録技・正規技の実測時間をJSONに保存します。復元は追加方式です。同名ビルドは別名にし、既存時間は維持します。同じ追加技IDの内容が違う場合は中止します。現在の編集内容や公式DBを置換しません。</p><button type="button" id="simBackupExport" onclick="downloadSimulatorBackup()">バックアップJSONを保存</button><label for="simBackupFile">復元するバックアップJSON</label><input id="simBackupFile" type="file" accept=".json,application/json" onchange="previewSimulatorBackupFile(this.files[0])"><div class="notice small" id="simBackupPreview" role="status">内容の確認後に、追加復元を実行できます。</div><button type="button" id="simBackupRestore" disabled onclick="commitPreparedSimulatorBackup()">確認した内容を追加復元</button></details>
+
 <details class="card" id="comboReportPanel"><summary><b>コンボの検証データを出力</b></summary><p class="small">⑦で計算した現在・保存ビルドの通常・最大を combatComparison に出力します。編集中のコンボの参考計算とHit内訳は summary・stages に記録します。外部へ自動送信しません。装備情報と測定メモを含むため、共有前に内容を確認してください。</p><label for="comboReportObservedVersion">ゲーム画面で確認したバージョン（未確認なら空欄）</label><input id="comboReportObservedVersion" type="text" placeholder="例：1.042.00.02"><div class="two"><button type="button" id="comboReportCreate" onclick="prepareComboVerificationReport()">検証データを作成</button><button type="button" id="comboReportDownload" onclick="downloadComboVerificationReport()">検証JSONを保存</button></div><button type="button" id="comboReportCopy" onclick="copyComboVerificationReport()">検証データをコピー</button><div class="notice small" id="comboReportStatus" role="status">食事・アイテム・エキスなど、ゲーム側の追加状態も記録してください。</div><pre id="comboReportOut" class="notice small" style="max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
 <footer class="card development-support" aria-label="開発支援">
   <p class="small">シミュレーターは無料で使えます。開発やデータ更新、検証を「コーヒー1杯分」でも応援していただけるとがんばれます。</p>
@@ -1661,12 +1712,14 @@ function renderDataStatus(){
   box.innerHTML=rows;
 }
 let activeDataPack=null,activeMonsterRekey=null;
+let reconcilePreparedEquipmentShare,refreshFriendBuilds;
 async function showVerifiedOldDataControl(){
   const pair=await MHWLocalDBCache.read();
   $('restorePreviousData').hidden=!(pair.active?.sha256===activeDataPack?.sha256&&
     pair.active?.sha256!==pair.previous?.sha256&&await MHWLocalDBCache.hasVerifiedOldSnapshot(pair.previous));
 }
 function dataControlsBusy(busy){
+  if(busy)reconcilePreparedEquipmentShare?.(true);
   for(const id of ['load','clearDataCache','restorePreviousData'])if($(id))$(id).disabled=busy;
   const main=document.querySelector('main.wrap');if(main)main.inert=busy;
   if(!busy&&DB.weapons.length){
@@ -1953,6 +2006,7 @@ let dataLoadBusy=false;
 window.__startDataLoad=async function(){
   if(dataLoadBusy)return;
   dataLoadBusy=true;
+  reconcilePreparedEquipmentShare?.(true);
   const b=$('load');
   if(b){b.disabled=true;b.textContent='取得処理を開始しています…';}
   stat('データ取得を開始しました…','info');
@@ -4214,6 +4268,7 @@ function calculateEquipmentStats(w,{armor,artia,decos,charmCustom},{conditions,p
 }
 
 function calcBuild(){
+  reconcilePreparedEquipmentShare?.();
   clearCurrentCustomResult();normalizeArtiaProduction();renderCharmLegality();
   const w=selectedWeapon(),currentMoves=comboModePreference()==='standard'?[]:App.state.combo?.moves||[];
   if(isArtia(w) && $('aSkillStatus')){let lines=[];for(const [label,skill,type] of [['シリーズ',skillById(build.artia.seriesSkill),'series'],['グループ',skillById(build.artia.groupSkill),'group']]){if(skill){const a=artiaSkillActivation(skill,type);lines.push(`${label}：${esc(skill.name)} → ${a.active?`発動（${a.count}/${a.required||"条件"}）`:`未発動（${a.count}/${a.required||"条件"}）`}`)}}$('aSkillStatus').innerHTML=lines.length?lines.join('<br>'):'シリーズ/グループスキル未選択';}
@@ -4617,7 +4672,8 @@ class Technique {
 class TechniqueBook {
   constructor(seed){this.seed=seed;this.storageKey='mhwilds-techniques-v700';this.custom=this.load();}
   load(){try{const x=JSON.parse(localStorage.getItem(this.storageKey)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return {}}}
-  save(next=this.custom){try{localStorage.setItem(this.storageKey,JSON.stringify(next));this.custom=next;return true}catch(e){return false}}
+  save(next=this.custom){try{localStorage.setItem(this.storageKey,JSON.stringify(next));this.custom=next;}catch(e){return false}
+    preparedBackupIsCurrent();return true;}
   kindList(kind){return Array.isArray(this.custom[kind])?this.custom[kind]:[]}
   get(kind){const base=this.seed[kind]||null;const customs=this.kindList(kind).map(x=>new Technique({...x,custom:true}));if(!base&&!customs.length)return null;return {label:base?.label||JP_KIND[kind]||kind,moves:[...(base?.moves||[]).map(x=>x instanceof Technique?x:new Technique(x)),...customs],presets:base?.presets||[]}}
   add(kind,data){if(!kind||!data?.name||!data?.mvs?.length||!Number.isFinite(Number(data.time))||!(data.time>0))return false;const list=[...this.kindList(kind),{...data,id:`custom_${Date.now()}_${Math.random().toString(36).slice(2,7)}`}];return this.save({...this.custom,[kind]:list})}
@@ -6388,6 +6444,7 @@ function removeCanonicalTiming(kind,id){
   try{const data=canonicalTimingStore();delete data.records[kind+':'+id];localStorage.setItem(CANONICAL_TIMING_STORAGE_KEY,JSON.stringify(data));refreshCanonicalTimingViews();return {ok:true};}catch(e){return {ok:false,reason:'時間を削除できませんでした。'};}
 }
 function refreshCanonicalTimingViews(message='時間の登録内容が変わりました。'){
+  preparedBackupIsCurrent();
   invalidateComboResults(message);
   App.combo.syncFromDOM();renderComboForWeapon();restoreComboRows();renderCanonicalTimingEditor();
   if($('compareOut'))$('compareOut').textContent=message+'もう一度比較してください。';
@@ -10271,7 +10328,7 @@ initFavoriteCharms();
 
 // Portable user records only; never imports official DB or canonical adoption decisions.
 const SIMULATOR_BACKUP_FORMAT='MHWildsSimulatorBackup';
-let preparedSimulatorBackup=null;
+let preparedSimulatorBackup=null, preparedBackupFile=null, backupFileRequest=0;
 function backupPlain(value){return value!==null&&typeof value==='object'&&!Array.isArray(value);}
 function backupAssert(ok,reason){if(!ok)throw new Error('BACKUP_'+reason);}
 function backupSafeTree(value,depth=0){
@@ -10317,13 +10374,25 @@ function validateSimulatorBackup(input,{returnBlob=false}={}){
   for(const [key,e] of Object.entries(timings.records)){validateCanonicalTimingMeasurement(e?.measurement,e?.seconds);backupAssert(key.length<=500&&backupPlain(e)&&Number.isFinite(e.seconds)&&e.seconds>0&&typeof e.gameVersion==='string'&&/^\d+\.\d+\.\d+\.\d+$/.test(e.gameVersion)&&typeof e.note==='string'&&!!e.note.trim()&&typeof e.fingerprint==='string'&&e.fingerprint.length<=100000,'TIMING');}
   return returnBlob?blob:x;
 }
-function createSimulatorBackup(options){
+function createSimulatorBackup({buildNames,returnBlob=false}={}){
   const parse=(key,fallback)=>{const raw=localStorage.getItem(key);return raw==null?fallback:JSON.parse(raw);};
   let savedBuilds={};for(const key of [BUILDS_KEY,...LEGACY_BUILDS_KEYS]){const raw=localStorage.getItem(key);if(raw!==null){savedBuilds=JSON.parse(raw);break;}}
-  return validateSimulatorBackup({format:SIMULATOR_BACKUP_FORMAT,schemaVersion:1,release:'r120',exportedAt:new Date().toISOString(),referenceGameVersion:TECHNIQUE_DB_SPEC.gameVersion,data:{savedBuilds,customTechniques:parse(TECHNIQUES.storageKey,{}),canonicalTimings:parse(CANONICAL_TIMING_STORAGE_KEY,{schemaVersion:1,records:{}})}},options);
+  const selected=buildNames!==undefined;
+  if(selected){
+    backupAssert(Array.isArray(buildNames)&&buildNames.length>0&&
+      buildNames.every(name=>typeof name==='string'&&Object.hasOwn(savedBuilds,name)),'BUILD_SELECTION');
+    savedBuilds=Object.fromEntries(buildNames.map(name=>[name,savedBuilds[name]]));
+  }
+  const customTechniques=selected?{}:parse(TECHNIQUES.storageKey,{});
+  const emptyTimings={schemaVersion:1,records:{}};
+  const canonicalTimings=selected?emptyTimings:parse(CANONICAL_TIMING_STORAGE_KEY,emptyTimings);
+  return validateSimulatorBackup({format:SIMULATOR_BACKUP_FORMAT,schemaVersion:1,release:'r120',
+    exportedAt:new Date().toISOString(),referenceGameVersion:TECHNIQUE_DB_SPEC.gameVersion,
+    data:{savedBuilds,customTechniques,canonicalTimings}},{returnBlob});
 }
 function planSimulatorBackupImport(input){
   const backup=validateSimulatorBackup(input),current=createSimulatorBackup().data,counts={buildsAdded:0,customAdded:0,timingsAdded:0,buildsRenamed:0,timingsKept:0},renamed=[];
+  const receiverRevision=JSON.stringify(backupStable(current));
   for(const [name,b] of Object.entries(backup.data.savedBuilds)){
     if(Object.prototype.hasOwnProperty.call(current.savedBuilds,name)&&backupEqual(current.savedBuilds[name],b))continue;
     let target=name,index=2;while(Object.prototype.hasOwnProperty.call(current.savedBuilds,target))target=name+'（復元 '+index+++'）';
@@ -10337,11 +10406,14 @@ function planSimulatorBackupImport(input){
     if(Object.prototype.hasOwnProperty.call(current.canonicalTimings.records,key)){counts.timingsKept++;continue;}current.canonicalTimings.records[key]=record;counts.timingsAdded++;
   }
   validateSimulatorBackup({format:SIMULATOR_BACKUP_FORMAT,schemaVersion:1,data:current});
-  return {backup,data:current,counts,renamed};
+  return {backup,data:current,counts,renamed,receiverRevision};
 }
-function applySimulatorBackup(input,{confirmed=false}={}){
+function applySimulatorBackup(input,{confirmed=false,receiverRevision}={}){
   if(!confirmed)return {ok:false,reason:'復元内容を確認してから実行してください。'};
   let plan;try{plan=planSimulatorBackupImport(input);}catch(e){return {ok:false,reason:String(e.message||e)};}
+  if(receiverRevision!==undefined&&plan.receiverRevision!==receiverRevision){
+    return {ok:false,refreshPreview:plan};
+  }
   const existingBuilds=savedBuildMap();
   const entries=[[BUILDS_KEY,plan.data.savedBuilds],[TECHNIQUES.storageKey,plan.data.customTechniques],[CANONICAL_TIMING_STORAGE_KEY,plan.data.canonicalTimings]],before=[];
   try{for(const [key] of entries)before.push([key,localStorage.getItem(key)]);}catch(e){return {ok:false,reason:'保存領域を読み取れないため復元を中止しました。'};}
@@ -10355,22 +10427,49 @@ function applySimulatorBackup(input,{confirmed=false}={}){
   TECHNIQUES.custom=plan.data.customTechniques;renderSavedBuilds();renderTechniqueEditor();refreshCanonicalTimingViews('バックアップを追加復元しました。');
   return {ok:true,counts:plan.counts};
 }
+function showSimulatorBackupPreview(plan,{changed=false}={}){
+  preparedSimulatorBackup={backup:plan.backup,receiverRevision:plan.receiverRevision};
+  const c=plan.counts;
+  const notice=changed?'<p>保存データが変更されたため、復元内容を更新しました。再確認してください。</p>':'';
+  $('simBackupPreview').innerHTML=`${notice}ビルド追加 ${c.buildsAdded}件（別名保存 ${c.buildsRenamed}件） / 追加技 ${c.customAdded}件 / 時間追加 ${c.timingsAdded}件。既存時間 ${c.timingsKept}件は維持します。<div style="max-height:240px;overflow:auto;overflow-wrap:anywhere">${Object.keys(plan.backup.data.savedBuilds).map(esc).join('<br>')}<br>${plan.renamed.map(x=>esc(x.from)+' → '+esc(x.to)).join('<br>')}</div>現在編集中の装備とコンボは変更しません。`;
+  $('simBackupRestore').disabled=false;
+}
 function prepareSimulatorBackupImport(text){
   preparedSimulatorBackup=null;$('simBackupRestore').disabled=true;
-  try{const plan=planSimulatorBackupImport(text);preparedSimulatorBackup=plan.backup;const c=plan.counts;
-    $('simBackupPreview').innerHTML=`ビルド追加 ${c.buildsAdded}件（別名保存 ${c.buildsRenamed}件） / 追加技 ${c.customAdded}件 / 時間追加 ${c.timingsAdded}件。既存時間 ${c.timingsKept}件は維持します。<div style="max-height:240px;overflow:auto;overflow-wrap:anywhere">${Object.keys(plan.backup.data.savedBuilds).map(esc).join('<br>')}<br>${plan.renamed.map(x=>esc(x.from)+' → '+esc(x.to)).join('<br>')}</div>現在編集中の装備とコンボは変更しません。`;
-    $('simBackupRestore').disabled=false;return {ok:true,counts:c};
+  try{
+    const plan=planSimulatorBackupImport(text);
+    showSimulatorBackupPreview(plan);
+    return {ok:true,counts:plan.counts};
   }catch(e){$('simBackupPreview').textContent='復元できません：'+String(e.message||e);return {ok:false};}
 }
 async function previewSimulatorBackupFile(file){
-  if(!file)return;preparedSimulatorBackup=null;$('simBackupRestore').disabled=true;
+  const request=++backupFileRequest;
+  preparedSimulatorBackup=null;$('simBackupRestore').disabled=true;
+  if(!file){$('simBackupPreview').textContent='読み込むバックアップJSONを選んでください。';return;}
   if(file.size>2000000){$('simBackupPreview').textContent='2MB以下のバックアップJSONを選択してください。';return;}
-  try{prepareSimulatorBackupImport(await file.text());}catch(e){$('simBackupPreview').textContent='ファイルを読み取れませんでした。';}
+  $('simBackupPreview').textContent='バックアップJSONを読み込んでいます。';
+  try{
+    const text=await file.text();
+    if(request===backupFileRequest)prepareSimulatorBackupImport(text);
+  }catch(e){if(request===backupFileRequest)$('simBackupPreview').textContent='ファイルを読み取れませんでした。';}
 }
 function commitPreparedSimulatorBackup(){
-  if(!preparedSimulatorBackup)return;const result=applySimulatorBackup(preparedSimulatorBackup,{confirmed:true});
-  $('simBackupPreview').textContent=result.ok?'追加復元しました。必要なビルドは保存一覧から読み込んでください。':result.reason;
-  if(result.ok){preparedSimulatorBackup=null;$('simBackupRestore').disabled=true;}
+  if(!preparedSimulatorBackup)return;
+  const {backup,receiverRevision}=preparedSimulatorBackup;
+  const result=applySimulatorBackup(backup,{confirmed:true,receiverRevision});
+  if(result.refreshPreview){
+    showSimulatorBackupPreview(result.refreshPreview,{changed:true});
+    return;
+  }
+  if(!result.ok){
+    preparedSimulatorBackup=null;
+    $('simBackupRestore').disabled=true;
+    $('simBackupFile').value='';
+    $('simBackupPreview').textContent=result.reason;
+    return;
+  }
+  preparedSimulatorBackup=null;$('simBackupRestore').disabled=true;
+  $('simBackupPreview').textContent='追加復元しました。必要なビルドは保存一覧から読み込んでください。';
 }
 function downloadSimulatorJson(value,filename){
   downloadSimulatorJsonBlob(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),filename);
@@ -10378,9 +10477,75 @@ function downloadSimulatorJson(value,filename){
 function downloadSimulatorJsonBlob(blob,filename){
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
-function downloadSimulatorBackup(){
-  try{const blob=createSimulatorBackup({returnBlob:true});downloadSimulatorJsonBlob(blob,'mhwilds-backup-'+new Date().toISOString().slice(0,10)+'.json');$('simBackupPreview').textContent='バックアップJSONを保存してください。公式DB・画像・認証情報は含みません。';}catch(e){$('simBackupPreview').textContent='バックアップを作成できません：'+String(e.message||e);}
+function discardPreparedBackup(){
+  const link=$('simBackupDownload');
+  if(preparedBackupFile){
+    URL.revokeObjectURL(preparedBackupFile.url);
+    preparedBackupFile=null;
+  }
+  link.hidden=$('simBackupShare').hidden=true;
+  link.removeAttribute('href');
 }
+function backupStorageRevision(){
+  return JSON.stringify([BUILDS_KEY,...LEGACY_BUILDS_KEYS,TECHNIQUES.storageKey,CANONICAL_TIMING_STORAGE_KEY]
+    .map(key=>localStorage.getItem(key)));
+}
+function preparedBackupIsCurrent(){
+  if(!preparedBackupFile)return false;
+  try{if(preparedBackupFile.revision===backupStorageRevision())return true;}catch{}
+  discardPreparedBackup();
+  $('simBackupSaveStatus').textContent='保存データが変更されました。全件バックアップをもう一度準備してください。';
+  return false;
+}
+function downloadSimulatorBackup(){
+  discardPreparedBackup();
+  const status=$('simBackupSaveStatus'),link=$('simBackupDownload'),share=$('simBackupShare');
+  try{
+    const revision=backupStorageRevision();
+    const backup=createSimulatorBackup();
+    const names=Object.keys(backup.data.savedBuilds);
+    const blob=new Blob([JSON.stringify(backup)],{type:'application/json'});
+    const filename='mhwilds-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    const file=typeof File==='function'?new File([blob],filename,{type:'application/json'}):null;
+    let shareable=false;
+    try{shareable=Boolean(file&&typeof navigator.share==='function'&&navigator.canShare?.({files:[file]}));}catch{}
+    const url=URL.createObjectURL(blob);
+    preparedBackupFile={file,url,revision};
+    link.href=url;link.download=filename;link.hidden=false;
+    share.disabled=false;share.hidden=!shareable;
+    link.oncontextmenu=event=>{if(!preparedBackupIsCurrent())event.preventDefault();};
+    link.onclick=event=>{
+      if(!preparedBackupIsCurrent()){event.preventDefault();return;}
+      const transfer=URL.createObjectURL(blob);
+      link.href=transfer;
+      setTimeout(()=>{if(link.getAttribute('href')===transfer)link.href=url;},0);
+      setTimeout(()=>URL.revokeObjectURL(transfer),60000);
+      status.textContent='ブラウザーのダウンロード一覧でファイルをご確認ください。';
+    };
+    const scope=`全件バックアップ（ビルド ${names.length}件）`;
+    status.textContent=`${scope}のJSONを準備しました。${shareable?'共有またはダウンロード':'ダウンロード'}を選んでください。`;
+  }catch(e){status.textContent='バックアップを作成できません：'+String(e.message||e);}
+}
+async function shareSimulatorBackup(){
+  const prepared=preparedBackupFile;
+  if(!prepared?.file||!preparedBackupIsCurrent())return;
+  const button=$('simBackupShare'),status=$('simBackupSaveStatus');
+  button.disabled=true;
+  try{
+    await navigator.share({files:[prepared.file]});
+    if(preparedBackupFile===prepared)status.textContent='共有先に渡しました。保存先は共有先で確認してください。';
+  }catch(e){
+    if(preparedBackupFile===prepared)status.textContent=e?.name==='AbortError'?
+      '共有を取り消しました。もう一度共有するか、ダウンロードを選べます。':
+      '共有できませんでした。再試行するか、ダウンロードを選んでください。';
+  }finally{
+    if(preparedBackupFile===prepared)button.disabled=false;
+  }
+}
+window.addEventListener('pagehide',()=>discardPreparedBackup());
+window.addEventListener('storage',()=>preparedBackupIsCurrent());
+window.addEventListener('pageshow',()=>preparedBackupIsCurrent());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)preparedBackupIsCurrent();});
 function createComboVerificationReport(){
   const observed=String($('comboReportObservedVersion')?.value||'').trim();
   if(observed&&!/^\d+\.\d+\.\d+\.\d+$/.test(observed))throw new Error('ゲーム版は1.042.00.02のように入力してください。未確認なら空欄にしてください。');
@@ -10601,8 +10766,10 @@ function applyBuildSnapshot(x,{preserveCombo=false,restoreExact=false,emptyEdito
   }
 }
 function renderSavedBuilds(){
+  preparedBackupIsCurrent();
   const box=$('savedBuilds');if(!box)return;
   const m=savedBuildMap(),names=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
+  refreshFriendBuilds?.();
   const previous=$('savedBuildSelect')?.value;
   box.innerHTML=names.length?`<div class="saved-build-picker"><select id="savedBuildSelect" aria-label="保存したビルド"><option value="">ビルドを選択</option></select><button type="button" id="savedBuildLoad" disabled>読み込む</button><button type="button" id="savedBuildRename" disabled>名前変更</button><button type="button" id="savedBuildDelete" class="danger" disabled>削除</button></div><div class="small" id="savedBuildLoadStatus" role="status"></div>`:'<div class="muted small">保存したビルドはありません。</div>';
   if(names.length){
@@ -16752,6 +16919,463 @@ function beginOCREditorTransaction(){
   }};
 }
 
+async function buildEquipmentShareCatalog(){
+  const records={weapons:DB.weapons,armor:DB.armor,decorations:DB.decorations,skills:DB.skills};
+  const db=DB,pack=activeDataPack;
+  const release=$('appVersionBadge')?.textContent.match(/\d+\.\d+/)?.[0]||App.version;
+  // Installed packs record the adopted payload fingerprint. A retained local dataset
+  // without pack metadata gets its own fingerprint from the data actually in use.
+  const binary=pack?.sha256?null:await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(JSON.stringify({...records,sets:DB.sets})));
+  if(DB!==db||activeDataPack!==pack||dataLoadBusy)throw Error('SHARE_STALE');
+  const fingerprint=pack?.sha256??Array.from(new Uint8Array(binary),byte=>byte.toString(16).padStart(2,'0')).join('');
+  return {records,source:{release,mhdbVersion:pack?.apiVersion||'UNKNOWN',adoptedDbFingerprint:fingerprint},
+    weaponKinds:KINDS.map(([kind])=>kind),kind:canonicalWeaponKind,isArtia:isArtiaWeapon,
+    skillType:skill=>skill.kind,skillName:canonicalCharmName,
+    validCharm:charm=>!charmSlotPattern(charm).startsWith('不正')&&validateCurrentCharm(charm).status!=='invalid',
+    slots:allEquipSlots,
+    validDecoration:(deco,slot)=>decorationCompatibleWithSlot(deco,slot.kind)&&validDecorationSlotFit(deco,slot.level),
+    validParts:(parts,weapon)=>window.MHBowgunLoadout?.validParts(parts,weapon)===true,
+    validArtia:(artia,weapon)=>{
+      if(restoreStats(weapon,artia).reason)return false;
+      if(artia.attributeProductionBonus==null)return true;
+      return window.__buildTemplateDB?.templates.some(group=>group.weapon_type_id===canonicalWeaponKind(weapon)&&
+        group.builds.some(template=>template.weapon?.name===weapon.name&&
+          readTemplateAttributeProductionBonus(template.artia?.attributeProductionBonus)===artia.attributeProductionBonus
+        ))===true;
+    }
+  };
+}
+
+function applySharedEquipmentWithoutWeapon(snapshot){
+  const previousKind=comboKind();
+  rememberCurrentComboDraft();
+  const copy=value=>structuredClone(value);
+  $('weaponKind').value=snapshot.weaponKind;
+  App.state.ui.weaponKind=snapshot.weaponKind;
+  App.build.setWeapon(null);
+  $('weapon').value='';
+  syncWeaponStateFromUI();
+  delete build.bowgunParts;
+  for(const key of Object.keys(comparisonCurrentAmmo))delete comparisonCurrentAmmo[key];
+  comparisonCurrentAmmo.selection=null;
+  build.artia=normalizedCombatArtia(null,null);
+  for(const key of Object.keys(snapshot.armor)){
+    build.armor[key]=DB.armor.find(item=>String(item.id)===snapshot.armor[key])??null;
+  }
+  build.charmCustom=copy(snapshot.charmCustom);
+  build.decos=copy(snapshot.decos);
+  App.state.combo={moves:[],uptime:App.state.combo.uptime,uptimeMode:App.state.combo.uptimeMode};
+  $('combo').replaceChildren();
+  $('comboMode').dataset.preference=currentComboDrafts.get(snapshot.weaponKind)?.mode??'auto';
+  syncWeaponKindIconGrid();
+  refreshWeaponListForCurrentKind();
+  renderArmor();renderCharmEditor();renderArtia();
+  renderComboForWeapon();renderTechniqueEditor();calcBuild();renderSavedBuilds();
+  invalidateComboResults('武器が未選択のため未算出です。',{syncCombo:false});
+  // Clear the editor opening after applying the partial build successfully.
+  for(const kind of new Set([previousKind,snapshot.weaponKind])){
+    if(comparisonBowgun(kind))window.MHCustomWeaponSettings?.clearCurrentAmmoOpening(kind);
+  }
+}
+
+function applyConfirmedEquipmentShare(prepared){
+  const snapshot=prepared.snapshot,transaction=beginOCREditorTransaction();
+  const previous={ammo:{...comparisonCurrentAmmo},drafts:new Map(currentComboDrafts),
+    comboMode:$('comboMode').dataset.preference,controls:captureDataControls(),calc:{...calcState},
+    rows:lastBuildComparisonRows,context:lastBuildComparisonContext,baseline:lastBuildComparisonBaselineIndex,
+    revision:comparisonConditionsRevision,combo:App.state.combo,comboFields:{...App.state.combo},
+    comboNodes:[...$('combo').childNodes]};
+  const outputs=['compareOut','dpsOut','groupProposalOut','aiPayload','aiOut','comboReportOut','comboReportStatus']
+    .map(id=>$(id)).filter(Boolean).map(el=>({el,html:el.innerHTML,resultMode:el.dataset.resultMode}));
+  transaction.markChanged();
+  try{
+    if(snapshot.weaponId===null){applySharedEquipmentWithoutWeapon(snapshot);return;}
+    const sameKind=snapshot.weaponKind===comboKind();
+    if(!sameKind)rememberCurrentComboDraft();
+    if(!sameKind||comparisonCurrentAmmo.fromLegacy){
+      for(const key of Object.keys(comparisonCurrentAmmo))delete comparisonCurrentAmmo[key];
+      comparisonCurrentAmmo.selection=null;
+    }
+    applyBuildSnapshot({...snapshot,combo:{moves:[]}},{keepCalculationSettings:true,preserveCombo:sameKind});
+    if(!sameKind)restoreCurrentComboDraft(snapshot.weaponKind);
+    const ammo=window.MHCustomWeaponSettings?.rowAmmoOptions;
+    const selected=comparisonCurrentAmmo.selection;
+    if(selected&&comparisonBowgun(snapshot.weaponKind)&&ammo&&
+      !ammo(snapshot.weaponKind,build,comparisonCurrentAmmo.shotMode).options.some(row=>row.type===selected)){
+      comparisonCurrentAmmo.selection=null;
+      delete comparisonCurrentAmmo.shotMode;
+    }
+    comparisonCurrentAmmo.latestRequest=null;
+    syncCombatCalculationScope();
+  }catch(error){
+    currentComboDrafts.clear();
+    for(const [kind,draft] of previous.drafts)currentComboDrafts.set(kind,draft);
+    for(const key of Object.keys(comparisonCurrentAmmo))delete comparisonCurrentAmmo[key];
+    Object.assign(comparisonCurrentAmmo,previous.ammo);
+    if(previous.comboMode===undefined)delete $('comboMode').dataset.preference;
+    else $('comboMode').dataset.preference=previous.comboMode;
+    try{transaction.restore();}
+    finally{
+      for(const key of Object.keys(previous.combo))delete previous.combo[key];
+      Object.assign(previous.combo,previous.comboFields);
+      App.state.combo=previous.combo;
+      $('combo').replaceChildren(...previous.comboNodes);
+      restoreDataControls(previous.controls,{restoreOptions:true});
+      calcState=previous.calc;App.state.calc=calcState;
+      lastBuildComparisonRows=previous.rows;lastBuildComparisonContext=previous.context;
+      lastBuildComparisonBaselineIndex=previous.baseline;comparisonConditionsRevision=previous.revision;
+      for(const {el,html,resultMode} of outputs){
+        el.innerHTML=html;
+        if(resultMode===undefined)delete el.dataset.resultMode;
+        else el.dataset.resultMode=resultMode;
+      }
+    }
+    throw error;
+  }
+}
+
+function readFriendSavedBuilds(){
+  for(const key of [BUILDS_KEY,...LEGACY_BUILDS_KEYS]){
+    const raw=localStorage.getItem(key);
+    if(raw===null)continue;
+    const builds=JSON.parse(raw);
+    if(!backupPlain(builds))throw Error('SHARE_BUILD_STORAGE');
+    return {raw,builds};
+  }
+  return {raw:null,builds:{}};
+}
+function initEquipmentShareExport(status){
+  const fold=$('equipmentSharePanel'),list=$('friendBuilds'),all=$('friendSelectAll');
+  const share=$('equipmentShareNative'),download=$('equipmentShareDownload');
+  const filename='equipment-builds.json',type='application/json';
+  const selected=new Set();
+  let names=[], ready=null, pending=null, sharing=false;
+  const rows=()=>[...list.querySelectorAll('input[data-friend-build]')];
+  const visible=()=>fold.open&&fold.closest('#buildSaveColumn').querySelector(':scope > details').open;
+  function discard(){
+    share.disabled=true;
+    download.hidden=true;
+    download.removeAttribute('href');
+    if(ready){URL.revokeObjectURL(ready.url);ready=null;}
+  }
+  function updateRows(builds){
+    const next=Object.keys(builds).sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
+    if(next.length!==names.length||next.some((name,i)=>name!==names[i])){
+      for(const row of rows())row.parentElement.remove();
+      for(const name of selected)if(!Object.hasOwn(builds,name))selected.delete(name);
+      names=next;
+      for(const name of names){
+        const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
+        input.type='checkbox';input.dataset.friendBuild='';input.value=name;
+        text.title=text.textContent=name;
+        label.append(input,text);list.append(label);
+      }
+    }
+    for(const row of rows())row.checked=selected.has(row.value);
+    all.disabled=names.length===0;
+    all.checked=names.length>0&&selected.size===names.length;
+    all.indeterminate=selected.size>0&&!all.checked;
+  }
+  const entriesFor=builds=>names.filter(name=>selected.has(name)&&Object.hasOwn(builds,name))
+    .map(name=>[name,builds[name]]);
+  const canShare=file=>{
+    try{return Boolean(file&&typeof navigator.share==='function'&&navigator.canShare?.({files:[file]}));}
+    catch{return false;}
+  };
+  function fallback(message){
+    download.href=ready.url;
+    download.hidden=false;
+    status.textContent=message;
+  }
+  const matches=state=>state&&state.db===DB&&state.pack===activeDataPack&&
+    state.key===JSON.stringify(entriesFor(readFriendSavedBuilds().builds));
+  function normalizeSavedShare(snapshot){
+    const weapon=DB.weapons.find(row=>String(row.id)===String(snapshot?.weaponId));
+    if(!weapon)throw Error('SHARE_WEAPON_UNRESOLVED');
+    const kind=canonicalWeaponKind(weapon);
+    if(Object.hasOwn(snapshot,'weaponKind')&&snapshot.weaponKind!==kind)throw Error('SHARE_WEAPON_KIND');
+    if(snapshot.bowgunParts!=null&&!window.MHBowgunLoadout?.validParts(snapshot.bowgunParts,weapon)){
+      throw Error('SHARE_PARTS');
+    }
+    if((snapshot.charmCustom==null||savedCharmSlotsMissing(snapshot.charmCustom))&&
+       ['cw0','c0','c1','c2'].some(key=>snapshot.decos?.[key])){
+      throw Error('SHARE_CHARM_SLOT_UNKNOWN');
+    }
+    const saved=savedEquipmentView(snapshot),charm=saved.charmCustom;
+    const requireShape=(ok,reason)=>{if(!ok)throw Error('SHARE_'+reason);};
+    if(Object.hasOwn(snapshot,'charmCustom'))requireShape(backupPlain(snapshot.charmCustom),'CHARM');
+    for(const key of ['skills','slots','weaponSlots']){
+      if(Object.hasOwn(charm,key))requireShape(Array.isArray(charm[key]),'CHARM_'+key.toUpperCase());
+    }
+    if(Object.hasOwn(charm,'weaponSlot'))requireShape(typeof charm.weaponSlot==='boolean','CHARM_WEAPON_SLOT');
+    const skills=charm.skills??[];
+    requireShape(skills.length<=3&&skills.every(skill=>backupPlain(skill)&&typeof skill.name==='string'&&
+      (!skill.name||Number.isInteger(skill.level))&&
+      (!Object.hasOwn(skill,'type')||['armor','weapon'].includes(skill.type))),'CHARM_SKILLS');
+    for(const skill of skills.filter(item=>item.name&&Object.hasOwn(item,'type'))){
+      const rows=DB.skills.filter(row=>row.name===canonicalCharmName(skill.name));
+      const kind=rows[0]?.kind;
+      // Template saves use armor as the legacy default even for known weapon skills.
+      // The share codec derives the actual kind from the uniquely resolved MHDB skill.
+      const legacyTemplateType=skill.type==='armor'&&kind==='weapon';
+      requireShape(rows.length===1&&(kind===skill.type||legacyTemplateType),'CHARM_SKILL_TYPE');
+    }
+    const weaponSlots=charm.weaponSlots??(charm.weaponSlot?[1]:[]);
+    requireShape(!Object.hasOwn(charm,'weaponSlot')||charm.weaponSlot===(weaponSlots.length>0),'CHARM_WEAPON_SLOT');
+    let artia=saved.artia;
+    if(isArtiaWeapon(weapon)){
+      if(Object.hasOwn(saved,'artia'))requireShape(backupPlain(artia),'ARTIA');
+      if(artia&&Object.hasOwn(artia,'restores'))requireShape(Array.isArray(artia.restores),'ARTIA_RESTORES');
+      artia={...normalizedCombatArtia(artia,weapon),...artia};
+    }
+    return {...saved,weaponKind:kind,artia,charmCustom:{...charm,skills,slots:charm.slots??[],weaponSlots}};
+  }
+  refreshFriendBuilds=()=>{
+    if(!visible()){pending=null;discard();return;}
+    try{
+      const {builds}=readFriendSavedBuilds();
+      updateRows(builds);
+      const entries=entriesFor(builds),key=JSON.stringify(entries);
+      if(!dataLoadBusy&&(matches(ready)||matches(pending)))return;
+      pending=null;discard();
+      if(dataLoadBusy){status.textContent='データ更新中です。';return;}
+      if(!entries.length){status.textContent='共有する保存ビルドを選んでください。';return;}
+      const state={key,db:DB,pack:activeDataPack};
+      pending=state;
+      status.textContent='共有ファイルを準備中です。';
+      (async()=>{
+        try{
+          const catalog=await buildEquipmentShareCatalog();
+          if(pending!==state)return;
+          if(!visible()||dataLoadBusy||!matches(state)){pending=null;refreshFriendBuilds();return;}
+          const body=MHWEquipmentShare.serializeEquipmentBatch(entries,catalog,normalizeSavedShare);
+          const blob=new Blob([body],{type});
+          const file=typeof File==='function'?new File([blob],filename,{type}):null;
+          ready={...state,file,blob,url:URL.createObjectURL(blob)};
+          pending=null;
+          share.disabled=sharing||!canShare(file);
+          if(canShare(file))status.textContent=`選択したビルド ${entries.length}件を共有できます。`;
+          else fallback('この環境では共有できません。JSONをダウンロードできます。');
+        }catch(error){
+          if(pending!==state)return;
+          pending=null;
+          const buildFailed=error?.message==='SHARE_BUILD_EXPORT';
+          const code=buildFailed?error.cause?.message:error?.message;
+          const prefix='共有ファイルを準備できませんでした。';
+          if(buildFailed){
+            const reasons={
+              SHARE_BUILD_NAME:'保存ビルド名を確認してください。',
+              SHARE_WEAPON_UNRESOLVED:'取得済みデータで武器を照合できません。',
+              SHARE_WEAPON_KIND:'保存された武器と武器種が一致しません。',
+              SHARE_UNRESOLVED_EXPORT:'取得済みデータで装備を照合できません。',
+              SHARE_ARMOR_KIND:'防具と装備部位が一致しません。',
+              SHARE_SLOT_FIT:'装飾品と装備のスロットが一致しません。',
+              SHARE_PARTS:'保存されたボウガンのパーツが武器に適合しません。',
+              SHARE_CHARM_SLOT_UNKNOWN:'装飾品がある護石の枠情報を確認してください。'
+            };
+            const reason=Object.hasOwn(reasons,code)?reasons[code]:
+              /^SHARE_(?:CHARM|SKILL)/.test(code)?'護石のスキルやスロット情報を確認してください。':
+              /^SHARE_ARTIA/.test(code)?'アーティアの装備設定を確認してください。':
+              '保存ビルドの装備設定を確認してください。';
+            status.textContent=prefix+'「'+error.buildName+'」：'+reason;
+          }else if(code==='SHARE_BUILD_LIMIT'){
+            status.textContent=prefix+'一度に共有できるのは'+MHWEquipmentShare.batchCountLimit.toLocaleString('ja-JP')+'件までです。';
+          }else if(code==='SHARE_SIZE'){
+            status.textContent=prefix+'共有ファイルの容量が'+(MHWEquipmentShare.batchSizeLimit/1000000)+'MBを超えています。選択件数を減らしてください。';
+          }else{
+            status.textContent=prefix+'保存ビルドと取得済みデータを確認してください。';
+          }
+          console.warn('Equipment share:',code);
+        }
+      })();
+    }catch(error){
+      pending=null;discard();
+      status.textContent='保存ビルドを読み取れませんでした。';
+    }
+  };
+  function latest(){
+    try{if(visible()&&!dataLoadBusy&&matches(ready))return true;}catch{}
+    refreshFriendBuilds();
+    return false;
+  }
+  list.onchange=event=>{
+    if(event.target===all){
+      selected.clear();
+      if(all.checked)for(const name of names)selected.add(name);
+    }else if(event.target.hasAttribute('data-friend-build')){
+      const {checked,value}=event.target;
+      if(checked)selected.add(value);
+      else selected.delete(value);
+    }
+    refreshFriendBuilds();
+  };
+  download.onclick=event=>{
+    if(!latest()){event.preventDefault();return;}
+    const previous=ready;
+    const transfer=URL.createObjectURL(previous.blob);
+    download.href=transfer;
+    setTimeout(()=>{if(previous===ready&&download.getAttribute('href')===transfer)download.href=previous.url;},0);
+    setTimeout(()=>URL.revokeObjectURL(transfer),60000);
+    status.textContent='ブラウザーのダウンロード一覧でファイルをご確認ください。';
+  };
+  download.oncontextmenu=event=>{if(!latest())event.preventDefault();};
+  share.onclick=async()=>{
+    if(sharing||!latest())return;
+    const prepared=ready;
+    if(!canShare(prepared.file)){
+      share.disabled=true;
+      fallback('この環境では共有できません。JSONをダウンロードできます。');return;
+    }
+    sharing=true;share.disabled=true;
+    download.hidden=true;download.removeAttribute('href');
+    try{
+      await navigator.share({files:[prepared.file]});
+      if(ready===prepared)status.textContent='共有先に渡しました。保存先は共有先で確認してください。';
+    }catch(error){
+      if(ready===prepared){
+        if(error?.name==='AbortError')status.textContent='共有を取り消しました。もう一度共有できます。';
+        else fallback('共有できませんでした。再試行するか、JSONをダウンロードしてください。');
+      }
+    }finally{
+      sharing=false;
+      if(ready)share.disabled=!canShare(ready.file);
+    }
+  };
+  reconcilePreparedEquipmentShare=immediate=>{
+    if(immediate)refreshFriendBuilds();
+    else if(visible()&&dataLoadBusy)refreshFriendBuilds();
+  };
+  fold.addEventListener('toggle',refreshFriendBuilds);
+  fold.closest('#buildSaveColumn').querySelector(':scope > details').addEventListener('toggle',refreshFriendBuilds);
+  window.addEventListener('storage',event=>{
+    if(event.key===null||[BUILDS_KEY,...LEGACY_BUILDS_KEYS].includes(event.key))refreshFriendBuilds();
+  });
+  window.addEventListener('mhwilds-data-ready',refreshFriendBuilds);
+  window.addEventListener('pagehide',()=>{pending=null;discard();});
+  window.addEventListener('pageshow',refreshFriendBuilds);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFriendBuilds();});
+}
+
+function initEquipmentShare(){
+  const status=$('equipmentShareStatus'),file=$('equipmentShareFile'),dialog=$('equipmentShareConfirm');
+  let pending=null,request=0;
+  const key=()=>JSON.stringify([consumerCurrentInputKey(),compareStep5Snapshot(),build.bowgunParts]);
+  const fail=error=>{
+    console.warn('Equipment share:',error?.message);
+    status.textContent='装備JSONを読み込めませんでした。'+(error?.message.startsWith('共有ビルドを追加すると')?error.message:'形式や装備の条件を確認してください。');
+  };
+  function batchPlan(rows){
+    const backupLimit=error=>{
+      if(['BACKUP_BUILD_LIMIT','BACKUP_SIZE'].includes(error.message)){
+        throw Error('共有ビルドを追加すると保存の上限（1000件・2MB）を超えます。');
+      }
+      throw error;
+    };
+    let current;
+    try{current=createSimulatorBackup();}catch(error){backupLimit(error);}
+    const revision=JSON.stringify(backupStable(current.data));
+    const next={...current.data.savedBuilds},lines=[];
+    let added=0;
+    const missing=row=>row.missing.map(item=>item.path+(item.id===null?'':' ID '+item.id)).join('、');
+    for(const row of rows){
+      if(row.snapshot.weaponId===null){
+        lines.push(row.name+'：追加できません（武器未照合：'+missing(row)+'）');
+        continue;
+      }
+      let name=row.name,index=2;
+      while(Object.hasOwn(next,name)){
+        const suffix='（共有 '+index+++'）';
+        name=row.name.slice(0,300-suffix.length)+suffix;
+      }
+      Object.defineProperty(next,name,{value:{...row.snapshot,equipmentOnly:true},enumerable:true});
+      added++;
+      lines.push(row.name+(name===row.name?'':' → '+name)+
+        (row.missing.length?'（未照合箇所は空欄：'+missing(row)+'）':''));
+    }
+    if(added){
+      try{
+        validateSimulatorBackup({...current,data:{...current.data,savedBuilds:next}});
+      }catch(error){backupLimit(error);}
+    }
+    return {revision,next,added,lines};
+  }
+  function showBatch(operation,changed=false){
+    const {plan}=operation;
+    $('equipmentShareApply').textContent='保存済みに追加';
+    $('equipmentShareApply').disabled=plan.added===0;
+    $('equipmentShareSummary').textContent=(changed?'保存データが変更されたため、追加内容を更新しました。再確認してください。\n':'')+
+      `保存済みビルドに ${plan.added}件追加します。編集中の装備は変更しません。\n`+plan.lines.join('\n');
+    dialog.showModal();
+  }
+  initEquipmentShareExport(status);
+  $('equipmentShareImport').onclick=()=>file.click();
+  file.onchange=async()=>{
+    const chosen=file.files[0],attempt=++request,db=DB,pack=activeDataPack,before=key();
+    file.value='';
+    pending=null;
+    if(dialog.open)dialog.close();
+    if(!chosen)return;
+    try{
+      if(chosen.size>MHWEquipmentShare.batchSizeLimit)throw Error('SHARE_SIZE');
+      const raw=await chosen.text();
+      const format=JSON.parse(raw)?.format;
+      const catalog=await buildEquipmentShareCatalog();
+      if(attempt!==request)return;
+      if(db!==DB||pack!==activeDataPack||dataLoadBusy)throw Error('SHARE_STALE_DATA');
+      if(format===MHWEquipmentShare.batchFormat){
+        const rows=MHWEquipmentShare.prepareEquipmentBatch(raw,catalog);
+        pending={rows,plan:batchPlan(rows),db,pack};
+        showBatch(pending);
+        return;
+      }
+      const prepared=MHWEquipmentShare.prepareEquipmentShare(raw,catalog);
+      $('equipmentShareApply').disabled=false;
+      $('equipmentShareApply').textContent='装備を反映';
+      if(before!==key())throw Error('SHARE_STALE_EDITOR');
+      pending={prepared,db,pack,before};
+      const lines=prepared.missing.map(({path,id})=>{
+        const label=path==='weaponId'?'武器（未選択になります）':path==='bowgunParts'?'ボウガン部品':
+          path==='artia'?'アーティア設定':path.startsWith('armor.')?'防具':
+          path.startsWith('decos.')?'装飾品':path.startsWith('charm.')?'護石スキル':'武器スキル';
+        return label+(id===null?'':' ID '+id);
+      });
+      $('equipmentShareSummary').textContent='現在の装備を置き換えます。保存済み装備には書き込みません。'+
+        (lines.length?'\n照合できなかった項目は適用しません。\n'+lines.join('\n'):'');
+      dialog.showModal();
+    }catch(error){if(attempt===request)fail(error);}
+  };
+  const cancel=()=>{pending=null;dialog.close();status.textContent='装備の読み込みを取り消しました。';};
+  $('equipmentShareCancel').onclick=cancel;
+  dialog.oncancel=event=>{event.preventDefault();cancel();};
+  $('equipmentShareApply').onclick=()=>{
+    const operation=pending;pending=null;dialog.close();
+    if(!operation)return;
+    if(operation.db!==DB||operation.pack!==activeDataPack||dataLoadBusy||
+       (!operation.rows&&operation.before!==key())){
+      status.textContent='条件が変わりました。装備JSONをもう一度選んでください。';return;
+    }
+    try{
+      if(operation.rows){
+        const plan=batchPlan(operation.rows);
+        if(plan.revision!==operation.plan.revision){
+          pending={...operation,plan};
+          showBatch(pending,true);
+          return;
+        }
+        if(!plan.added)return;
+        if(!storageSet(BUILDS_KEY,JSON.stringify(plan.next)))throw Error('SHARE_BUILD_STORAGE');
+        renderSavedBuilds();
+        status.textContent=`保存済みビルドに ${plan.added}件追加しました。`;
+        return;
+      }
+      applyConfirmedEquipmentShare(operation.prepared);
+      status.textContent=operation.prepared.snapshot.weaponId===null?'照合済み装備を読み込みました。武器が未選択のため未算出です。':
+        operation.prepared.missing.length?'照合済み装備を読み込みました。未照合の項目は適用していません。':'共有装備を読み込みました。';
+    }catch(error){fail(error);}
+  };
+}
+
 function applyValidatedOCRImportPayload(x,markChanged){
   // v1.1.12: weapon import is DB-record-first; never let UI synchronization replace a confirmed OCR DB weapon.
   const eq=Array.isArray(x.equipment)?x.equipment:[];
@@ -17527,4 +18151,6 @@ window.MHWeaponEffectDB=Object.freeze({switchAxe:Object.freeze({powerPhialSword:
 <script src="./ui/custom-weapon-settings.js"></script>
 <script src="./ui/saved-combos.js"></script>
 <script src="./ui/comparison-session.js"></script>
+<script src="./ui/equipment-share.js"></script>
+<script>initEquipmentShare();</script>
 </body></html>
