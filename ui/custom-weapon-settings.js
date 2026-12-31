@@ -8,9 +8,6 @@
  const toggle=value=>value==='1';
  const byKind={
   'lance':['lanceState',field('counter','カウンター','comboLANCounter')],
-  'gunlance':['gunlanceState',field('shellingType','砲撃タイプ','comboGLType'),field('shellingPower','砲撃力','comboGLPower'),
-    field('loadedRounds','装填数','comboGLLoaded',number),field('chargedRounds','溜め砲撃の消費数','comboGLCharged',number),
-    field('fireHitzone','火肉質','comboGLFireHz',number),field('stakeLoaded','竜杭装填','comboGLStake',value=>value==='YES')],
   'long-sword':['longSwordState',field('spiritGauge','練気ゲージ','comboLSSpiritGauge')],
   'dual-blades':['dualBladesState',field('demonMode','鬼人化','comboDBDemonMode',toggle),field('requiresDemonGauge','鬼人ゲージ','comboDBDemonGauge',toggle)],
   'hunting-horn':['huntingHornState',field('melodyState','演奏バフ','comboHHMelody')],
@@ -315,7 +312,7 @@
  }
  const summary=panel.querySelector('summary'),description=panel.querySelector('p');
  const legacyRoutes=$('consumerWeaponConditions');
- const rawGroups=new Map([['lance',$('comboLANStatePanel')],['gunlance',$('comboGLStatePanel')]].filter(([,source])=>source));
+ const rawGroups=new Map([['lance',$('comboLANStatePanel')]].filter(([,source])=>source));
  const originalHelp=description.textContent;
  $('consumerCustomCombo').before(panel);
  let active,comparison=null,editorValues=null;
@@ -344,7 +341,8 @@
   // weapon. Keep them in the document even when their public group is inactive.
   for(const source of rawGroups.values())legacyRoutes.append(source);
   for(const group of groups.values())group.remove();
-  const group=context?groups.get(kind):rawGroups.get(kind)||groups.get(kind);
+  const useRawOpening=!context;
+  const group=(useRawOpening?rawGroups.get(kind):null)||groups.get(kind);
   if(group){group.hidden=false;panel.append(group);}
   summary.textContent=(JP_KIND[kind]||'武器')+'の設定';
   description.textContent=bowgunKind(kind)?'弾と装填数は対象装備から決まります。属性弾は、対応する射撃をコンボに1回指定すると参考計算できます。':
@@ -428,7 +426,8 @@
  function projectedAmmoRows(equipment,mode){
   const w=equipment.weapon,parts=equipped(w,equipment.bowgunParts??null);
   let resolved=w;
-  try{resolved=realPipelineWeapon(w,mode?{shotMode:mode}:undefined,equipment)||w;}catch{}
+  try{resolved=realPipelineWeapon(w,mode?{shotMode:mode}:undefined,equipment)||w;}
+  catch{if(requiresHellshaffenAmmoValidation(w))resolved=comparisonLoadableWeapon(equipment,mode);}
   return bowgunRows(resolved).map(row=>({...row,effectiveLevel:ammoWithEffectiveLevel(row,parts)}));
  }
  function rowAmmoOptions(kind,equipment,shotMode=null){

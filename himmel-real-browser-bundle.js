@@ -288,7 +288,7 @@ function createPipeline({versions,openDataSnapshot,initialState,handlers={},form
       // A resource-consuming action cannot commit consumption/transitions after a required component failed.
       const failedComponent=components.find(c=>c.eventId===ev.id&&c.status==='unavailable');
       if(failedComponent&&plan.events.some(next=>next.techniqueId===ev.techniqueId&&
-       (next.type==='consume'||next.type==='transition'&&next.contract==='GL_FULL_BURST_REMAINING')))throw Error(failedComponent.reason);
+       (next.type==='consume'||next.type==='transition'&&['GL_FULL_BURST_REMAINING','GL_CHARGED_REMAINING'].includes(next.contract))))throw Error(failedComponent.reason);
      }else{
        ensure(decision.nextState&&typeof decision.nextState==='object','NEXT_STATE_REQUIRED');
        const after=decision.nextState;validateState(after);
@@ -560,7 +560,7 @@ function createPipeline({versions,openDataSnapshot,initialState,handlers={},form
       // A resource-consuming action cannot commit consumption/transitions after a required component failed.
       const failedComponent=components.find(c=>c.eventId===ev.id&&c.status==='unavailable');
       if(failedComponent&&plan.events.some(next=>next.techniqueId===ev.techniqueId&&
-       (next.type==='consume'||next.type==='transition'&&next.contract==='GL_FULL_BURST_REMAINING')))throw Error(failedComponent.reason);
+       (next.type==='consume'||next.type==='transition'&&['GL_FULL_BURST_REMAINING','GL_CHARGED_REMAINING'].includes(next.contract))))throw Error(failedComponent.reason);
      }else{
        ensure(decision.nextState&&typeof decision.nextState==='object','NEXT_STATE_REQUIRED');
        const after=decision.nextState;validateState(after);
@@ -915,7 +915,8 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
   const reference=arc||wyvernFive||heavyPierce||measuredPierce||(weaponType==='light-bowgun'&&techniqueId==='LBG_PIERCE_AMMO_2'&&record.referenceKind==='lbg-pierce-seven')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_GRENADE'&&record.referenceKind==='hbg-grenade')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_COUNTER'&&record.referenceKind==='hbg-counter')||record.referenceKind==='hbg-sticky'||record.referenceKind==='hbg-ignition'||record.referenceKind==='light-bowgun-ballistic'||record.referenceKind==='bow'||record.referenceKind==='light-bowgun'||record.referenceKind==='heavy-bowgun'||record.referenceKind==='heavy-bowgun-element'||record.referenceKind==='light-bowgun-element'||record.referenceKind==='charge-blade-saed'||record.referenceKind==='hunting-horn-sound'||record.referenceKind==='heavy-bowgun-wyvern';
   if(shelling){
    const resource=record.shellingResource;
-   const consumeRemaining=record.shellingAction==='FULL_BURST'&&resource?.id==='GL_FULL_BURST_REMAINING'&&resource.amount===undefined;
+   const consumeRemaining=resource?.amount===undefined&&((record.shellingAction==='FULL_BURST'&&resource?.id==='GL_FULL_BURST_REMAINING')||
+     (record.shellingAction==='CHARGED'&&resource?.id==='GL_CHARGED_REMAINING'));
    const consumeFixed=['NORMAL','CHARGED'].includes(record.shellingAction)&&resource?.id==='GL_'+record.shellingAction+'_ROUNDS'&&Number.isInteger(resource.amount)&&resource.amount>0;
    if(resource&&(!resource.source||!(consumeFixed||consumeRemaining)))throw Error('REAL_SLICE:GL_RESOURCE_CONTRACT_INVALID');
    const stockPath=['gunlance','loadedRounds'];
@@ -1102,7 +1103,8 @@ function adaptOrdinaryPhysicalHit({weaponType,techniqueId,record,dbVersion,eleme
   const reference=arc||wyvernFive||heavyPierce||measuredPierce||(weaponType==='light-bowgun'&&techniqueId==='LBG_PIERCE_AMMO_2'&&record.referenceKind==='lbg-pierce-seven')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_GRENADE'&&record.referenceKind==='hbg-grenade')||(weaponType==='heavy-bowgun'&&techniqueId==='HBG_IGNITION_COUNTER'&&record.referenceKind==='hbg-counter')||record.referenceKind==='hbg-sticky'||record.referenceKind==='hbg-ignition'||record.referenceKind==='light-bowgun-ballistic'||record.referenceKind==='bow'||record.referenceKind==='light-bowgun'||record.referenceKind==='heavy-bowgun'||record.referenceKind==='heavy-bowgun-element'||record.referenceKind==='light-bowgun-element'||record.referenceKind==='charge-blade-saed'||record.referenceKind==='hunting-horn-sound'||record.referenceKind==='heavy-bowgun-wyvern';
   if(shelling){
    const resource=record.shellingResource;
-   const consumeRemaining=record.shellingAction==='FULL_BURST'&&resource?.id==='GL_FULL_BURST_REMAINING'&&resource.amount===undefined;
+   const consumeRemaining=resource?.amount===undefined&&((record.shellingAction==='FULL_BURST'&&resource?.id==='GL_FULL_BURST_REMAINING')||
+     (record.shellingAction==='CHARGED'&&resource?.id==='GL_CHARGED_REMAINING'));
    const consumeFixed=['NORMAL','CHARGED'].includes(record.shellingAction)&&resource?.id==='GL_'+record.shellingAction+'_ROUNDS'&&Number.isInteger(resource.amount)&&resource.amount>0;
    if(resource&&(!resource.source||!(consumeFixed||consumeRemaining)))throw Error('REAL_SLICE:GL_RESOURCE_CONTRACT_INVALID');
    const stockPath=['gunlance','loadedRounds'];
@@ -1449,7 +1451,8 @@ function createRealOneHitPipeline({versions,source,resolveBuild,resolveEffects,r
   return null;
  };
  const handlers={[weaponType]:({event,state,build,effects,conditions})=>{
-  if(event.type==='transition'&&event.contract==='GL_FULL_BURST_REMAINING'&&weaponType==='gunlance'&&event.techniqueId==='reference:gl_FULL_BURST'){
+  if(event.type==='transition'&&weaponType==='gunlance'&&((event.contract==='GL_FULL_BURST_REMAINING'&&event.techniqueId==='reference:gl_FULL_BURST')||
+     (event.contract==='GL_CHARGED_REMAINING'&&event.techniqueId==='reference:gl_CHARGED'))){
    return {nextState:{...state,gunlance:{...state.gunlance,loadedRounds:0}}};
   }
   if(event.type==='transition'&&event.contract?.startsWith('GL_TARGET_')&&weaponType==='gunlance'){
@@ -1539,6 +1542,8 @@ function createRealOneHitPipeline({versions,source,resolveBuild,resolveEffects,r
     const remaining=state?.gunlance?.loadedRounds;
     if(resource.id==='GL_FULL_BURST_REMAINING'){
      if(!Number.isInteger(remaining)||remaining<1)throw Error('GL_SHELL:FULL_BURST_NO_REMAINING_ROUNDS');
+    }else if(resource.id==='GL_CHARGED_REMAINING'){
+     if(!Number.isInteger(remaining)||remaining<1)throw Error('GL_SHELL:CHARGED_NO_REMAINING_ROUNDS');
     }else if(!Number.isInteger(remaining)||remaining<resource.amount)throw Error('REAL_SLICE:'+resource.id+'_INSUFFICIENT');
    }
    if(physicalEvents.length||elementEvents.length||shellingEvents.length!==event.components.length)return {emit:[],inactive:[],unresolved:['REAL_SLICE:SHELLING_COMPONENT_MIXED']};
@@ -1675,7 +1680,8 @@ function createRealOneHitPipeline({versions,source,resolveBuild,resolveEffects,r
   return null;
  };
  const handlers={[weaponType]:({event,state,build,effects,conditions})=>{
-  if(event.type==='transition'&&event.contract==='GL_FULL_BURST_REMAINING'&&weaponType==='gunlance'&&event.techniqueId==='reference:gl_FULL_BURST'){
+  if(event.type==='transition'&&weaponType==='gunlance'&&((event.contract==='GL_FULL_BURST_REMAINING'&&event.techniqueId==='reference:gl_FULL_BURST')||
+     (event.contract==='GL_CHARGED_REMAINING'&&event.techniqueId==='reference:gl_CHARGED'))){
    return {nextState:{...state,gunlance:{...state.gunlance,loadedRounds:0}}};
   }
   if(event.type==='transition'&&event.contract?.startsWith('GL_TARGET_')&&weaponType==='gunlance'){
@@ -1765,6 +1771,8 @@ function createRealOneHitPipeline({versions,source,resolveBuild,resolveEffects,r
     const remaining=state?.gunlance?.loadedRounds;
     if(resource.id==='GL_FULL_BURST_REMAINING'){
      if(!Number.isInteger(remaining)||remaining<1)throw Error('GL_SHELL:FULL_BURST_NO_REMAINING_ROUNDS');
+    }else if(resource.id==='GL_CHARGED_REMAINING'){
+     if(!Number.isInteger(remaining)||remaining<1)throw Error('GL_SHELL:CHARGED_NO_REMAINING_ROUNDS');
     }else if(!Number.isInteger(remaining)||remaining<resource.amount)throw Error('REAL_SLICE:'+resource.id+'_INSUFFICIENT');
    }
    if(physicalEvents.length||elementEvents.length||shellingEvents.length!==event.components.length)return {emit:[],inactive:[],unresolved:['REAL_SLICE:SHELLING_COMPONENT_MIXED']};

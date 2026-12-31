@@ -29,6 +29,11 @@ window.MHComparisonSessionTakeBaseline=names=>{
 function sameBuild(saved,actual){
   const weapon=DB.weapons.find(w=>String(w.id)===String(saved?.weaponId));
   const kind=weapon&&canonicalWeaponKind(weapon);
+  if(unresolvedGogmaGunlanceMutation(weapon,saved.artia)){
+    // Compare the unresolved editor state without translating the archived value to a mutation.
+    const artia=saved.artia?{...saved.artia,production:null}:normalizedCombatArtia(null,weapon);
+    saved={...saved,artia};
+  }
   if(kind==='light-bowgun'||kind==='heavy-bowgun'){
     // Older sessions omit unselected slots. Resolve only those defaults
     // on the comparison copy, after validation of the stored choices.
